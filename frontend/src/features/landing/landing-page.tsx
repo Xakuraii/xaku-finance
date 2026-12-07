@@ -612,13 +612,13 @@ export const LandingPage: React.FC = () => {
                   <div className="relative rounded-xl bg-[var(--surface-raised)] border border-[var(--border)] p-3.5 font-mono text-xs text-[var(--text)] space-y-1">
                     <div>git clone {GITHUB_REPO_URL}.git</div>
                     <div>cd xaku-finance</div>
-                    <div>.\scripts\build.ps1</div>
+                    <div>.\scripts\run.ps1 build</div>
                     <button
                       type="button"
                       onClick={() =>
                         handleCopy(
                           "cmd",
-                          `git clone ${GITHUB_REPO_URL}.git; cd xaku-finance; .\\scripts\\build.ps1`
+                          `git clone ${GITHUB_REPO_URL}.git; cd xaku-finance; .\\scripts\\run.ps1 build`
                         )
                       }
                       aria-label="Copy build commands"

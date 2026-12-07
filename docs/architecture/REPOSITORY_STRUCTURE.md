@@ -30,11 +30,9 @@ XakuFinance/
 │   ├── index.html
 │   ├── package.json
 │   └── vite.config.ts
-├── scripts/                     # One-click Windows PowerShell & batch launcher/test/build helpers
-│   ├── dev.bat / dev.ps1        # Configure Perl/OpenSSL env & launch XakuFinance in dev mode
-│   ├── run.bat / run.ps1        # Launch compiled 1.0.0 release desktop app (builds if missing)
-│   ├── test.ps1                 # Run full frontend + Rust verification suite
-│   └── build.bat / build.ps1    # Build Windows x64 release binary, NSIS & MSI installers
+├── scripts/                     # Unified Windows PowerShell & batch runner (desktop, web, dev, test, build)
+│   ├── run.ps1                  # Single all-in-one CLI: all (default), desktop, web, dev, test, build
+│   └── run.bat                  # Double-click Windows wrapper forwarding arguments to run.ps1
 ├── src-tauri/
 │   ├── benches/                 # Criterion micro-benchmarks (financial_benchmarks.rs)
 │   ├── capabilities/            # Tauri least-privilege capabilities (default.json)

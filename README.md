@@ -64,15 +64,16 @@ Full index: [`docs/README.md`](docs/README.md)
 
 ## Quick Launch & Scripts (Windows x64)
 
-Convenience scripts under [`scripts/`](scripts/) configure the Windows Perl/OpenSSL environment automatically:
+Everything lives in one unified runner under [`scripts/`](scripts/) (`scripts/run.ps1` + double-click wrapper `scripts/run.bat`), which automatically configures the Windows Perl/OpenSSL environment and dependencies:
 
-| Action | Double-Click / Batch | PowerShell |
-|---|---|---|
-| **Run built desktop app** (`xakufinance.exe`, auto-rebuilds if stale) | [`scripts/run.bat`](scripts/run.bat) | `.\scripts\run.ps1` |
-| **Open web introduction & download landing page** | [`scripts/run-web.bat`](scripts/run-web.bat) | `.\scripts\run.ps1 -Web` |
-| **Start hot-reload desktop dev mode** | [`scripts/dev.bat`](scripts/dev.bat) | `.\scripts\dev.ps1` |
-| **Run all frontend + Rust checks & tests** | [`scripts/test.bat`](scripts/test.bat) | `.\scripts\test.ps1` |
-| **Build release `.exe` + NSIS/MSI installers** | [`scripts/build.bat`](scripts/build.bat) | `.\scripts\build.ps1` |
+| Action | Command |
+|---|---|
+| **Launch both Desktop app + Web landing page** (default) | `.\scripts\run.ps1` *(or double-click `scripts\run.bat`)* |
+| **Launch Desktop app only** (`xakufinance.exe`, auto-rebuilds if stale) | `.\scripts\run.ps1 desktop` |
+| **Launch Web landing page only** (`http://localhost:5173`) | `.\scripts\run.ps1 web` |
+| **Start hot-reload Tauri + Vite dev mode** | `.\scripts\run.ps1 dev` *(add `-OpenWeb` to open browser)* |
+| **Run all frontend + Rust checks & tests** | `.\scripts\run.ps1 test` |
+| **Build release `.exe` + NSIS/MSI installers** | `.\scripts\run.ps1 build` |
 
 ---
 

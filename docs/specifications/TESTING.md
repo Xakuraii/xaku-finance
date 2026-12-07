@@ -13,7 +13,7 @@
 | **Rust Encrypted Integration Suites** | `src-tauri/tests/{sqlcipher_verification,financial_core,planning_and_analytics,import_export,legacy_migration,backup_restore}.rs` (`21` tests) | Same as above |
 | **Property-Based Invariants** | `proptest` (`src-tauri/tests/financial_properties.rs` — `2` randomized suites) | Same as above |
 | **Frontend Component & Logic Tests** | `vitest` + `@testing-library/react` (`frontend/src/**/*.test.{ts,tsx}` — `17` files, `47` tests) | `npm --prefix frontend test` |
-| **Static Type & Lint Checks** | `tsc --noEmit`, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` | `.\scripts\test.ps1` |
+| **Static Type & Lint Checks** | `tsc --noEmit`, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` | `.\scripts\run.ps1 test` |
 | **Performance & Benchmarks** | `criterion` (`src-tauri/benches/financial_benchmarks.rs`) & release `benchmark_suite` (`src-tauri/examples/benchmark_suite.rs`) | `cargo bench --manifest-path src-tauri/Cargo.toml` |
 
 ---
