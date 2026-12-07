@@ -4,7 +4,7 @@ import { X, AlertCircle } from "lucide-react";
 import { createAccount } from "../api";
 import { AccountType } from "../types";
 import { queryKeys } from "@/lib/query-keys";
-import { ApiError } from "@/lib/api/client";
+import { IpcError } from "@/lib/ipc/client";
 
 interface CreateAccountDialogProps {
   isOpen: boolean;
@@ -36,7 +36,7 @@ export const CreateAccountDialog: React.FC<CreateAccountDialogProps> = ({
       setErrorMessage(null);
     },
     onError: (err: unknown) => {
-      if (err instanceof ApiError) {
+      if (err instanceof IpcError) {
         setErrorMessage(err.message);
       } else {
         setErrorMessage("Failed to create account. Please check your inputs.");

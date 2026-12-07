@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { Plus, Search, Filter, Download, Calendar, ArrowDownRight, ArrowUpRight, Layers } from "lucide-react";
 import { getTransactions } from "../api";
@@ -17,7 +17,10 @@ import {
 } from "@/lib/currency-context";
 
 function escapeCsvCell(val: unknown): string {
-  const s = String(val ?? "");
+  let s = String(val ?? "");
+  if (/^[=+\-@\t\r]/.test(s)) {
+    s = `'${s}`;
+  }
   if (/[",\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
   return s;
 }
@@ -51,10 +54,16 @@ export const TransactionsPage: React.FC = () => {
 
   const { data: categories = [] } = useQuery({
     queryKey: ["categories"],
-    queryFn: fetchCategories,
+    queryFn: () => fetchCategories(false),
   });
 
-  const { data, isLoading } = useQuery({
+  const {
+    data,
+    isLoading,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+  } = useInfiniteQuery({
     queryKey: queryKeys.transactions.list({
       account_id: accountId || undefined,
       category_id: categoryId || undefined,
@@ -64,7 +73,8 @@ export const TransactionsPage: React.FC = () => {
       include_archived: includeArchived || undefined,
       q: searchQuery.trim() || undefined,
     }),
-    queryFn: () =>
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) =>
       getTransactions({
         account_id: accountId || undefined,
         category_id: categoryId || undefined,
@@ -73,10 +83,18 @@ export const TransactionsPage: React.FC = () => {
         to: toDate || undefined,
         include_archived: includeArchived || undefined,
         q: searchQuery.trim() || undefined,
+        cursor: pageParam,
+        limit: 100,
       }),
+    getNextPageParam: (lastPage) =>
+      lastPage.has_more && lastPage.next_cursor ? lastPage.next_cursor : undefined,
   });
 
-  const transactions = data?.results || [];
+  const transactions = useMemo(
+    () => data?.pages.flatMap((page) => page.results) || [],
+    [data]
+  );
+  const hasMore = Boolean(hasNextPage);
 
   const summary = useMemo(() => {
     let inflowsUsd = 0;
@@ -193,7 +211,7 @@ export const TransactionsPage: React.FC = () => {
           </div>
           <div className="font-mono text-xl font-bold text-main">
             {summary.count}
-            {data?.has_more && (
+            {hasMore && (
               <span className="text-[11px] font-normal text-faint ml-1.5">+ more</span>
             )}
           </div>
@@ -338,6 +356,19 @@ export const TransactionsPage: React.FC = () => {
         isLoading={isLoading}
         onSelectTransaction={(tx) => setSelectedTx(tx)}
       />
+
+      {hasMore && (
+        <div className="flex justify-center pt-1">
+          <button
+            type="button"
+            onClick={() => fetchNextPage()}
+            disabled={isFetchingNextPage}
+            className="rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-raised)] px-4 py-2 text-xs font-medium text-main cursor-pointer transition-colors disabled:opacity-50"
+          >
+            {isFetchingNextPage ? "Loading more transactions..." : "Load More Transactions"}
+          </button>
+        </div>
+      )}
 
       <CreateTransactionDrawer
         isOpen={isCreateOpen}

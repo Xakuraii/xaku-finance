@@ -4,7 +4,7 @@ import { X, AlertTriangle } from "lucide-react";
 import { archiveAccount } from "../api";
 import { Account } from "../types";
 import { queryKeys } from "@/lib/query-keys";
-import { ApiError } from "@/lib/api/client";
+import { IpcError } from "@/lib/ipc/client";
 import { MoneyDisplay } from "@/components/money";
 
 interface ArchiveAccountDialogProps {
@@ -39,7 +39,7 @@ export const ArchiveAccountDialog: React.FC<ArchiveAccountDialogProps> = ({
       setErrorMessage(null);
     },
     onError: (err: unknown) => {
-      if (err instanceof ApiError) {
+      if (err instanceof IpcError) {
         setErrorMessage(err.message);
       } else {
         setErrorMessage("Failed to archive account.");

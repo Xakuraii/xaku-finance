@@ -7,7 +7,7 @@ import { SplitEditor, SplitItem } from "./split-editor";
 import { getAccounts } from "@/features/accounts/api";
 import { fetchCategories, CategoryItem } from "@/features/categories/api";
 import { queryKeys } from "@/lib/query-keys";
-import { ApiError } from "@/lib/api/client";
+import { IpcError } from "@/lib/ipc/client";
 import { parseMoneyInput } from "@/lib/money";
 
 interface CreateTransactionDrawerProps {
@@ -98,7 +98,7 @@ export const CreateTransactionDrawer: React.FC<CreateTransactionDrawerProps> = (
       setErrorMessage(null);
     },
     onError: (err: unknown) => {
-      if (err instanceof ApiError) {
+      if (err instanceof IpcError) {
         setErrorMessage(err.message);
       } else {
         setErrorMessage("Failed to record transaction. Please verify your inputs.");
