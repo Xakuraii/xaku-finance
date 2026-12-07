@@ -1,6 +1,13 @@
 import React, { Suspense, lazy } from "react";
 import { createBrowserRouter, Navigate } from "react-router-dom";
 import { AppShellLayout } from "./app-shell-layout";
+import { isTauriRuntime } from "@/lib/ipc/client";
+
+const LandingPage = lazy(() =>
+  import("@/features/landing/landing-page").then((m) => ({
+    default: m.LandingPage,
+  }))
+);
 
 const DashboardPage = lazy(() =>
   import("@/features/dashboard/pages/dashboard-page").then((m) => ({
@@ -53,14 +60,29 @@ const withSuspense = (node: React.ReactNode) => (
   <Suspense fallback={<PageLoader />}>{node}</Suspense>
 );
 
+const RootEntry: React.FC = () =>
+  isTauriRuntime() ? (
+    <Navigate to="/app/dashboard" replace />
+  ) : (
+    withSuspense(<LandingPage />)
+  );
+
 export const router = createBrowserRouter([
   {
     path: "/",
-    element: <Navigate to="/app/dashboard" replace />,
+    element: <RootEntry />,
+  },
+  {
+    path: "/download",
+    element: withSuspense(<LandingPage />),
+  },
+  {
+    path: "/landing",
+    element: withSuspense(<LandingPage />),
   },
   {
     path: "/welcome",
-    element: <Navigate to="/app/dashboard" replace />,
+    element: <Navigate to="/" replace />,
   },
   {
     path: "/app",
