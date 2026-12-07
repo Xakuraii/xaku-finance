@@ -1,6 +1,6 @@
 {
   "name": "xakufinance",
-  "version": "1.0.0-alpha.1",
+  "version": "1.0.0",
   "private": true,
   "description": "XakuFinance — Private, local-first personal finance desktop application",
   "scripts": {

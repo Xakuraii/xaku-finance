@@ -1,6 +1,6 @@
 [package]
 name = "xakufinance"
-version = "1.0.0-alpha.1"
+version = "1.0.0"
 description = "XakuFinance — Private, local-first personal finance desktop application"
 authors = ["Xaku Projects"]
 license = "MIT"

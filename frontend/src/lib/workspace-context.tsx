@@ -66,7 +66,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     if (!isTauriRuntime()) {
       setAppInfo({
         app_name: "XakuFinance",
-        version: "1.0.0-alpha.1",
+        version: "1.0.0",
         schema_version: 0,
         cipher_version: "preview-non-tauri",
         data_dir: "browser-preview",
@@ -100,7 +100,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       if (!isTauriRuntime()) {
         const updated: DesktopAppInfo = {
           app_name: "XakuFinance",
-          version: "1.0.0-alpha.1",
+          version: "1.0.0",
           schema_version: 0,
           cipher_version: "preview-non-tauri",
           data_dir: "browser-preview",
@@ -163,7 +163,7 @@ export function useWorkspace(): WorkspaceContextValue {
       refreshAppInfo: async () => {},
       initializeWorkspace: async () => ({
         app_name: "XakuFinance",
-        version: "1.0.0-alpha.1",
+        version: "1.0.0",
         schema_version: 0,
         cipher_version: "test",
         data_dir: "test",
