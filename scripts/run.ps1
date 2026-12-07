@@ -39,7 +39,7 @@ function Show-Usage {
     Write-Host ""
     Write-Host "XakuFinance 1.0.0 — Unified Runner (scripts\run.ps1)" -ForegroundColor Yellow
     Write-Host "  .\scripts\run.ps1             Launch BOTH desktop app and web landing page (default)"
-    Write-Host "  .\scripts\run.ps1 desktop     Launch desktop app only (auto-rebuilds if stale)"
+    Write-Host "  .\scripts\run.ps1 desktop     Launch desktop app directly (no build unless -Rebuild)"
     Write-Host "  .\scripts\run.ps1 web         Launch web landing page only (http://localhost:$Port)"
     Write-Host "  .\scripts\run.ps1 dev         Start hot-reload Tauri + Vite development mode"
     Write-Host "  .\scripts\run.ps1 test        Run all 6 TypeScript, Vitest, Vite, fmt, clippy & cargo tests"
@@ -111,56 +111,24 @@ function Test-PortOpen {
     }
 }
 
-function Test-DesktopBinaryStale {
-    param([string]$BinaryPath)
-
-    if (-not (Test-Path $BinaryPath)) {
-        return $true
-    }
-
-    $binaryTime = (Get-Item $BinaryPath).LastWriteTimeUtc
-    $watchPaths = @(
-        (Join-Path $RepoRoot "frontend\src"),
-        (Join-Path $RepoRoot "frontend\public"),
-        (Join-Path $RepoRoot "frontend\index.html"),
-        (Join-Path $RepoRoot "frontend\package.json"),
-        (Join-Path $RepoRoot "src-tauri\src"),
-        (Join-Path $RepoRoot "src-tauri\icons"),
-        (Join-Path $RepoRoot "src-tauri\Cargo.toml"),
-        (Join-Path $RepoRoot "src-tauri\tauri.conf.json")
-    )
-
-    foreach ($watchPath in $watchPaths) {
-        if (-not (Test-Path $watchPath)) { continue }
-        $item = Get-Item $watchPath
-        if ($item.PSIsContainer) {
-            $newer = Get-ChildItem -Path $watchPath -Recurse -File |
-                Where-Object { $_.LastWriteTimeUtc -gt $binaryTime } |
-                Select-Object -First 1
-            if ($newer) { return $true }
-        } elseif ($item.LastWriteTimeUtc -gt $binaryTime) {
-            return $true
-        }
-    }
-
-    return $false
-}
-
 function Start-DesktopApp {
     $exePath = Join-Path $RepoRoot "src-tauri\target\release\xakufinance.exe"
     $running = Get-Process -Name "xakufinance" -ErrorAction SilentlyContinue
 
     if ($running) {
-        Write-Host "[XakuFinance] Desktop app is already running (close it first to rebuild or relaunch)." -ForegroundColor Cyan
+        Write-Host "[XakuFinance] Desktop app is already running (skipping duplicate launch)." -ForegroundColor Cyan
         return
     }
 
-    if ($Rebuild -or (Test-DesktopBinaryStale -BinaryPath $exePath)) {
-        Write-Host "[XakuFinance] Building updated XakuFinance 1.0.0 desktop binary..." -ForegroundColor Yellow
+    if ($Rebuild) {
+        Write-Host "[XakuFinance] Rebuilding XakuFinance 1.0.0 desktop binary..." -ForegroundColor Yellow
         Initialize-BuildEnv
         Ensure-NodeDependencies
         npx tauri build --no-bundle
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    } elseif (-not (Test-Path $exePath)) {
+        Write-Warning "Desktop binary not found at $exePath. Run '.\scripts\run.ps1 build' or '.\scripts\run.ps1 -Rebuild' first."
+        return
     }
 
     Write-Host "[XakuFinance] Launching Desktop App: $exePath" -ForegroundColor Green

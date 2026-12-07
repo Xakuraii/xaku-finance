@@ -190,7 +190,7 @@ cd xaku-finance
 .\scripts\run.ps1
 
 # Or run individual targets:
-.\scripts\run.ps1 desktop     # Launch desktop release binary (auto-rebuilds if stale)
+.\scripts\run.ps1 desktop     # Launch desktop binary directly (no build unless -Rebuild)
 .\scripts\run.ps1 web         # Open the web landing page at http://localhost:5173
 .\scripts\run.ps1 dev         # Start hot-reload Tauri + Vite development mode (-OpenWeb optional)
 ```
