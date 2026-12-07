@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { DataExportDialog } from "./data-export-dialog";
-import * as twoFactorApi from "@/features/auth/api/2fa-api";
 import * as privacyApi from "../api/privacy-api";
 
 describe("DataExportDialog", () => {
@@ -9,8 +8,7 @@ describe("DataExportDialog", () => {
     vi.restoreAllMocks();
   });
 
-  it("handles password reauth, scope selection, and export job creation", async () => {
-    const reauthSpy = vi.spyOn(twoFactorApi, "reauth").mockResolvedValue({ reauth_expires_in: 600 });
+  it("handles scope selection and export job creation without password reauth", async () => {
     const createExportSpy = vi.spyOn(privacyApi, "createExport").mockResolvedValue({
       id: "job-123",
       scope: "all",
@@ -28,26 +26,17 @@ describe("DataExportDialog", () => {
 
     render(<DataExportDialog isOpen={true} onClose={onClose} onSuccess={onSuccess} />);
 
-    // Step 1: Reauth
     expect(screen.getByText("Export Workspace Data")).toBeInTheDocument();
-    const passwordInput = screen.getByPlaceholderText("••••••••••••");
-    fireEvent.change(passwordInput, { target: { value: "password123" } });
+    expect(screen.getByText("Export Scope")).toBeInTheDocument();
 
-    const continueBtn = screen.getByRole("button", { name: /continue/i });
-    fireEvent.click(continueBtn);
-
-    await waitFor(() => {
-      expect(reauthSpy).toHaveBeenCalledWith("password123");
-      expect(screen.getByText("Export Scope")).toBeInTheDocument();
-    });
-
-    // Step 2: Trigger export
     const generateBtn = screen.getByRole("button", { name: "Generate & Download" });
     fireEvent.click(generateBtn);
 
     await waitFor(() => {
       expect(createExportSpy).toHaveBeenCalledWith({ scope: "all", format: "json" });
-      expect(screen.getByText("Your export archive has been generated successfully!")).toBeInTheDocument();
+      expect(
+        screen.getByText("Your export archive has been generated successfully!")
+      ).toBeInTheDocument();
       expect(screen.getByText("Download Archive File")).toBeInTheDocument();
     });
 

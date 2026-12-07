@@ -5,7 +5,7 @@ import { NetWorthChart } from "../components/net-worth-chart";
 import { SafeToSpendCard } from "../components/safe-to-spend-card";
 import { DailyAllowanceCard } from "../components/daily-allowance-card";
 import { ReportsView } from "../components/reports-view";
-import { useAuth } from "@/features/auth/auth-context";
+import { useWorkspace } from "@/lib/workspace-context";
 import {
   Calendar,
   BarChart3,
@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 
 export const AnalyticsPage: React.FC = () => {
-  const { workspace } = useAuth();
+  const { workspace } = useWorkspace();
   const [activeTab, setActiveTab] = useState<
     "net_worth" | "pacing" | "reports" | "spending"
   >("net_worth");

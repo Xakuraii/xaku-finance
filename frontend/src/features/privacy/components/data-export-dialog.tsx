@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { createExport, DataExportItem } from "../api/privacy-api";
-import { reauth } from "@/features/auth/api/2fa-api";
-import { Download, AlertCircle, X, ArrowRight, Check } from "lucide-react";
+import { Download, AlertCircle, X, Check } from "lucide-react";
 import { ApiError } from "@/lib/api/client";
 
 interface DataExportDialogProps {
@@ -15,8 +14,7 @@ export const DataExportDialog: React.FC<DataExportDialogProps> = ({
   onClose,
   onSuccess,
 }) => {
-  const [step, setStep] = useState<"auth" | "options" | "success">("auth");
-  const [password, setPassword] = useState("");
+  const [step, setStep] = useState<"options" | "success">("options");
   const [scope, setScope] = useState<"all" | "transactions" | "accounts" | "budgets">("all");
   const [format, setFormat] = useState<"json" | "csv">("json");
   const [error, setError] = useState<string | null>(null);
@@ -24,24 +22,6 @@ export const DataExportDialog: React.FC<DataExportDialogProps> = ({
   const [completedJob, setCompletedJob] = useState<DataExportItem | null>(null);
 
   if (!isOpen) return null;
-
-  const handlePasswordSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    setIsLoading(true);
-    try {
-      await reauth(password);
-      setStep("options");
-    } catch (err: unknown) {
-      if (err instanceof ApiError) {
-        setError(err.message);
-      } else {
-        setError("Failed to verify password. Please try again.");
-      }
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   const handleExportSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -80,7 +60,9 @@ export const DataExportDialog: React.FC<DataExportDialogProps> = ({
           </div>
           <div>
             <h2 className="text-base font-semibold text-main">Export Workspace Data</h2>
-            <p className="text-xs text-muted">Generate a complete portable archive of your financial records</p>
+            <p className="text-xs text-muted">
+              Generate a portable export of your local financial records
+            </p>
           </div>
         </div>
 
@@ -91,53 +73,20 @@ export const DataExportDialog: React.FC<DataExportDialogProps> = ({
           </div>
         )}
 
-        {step === "auth" && (
-          <form onSubmit={handlePasswordSubmit} className="space-y-4">
-            <p className="text-xs text-muted leading-relaxed">
-              For your privacy, exporting workspace data requires recent password confirmation.
-            </p>
-            <div>
-              <label className="block text-xs font-medium text-muted mb-1">Account Password</label>
-              <input
-                type="password"
-                required
-                autoFocus
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••••••"
-                className="w-full rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] px-3 py-2 text-sm text-main focus:border-[var(--accent)] focus:outline-none transition-colors"
-              />
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-3.5 py-2 rounded-xl border border-[var(--border)] text-xs font-medium text-main hover:bg-[var(--surface-raised)] transition-colors cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={isLoading || !password}
-                className="px-4 py-2 rounded-xl bg-gold text-xs font-semibold text-black hover:opacity-90 transition-opacity flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-              >
-                {isLoading ? "Verifying..." : "Continue"}
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </form>
-        )}
-
         {step === "options" && (
           <form onSubmit={handleExportSubmit} className="space-y-4">
             <div>
               <label className="block text-xs font-medium text-muted mb-1">Export Scope</label>
               <select
                 value={scope}
-                onChange={(e) => setScope(e.target.value as any)}
+                onChange={(e) =>
+                  setScope(e.target.value as "all" | "transactions" | "accounts" | "budgets")
+                }
                 className="w-full rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] px-3 py-2 text-sm text-main focus:border-[var(--accent)] focus:outline-none transition-colors"
               >
-                <option value="all">All Data (Accounts, Transactions, Budgets, Goals, Debts)</option>
+                <option value="all">
+                  All Data (Accounts, Transactions, Budgets, Goals, Debts)
+                </option>
                 <option value="transactions">Transactions Only</option>
                 <option value="accounts">Accounts Only</option>
                 <option value="budgets">Budgets Only</option>
@@ -212,7 +161,9 @@ export const DataExportDialog: React.FC<DataExportDialogProps> = ({
               </div>
               <div className="flex justify-between">
                 <span className="text-muted">Size:</span>
-                <span className="font-mono text-main">{(completedJob.file_size_bytes / 1024).toFixed(1)} KB</span>
+                <span className="font-mono text-main">
+                  {(completedJob.file_size_bytes / 1024).toFixed(1)} KB
+                </span>
               </div>
             </div>
 
