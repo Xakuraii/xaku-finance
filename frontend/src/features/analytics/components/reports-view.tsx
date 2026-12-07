@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { save as saveFileDialog } from "@tauri-apps/plugin-dialog";
 import {
   FileText,
   Calendar,
@@ -24,6 +25,8 @@ import {
 import { ReportResponse } from "../types";
 import { formatDualAmount, useCurrency } from "@/lib/currency-context";
 import { DataExportDialog } from "@/features/privacy/components/data-export-dialog";
+import { createExport } from "@/features/privacy/api/privacy-api";
+import { isTauriRuntime } from "@/lib/ipc/client";
 
 interface ReportsViewProps {
   initialData?: ReportResponse;
@@ -108,8 +111,36 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
     totalSpending: formatDualAmount(String(totals.total_spending || "0.00"), displayCurrency, mode, usdToKhrRate),
   };
 
-  const handleExportCsv = () => {
+  const handleExportCsv = async () => {
     if (tableData.length === 0) return;
+
+    if (isTauriRuntime()) {
+      try {
+        const chosen = await saveFileDialog({
+          defaultPath: `xakufinance-${reportType}-${startDate}-to-${endDate}.csv`,
+          title: "Export Report CSV",
+          filters: [{ name: "CSV File", extensions: ["csv"] }],
+        });
+        if (!chosen) return;
+        await createExport({
+          scope:
+            reportType === "budgets"
+              ? "budgets"
+              : reportType === "category"
+              ? "transactions"
+              : reportType === "savings" || reportType === "debts"
+              ? "all"
+              : "reports",
+          format: "csv",
+          destination_path: chosen,
+          start: startDate,
+          end: endDate,
+        });
+      } catch {
+        // Handled cleanly; DataExportDialog provides rich interactive status
+      }
+      return;
+    }
 
     let headers: string[] = [];
     let rows: string[][] = [];

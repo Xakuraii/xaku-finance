@@ -29,6 +29,7 @@ function mapAccount(r: RustAccountRecord): Account {
     name: r.name,
     account_type: r.account_type,
     currency: r.currency,
+    minor_unit: r.minor_unit ?? 2,
     nature: r.nature,
     description: r.description ?? null,
     is_spendable: r.is_spendable,

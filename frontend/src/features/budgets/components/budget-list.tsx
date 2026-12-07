@@ -23,10 +23,12 @@ export const BudgetList: React.FC<BudgetListProps> = ({
 }) => {
   const { mode, usdToKhrRate, isProviderMounted } = useCurrency();
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [editingBudget, setEditingBudget] = useState<Budget | null>(null);
+  const [includeArchived, setIncludeArchived] = useState(false);
 
   const { data: budgets = [], isLoading: budgetsLoading } = useQuery<Budget[]>({
-    queryKey: ["budgets"],
-    queryFn: fetchBudgets,
+    queryKey: ["budgets", includeArchived],
+    queryFn: () => fetchBudgets(includeArchived),
   });
 
   const { data: overview } = useQuery<BudgetOverview>({
@@ -91,14 +93,28 @@ export const BudgetList: React.FC<BudgetListProps> = ({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setCreateDialogOpen(true)}
-          className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg bg-gold hover:opacity-90 transition-all cursor-pointer shadow-xs"
-        >
-          <Plus className="w-4 h-4" />
-          New Budget
-        </button>
+        <div className="flex items-center gap-3">
+          <label className="flex items-center gap-1.5 text-xs text-muted cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={includeArchived}
+              onChange={(e) => setIncludeArchived(e.target.checked)}
+              className="rounded border-[var(--border)] accent-[var(--accent)]"
+            />
+            Show archived
+          </label>
+          <button
+            type="button"
+            onClick={() => {
+              setEditingBudget(null);
+              setCreateDialogOpen(true);
+            }}
+            className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg bg-gold hover:opacity-90 transition-all cursor-pointer shadow-xs"
+          >
+            <Plus className="w-4 h-4" />
+            New Budget
+          </button>
+        </div>
       </div>
 
       {/* Summary KPI Cards */}
@@ -198,17 +214,28 @@ export const BudgetList: React.FC<BudgetListProps> = ({
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {budgets.map((b) => (
-            <BudgetCard key={b.id} budget={b} />
+            <BudgetCard
+              key={b.id}
+              budget={b}
+              onEdit={(target) => {
+                setEditingBudget(target);
+                setCreateDialogOpen(true);
+              }}
+            />
           ))}
         </div>
       )}
 
-      {/* Create Modal */}
+      {/* Create / Edit Modal */}
       <CreateBudgetDialog
         open={createDialogOpen}
-        onOpenChange={setCreateDialogOpen}
+        onOpenChange={(v) => {
+          setCreateDialogOpen(v);
+          if (!v) setEditingBudget(null);
+        }}
         categories={categories}
         defaultCurrency={defaultCurrency}
+        editingBudget={editingBudget}
       />
     </div>
   );

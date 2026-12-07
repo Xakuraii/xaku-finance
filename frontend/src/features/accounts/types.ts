@@ -14,6 +14,7 @@ export interface Account {
   name: string;
   account_type: AccountType;
   currency: string;
+  minor_unit?: number;
   nature: AccountNature;
   description?: string | null;
   is_spendable: boolean;

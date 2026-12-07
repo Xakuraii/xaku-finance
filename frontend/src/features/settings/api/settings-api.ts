@@ -170,6 +170,20 @@ export async function lockAppNow(): Promise<AppLockStatus> {
   return ipcInvoke<AppLockStatus>("lock_app_now");
 }
 
+export interface VaultHealthReport {
+  ok: boolean;
+  cipher_version: string;
+  schema_version: number;
+  integrity_ok: boolean;
+  foreign_keys_ok: boolean;
+  journal_mode: string;
+  synchronous: number;
+}
+
+export async function runVaultHealthCheck(): Promise<VaultHealthReport> {
+  return ipcInvoke<VaultHealthReport>("health_check");
+}
+
 export async function disableAppLock(currentSecret?: string): Promise<AppLockStatus> {
   return ipcInvoke<AppLockStatus>("disable_app_lock", {
     currentSecret: currentSecret ?? null,

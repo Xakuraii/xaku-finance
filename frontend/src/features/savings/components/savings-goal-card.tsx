@@ -8,6 +8,7 @@ import {
   Wallet,
   PlusCircle,
   TrendingUp,
+  Pencil,
 } from "lucide-react";
 import { SavingsGoal, archiveSavingsGoal, restoreSavingsGoal } from "../api/savings-api";
 import { formatMoney } from "@/lib/money";
@@ -16,12 +17,14 @@ interface SavingsGoalCardProps {
   goal: SavingsGoal;
   onContribute: (goal: SavingsGoal) => void;
   onViewProjection?: (goal: SavingsGoal) => void;
+  onEdit?: (goal: SavingsGoal) => void;
 }
 
 export const SavingsGoalCard: React.FC<SavingsGoalCardProps> = ({
   goal,
   onContribute,
   onViewProjection,
+  onEdit,
 }) => {
   const queryClient = useQueryClient();
 
@@ -100,6 +103,15 @@ export const SavingsGoalCard: React.FC<SavingsGoalCardProps> = ({
 
         {/* Action icons */}
         <div className="flex items-center gap-1">
+          {onEdit && !isArchived && (
+            <button
+              onClick={() => onEdit(goal)}
+              title="Edit savings goal"
+              className="p-1.5 rounded-md hover:bg-[var(--surface-hover)] text-muted hover:text-main transition-colors cursor-pointer"
+            >
+              <Pencil className="w-4 h-4" />
+            </button>
+          )}
           {onViewProjection && (
             <button
               onClick={() => onViewProjection(goal)}

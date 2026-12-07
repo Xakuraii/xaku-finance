@@ -8,6 +8,8 @@ import {
   RotateCcw,
   Archive,
   ArrowDownRight,
+  Pencil,
+  Percent,
 } from "lucide-react";
 import { Liability, archiveLiability, restoreLiability } from "../api/debts-api";
 
@@ -15,12 +17,16 @@ interface DebtCardProps {
   liability: Liability;
   onRepay: (liability: Liability) => void;
   onViewProjection?: (liability: Liability) => void;
+  onEdit?: (liability: Liability) => void;
+  onAccrueInterest?: (liability: Liability) => void;
 }
 
 export const DebtCard: React.FC<DebtCardProps> = ({
   liability,
   onRepay,
   onViewProjection,
+  onEdit,
+  onAccrueInterest,
 }) => {
   const queryClient = useQueryClient();
 
@@ -96,6 +102,24 @@ export const DebtCard: React.FC<DebtCardProps> = ({
 
         {/* Action icons */}
         <div className="flex items-center gap-1">
+          {onEdit && !isArchived && (
+            <button
+              onClick={() => onEdit(liability)}
+              title="Edit liability"
+              className="p-1.5 rounded-md hover:bg-[var(--surface-hover)] text-muted hover:text-main transition-colors cursor-pointer"
+            >
+              <Pencil className="w-4 h-4" />
+            </button>
+          )}
+          {onAccrueInterest && !isArchived && !isPaidOff && (
+            <button
+              onClick={() => onAccrueInterest(liability)}
+              title="Accrued interest & history"
+              className="p-1.5 rounded-md hover:bg-[var(--surface-hover)] text-muted hover:text-gold transition-colors cursor-pointer"
+            >
+              <Percent className="w-4 h-4" />
+            </button>
+          )}
           {onViewProjection && (
             <button
               onClick={() => onViewProjection(liability)}

@@ -1,10 +1,15 @@
 import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Archive, RotateCcw, ShieldCheck, Wallet, ArrowRightLeft, UploadCloud } from "lucide-react";
+import { Plus, Archive, RotateCcw, ShieldCheck, Wallet, ArrowRightLeft, UploadCloud, Pencil, Calendar, History } from "lucide-react";
 import { getAccounts, restoreAccount } from "../api";
 import { Account } from "../types";
 import { CreateAccountDialog } from "./create-account-dialog";
 import { ArchiveAccountDialog } from "./archive-account-dialog";
+import {
+  EditAccountDialog,
+  OpeningBalanceDialog,
+  TransferHistoryDialog,
+} from "./account-actions-dialogs";
 import { TransferDialog } from "@/features/transfers/components/transfer-dialog";
 import { ImportWizardDialog } from "@/features/imports/components/import-wizard-dialog";
 import { MoneyDisplay } from "@/components/money";
@@ -24,8 +29,11 @@ export const StatementSheet: React.FC = () => {
   const [includeArchived, setIncludeArchived] = useState(false);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isTransferOpen, setIsTransferOpen] = useState(false);
+  const [isTransferHistoryOpen, setIsTransferHistoryOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [accountToArchive, setAccountToArchive] = useState<Account | null>(null);
+  const [accountToEdit, setAccountToEdit] = useState<Account | null>(null);
+  const [accountForOpening, setAccountForOpening] = useState<Account | null>(null);
 
   const { data: accounts = [], isLoading } = useQuery({
     queryKey: queryKeys.accounts.list(includeArchived),
@@ -96,8 +104,17 @@ export const StatementSheet: React.FC = () => {
           </button>
 
           <button
+            onClick={() => setIsTransferHistoryOpen(true)}
+            className="flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] px-3 py-2 text-xs font-medium text-main cursor-pointer shadow-xs transition-colors"
+            title="View & manage transfers"
+          >
+            <History className="w-3.5 h-3.5 text-muted" />
+            Transfers
+          </button>
+
+          <button
             onClick={() => setIsTransferOpen(true)}
-            className="flex items-center gap-2 rounded border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] px-3.5 py-2 text-xs font-medium text-main cursor-pointer shadow-xs transition-colors"
+            className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] px-3.5 py-2 text-xs font-medium text-main cursor-pointer shadow-xs transition-colors"
           >
             <ArrowRightLeft className="w-4 h-4 text-gold" />
             Transfer
@@ -105,7 +122,7 @@ export const StatementSheet: React.FC = () => {
 
           <button
             onClick={() => setIsCreateOpen(true)}
-            className="flex items-center gap-2 rounded bg-gold px-3.5 py-2 text-xs font-medium cursor-pointer shadow-sm"
+            className="flex items-center gap-2 rounded-lg bg-gold px-3.5 py-2 text-xs font-semibold cursor-pointer shadow-sm"
           >
             <Plus className="w-4 h-4" />
             New Account
@@ -262,7 +279,7 @@ export const StatementSheet: React.FC = () => {
                         className="font-medium text-sm"
                       />
                     </td>
-                    <td className="py-3 px-4 text-right space-x-2">
+                    <td className="py-3 px-4 text-right space-x-2 whitespace-nowrap">
                       {acc.is_archived ? (
                         <button
                           onClick={() => restoreMutation.mutate(acc.id)}
@@ -272,14 +289,32 @@ export const StatementSheet: React.FC = () => {
                           Restore
                         </button>
                       ) : (
-                        <button
-                          onClick={() => setAccountToArchive(acc)}
-                          className="inline-flex items-center gap-1 text-xs text-muted hover:text-negative cursor-pointer"
-                          title="Archive account"
-                        >
-                          <Archive className="w-3.5 h-3.5" />
-                          Archive
-                        </button>
+                        <>
+                          <button
+                            onClick={() => setAccountForOpening(acc)}
+                            className="inline-flex items-center gap-1 text-xs text-muted hover:text-gold cursor-pointer"
+                            title="Set opening balance"
+                          >
+                            <Calendar className="w-3.5 h-3.5" />
+                            Opening
+                          </button>
+                          <button
+                            onClick={() => setAccountToEdit(acc)}
+                            className="inline-flex items-center gap-1 text-xs text-muted hover:text-main cursor-pointer"
+                            title="Edit account"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                            Edit
+                          </button>
+                          <button
+                            onClick={() => setAccountToArchive(acc)}
+                            className="inline-flex items-center gap-1 text-xs text-muted hover:text-negative cursor-pointer"
+                            title="Archive account"
+                          >
+                            <Archive className="w-3.5 h-3.5" />
+                            Archive
+                          </button>
+                        </>
                       )}
                     </td>
                   </tr>
@@ -311,6 +346,21 @@ export const StatementSheet: React.FC = () => {
         account={accountToArchive}
         isOpen={!!accountToArchive}
         onClose={() => setAccountToArchive(null)}
+      />
+
+      <EditAccountDialog
+        account={accountToEdit}
+        onClose={() => setAccountToEdit(null)}
+      />
+
+      <OpeningBalanceDialog
+        account={accountForOpening}
+        onClose={() => setAccountForOpening(null)}
+      />
+
+      <TransferHistoryDialog
+        open={isTransferHistoryOpen}
+        onClose={() => setIsTransferHistoryOpen(false)}
       />
     </div>
   );

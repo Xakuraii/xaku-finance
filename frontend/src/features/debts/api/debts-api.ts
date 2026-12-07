@@ -71,6 +71,38 @@ export interface RecordRepaymentPayload {
   note?: string | null;
 }
 
+export interface DebtInterestRecord {
+  id: string;
+  liability_id: string;
+  period_start: string;
+  period_end: string;
+  amount: string;
+  amount_minor: number;
+  rate_used: string | null;
+  interest_type: string;
+  posted_transaction_id: string | null;
+  note: string | null;
+  created_at: string;
+}
+
+export interface RecordAccruedInterestPayload {
+  amount?: string | null;
+  period_start: string;
+  period_end: string;
+  note?: string | null;
+}
+
+export interface UpdateLiabilityPayload {
+  name?: string;
+  interest_rate?: string | null;
+  interest_type?: string;
+  lender?: string | null;
+  due_day?: number | null;
+  next_due_date?: string | null;
+  status?: string;
+  notes?: string | null;
+}
+
 export interface DebtProjection {
   liability_id: string;
   currency: string;
@@ -92,7 +124,7 @@ export async function createLiability(payload: CreateLiabilityPayload): Promise<
 
 export async function updateLiability(
   id: string,
-  payload: Partial<CreateLiabilityPayload> & { status?: string }
+  payload: UpdateLiabilityPayload
 ): Promise<Liability> {
   return ipcInvoke<Liability>("update_liability", { liabilityId: id, input: payload });
 }
@@ -123,5 +155,19 @@ export async function fetchDebtProjection(
   return ipcInvoke<DebtProjection>("get_debt_projection", {
     liabilityId,
     monthlyPayment: monthlyPayment ?? null,
+  });
+}
+
+export async function fetchDebtInterest(liabilityId: string): Promise<DebtInterestRecord[]> {
+  return ipcInvoke<DebtInterestRecord[]>("list_debt_interest", { liabilityId });
+}
+
+export async function recordAccruedInterest(
+  liabilityId: string,
+  payload: RecordAccruedInterestPayload
+): Promise<DebtInterestRecord> {
+  return ipcInvoke<DebtInterestRecord>("record_accrued_interest", {
+    liabilityId,
+    input: payload,
   });
 }

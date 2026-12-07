@@ -4,7 +4,20 @@ import {
   BudgetOverview,
   BudgetPeriod,
   CreateBudgetPayload,
+  CreateFinancialPeriodPayload,
+  FinancialPeriod,
+  UpdateBudgetPayload,
 } from "../types";
+
+export async function fetchFinancialPeriods(): Promise<FinancialPeriod[]> {
+  return ipcInvoke<FinancialPeriod[]>("list_financial_periods");
+}
+
+export async function createFinancialPeriod(
+  payload: CreateFinancialPeriodPayload
+): Promise<FinancialPeriod> {
+  return ipcInvoke<FinancialPeriod>("create_financial_period", { input: payload });
+}
 
 export async function fetchBudgets(includeArchived: boolean | unknown = false): Promise<Budget[]> {
   return ipcInvoke<Budget[]>("list_budgets", {
@@ -25,6 +38,16 @@ export async function createBudget(payload: CreateBudgetPayload): Promise<Budget
       alert_at_percent:
         payload.alert_at_percent !== undefined ? String(payload.alert_at_percent) : undefined,
     },
+  });
+}
+
+export async function updateBudget(
+  budgetId: string,
+  payload: UpdateBudgetPayload
+): Promise<Budget> {
+  return ipcInvoke<Budget>("update_budget", {
+    budgetId,
+    input: payload,
   });
 }
 
