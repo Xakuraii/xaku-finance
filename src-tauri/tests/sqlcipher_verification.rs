@@ -48,14 +48,12 @@ fn sqlcipher_encrypts_database_and_enforces_durability_pragmas() {
     {
         let read_conn = db.open_read_connection().expect("open read conn");
         let name: String = read_conn
-            .query_row(
-                "SELECT display_name FROM app_bootstrap_state WHERE id = 1;",
-                [],
-                |r| r.get(0),
-            )
+            .query_row("SELECT display_name FROM workspace LIMIT 1;", [], |r| {
+                r.get(0)
+            })
             .expect("read display_name");
         assert_eq!(name, "Test Local Vault");
-        let write_attempt = read_conn.execute("DELETE FROM app_bootstrap_state WHERE id = 1;", []);
+        let write_attempt = read_conn.execute("DELETE FROM workspace;", []);
         assert!(
             write_attempt.is_err(),
             "read-only connection must reject writes"

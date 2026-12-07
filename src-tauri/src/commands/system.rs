@@ -30,10 +30,11 @@ pub struct InitializeWorkspaceInput {
 #[tauri::command]
 pub async fn get_app_info(db: State<'_, DatabaseManager>) -> AppResult<AppInfoResponse> {
     let bootstrap = db.get_bootstrap_workspace()?;
+    let schema_version = db.schema_version()?;
     Ok(AppInfoResponse {
         app_name: "XakuFinance".to_string(),
         version: env!("CARGO_PKG_VERSION").to_string(),
-        schema_version: 0,
+        schema_version,
         cipher_version: db.cipher_version().to_string(),
         data_dir: db.paths().root.display().to_string(),
         is_initialized: bootstrap.is_some(),
@@ -72,11 +73,12 @@ pub async fn initialize_workspace(
         theme,
         week_start,
     )?;
+    let schema_version = db.schema_version()?;
 
     Ok(AppInfoResponse {
         app_name: "XakuFinance".to_string(),
         version: env!("CARGO_PKG_VERSION").to_string(),
-        schema_version: 0,
+        schema_version,
         cipher_version: db.cipher_version().to_string(),
         data_dir: db.paths().root.display().to_string(),
         is_initialized: true,
