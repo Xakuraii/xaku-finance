@@ -131,14 +131,14 @@ export const DebtCard: React.FC<DebtCardProps> = ({
           <div>
             <div className="text-[11px] text-muted">Outstanding Balance</div>
             <span className="text-xl font-bold text-main font-mono">
-              ${liability.outstanding_principal}{" "}
+              {liability.outstanding_principal}{" "}
               <span className="text-xs font-normal text-muted">{liability.currency}</span>
             </span>
           </div>
           <div className="text-right">
             <div className="text-[11px] text-muted">Original Principal</div>
             <span className="text-xs text-muted font-mono">
-              ${liability.original_principal} {liability.currency}
+              {liability.original_principal} {liability.currency}
             </span>
           </div>
         </div>
@@ -153,7 +153,9 @@ export const DebtCard: React.FC<DebtCardProps> = ({
 
         <div className="flex justify-between text-xs text-muted">
           <span>{liability.progress_percent.toFixed(1)}% repaid</span>
-          <span>${liability.paid_principal} paid</span>
+          <span>
+            {liability.paid_principal} {liability.currency} paid
+          </span>
         </div>
       </div>
 

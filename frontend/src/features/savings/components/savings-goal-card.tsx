@@ -10,6 +10,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { SavingsGoal, archiveSavingsGoal, restoreSavingsGoal } from "../api/savings-api";
+import { formatMoney } from "@/lib/money";
 
 interface SavingsGoalCardProps {
   goal: SavingsGoal;
@@ -71,7 +72,7 @@ export const SavingsGoalCard: React.FC<SavingsGoalCardProps> = ({
                 data-testid="overfunded-pill"
                 className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-[var(--warning-bg)] text-[var(--warning)] border border-[var(--warning-border)]"
               >
-                +{(goal.overfunded_amount_minor / 100).toFixed(2)} Over
+                +{formatMoney(goal.overfunded_amount_minor, goal.currency, "en-US", goal.minor_unit ?? 2)} Over
               </span>
             )}
             {isArchived && (
@@ -156,7 +157,7 @@ export const SavingsGoalCard: React.FC<SavingsGoalCardProps> = ({
           <span>{goal.progress_percent.toFixed(1)}% funded</span>
           {goal.linked_account_id && (
             <span className="text-[11px] text-muted">
-              Capacity: ${(goal.unallocated_capacity / 100).toFixed(2)} available
+              Capacity: {formatMoney(goal.unallocated_capacity, goal.currency, "en-US", goal.minor_unit ?? 2)} available
             </span>
           )}
         </div>

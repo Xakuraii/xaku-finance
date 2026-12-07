@@ -45,8 +45,8 @@ describe("DebtCard", () => {
   it("renders liability name, outstanding, original principal, and interest rate", () => {
     renderComponent();
     expect(screen.getByText("Auto Financing")).toBeInTheDocument();
-    expect(screen.getByText("$9000.00")).toBeInTheDocument();
-    expect(screen.getByText("$15000.00 USD")).toBeInTheDocument();
+    expect(screen.getByText("9000.00")).toBeInTheDocument();
+    expect(screen.getByText("15000.00 USD")).toBeInTheDocument();
     expect(screen.getByText("5.5% APR")).toBeInTheDocument();
     expect(screen.getByText("Ally Auto")).toBeInTheDocument();
     expect(screen.getByText("40.0% repaid")).toBeInTheDocument();

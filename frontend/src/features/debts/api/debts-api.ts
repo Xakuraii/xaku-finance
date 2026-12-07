@@ -1,10 +1,11 @@
-import { api } from "@/lib/api/client";
+import { ipcInvoke } from "@/lib/ipc/client";
 
 export interface Liability {
   id: string;
   name: string;
   liability_type: string;
   currency: string;
+  minor_unit?: number;
   original_principal: string;
   original_principal_minor: number;
   outstanding_principal: string;
@@ -82,46 +83,45 @@ export interface DebtProjection {
 }
 
 export async function fetchLiabilities(includeArchived = false): Promise<Liability[]> {
-  const url = includeArchived ? "/api/v1/debts/?include_archived=true" : "/api/v1/debts/";
-  return await api.get<Liability[]>(url);
+  return ipcInvoke<Liability[]>("list_liabilities", { includeArchived });
 }
 
 export async function createLiability(payload: CreateLiabilityPayload): Promise<Liability> {
-  return await api.post<Liability>("/api/v1/debts/", payload);
+  return ipcInvoke<Liability>("create_liability", { input: payload });
 }
 
 export async function updateLiability(
   id: string,
   payload: Partial<CreateLiabilityPayload> & { status?: string }
 ): Promise<Liability> {
-  return await api.patch<Liability>(`/api/v1/debts/${id}/`, payload);
+  return ipcInvoke<Liability>("update_liability", { liabilityId: id, input: payload });
 }
 
 export async function archiveLiability(id: string): Promise<Liability> {
-  return await api.post<Liability>(`/api/v1/debts/${id}/archive/`);
+  return ipcInvoke<Liability>("archive_liability", { liabilityId: id });
 }
 
 export async function restoreLiability(id: string): Promise<Liability> {
-  return await api.post<Liability>(`/api/v1/debts/${id}/restore/`);
+  return ipcInvoke<Liability>("restore_liability", { liabilityId: id });
 }
 
 export async function fetchDebtRepayments(liabilityId: string): Promise<DebtRepayment[]> {
-  return await api.get<DebtRepayment[]>(`/api/v1/debts/${liabilityId}/repayments/`);
+  return ipcInvoke<DebtRepayment[]>("list_debt_repayments", { liabilityId });
 }
 
 export async function recordDebtRepayment(
   liabilityId: string,
   payload: RecordRepaymentPayload
 ): Promise<DebtRepayment> {
-  return await api.post<DebtRepayment>(`/api/v1/debts/${liabilityId}/repayments/`, payload);
+  return ipcInvoke<DebtRepayment>("record_debt_repayment", { liabilityId, input: payload });
 }
 
 export async function fetchDebtProjection(
   liabilityId: string,
   monthlyPayment?: string
 ): Promise<DebtProjection> {
-  const url = monthlyPayment
-    ? `/api/v1/debts/${liabilityId}/projection/?monthly_payment=${encodeURIComponent(monthlyPayment)}`
-    : `/api/v1/debts/${liabilityId}/projection/`;
-  return await api.get<DebtProjection>(url);
+  return ipcInvoke<DebtProjection>("get_debt_projection", {
+    liabilityId,
+    monthlyPayment: monthlyPayment ?? null,
+  });
 }

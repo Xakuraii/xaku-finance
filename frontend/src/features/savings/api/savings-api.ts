@@ -1,4 +1,4 @@
-import { api } from "@/lib/api/client";
+import { ipcInvoke } from "@/lib/ipc/client";
 
 export interface SavingsAllocation {
   id: string;
@@ -15,6 +15,7 @@ export interface SavingsGoal {
   target_amount: string;
   target_amount_minor: number;
   currency: string;
+  minor_unit?: number;
   target_date: string | null;
   linked_account_id: string | null;
   linked_account_name: string | null;
@@ -83,45 +84,42 @@ export interface GoalProjection {
 }
 
 export async function fetchSavingsGoals(includeArchived = false): Promise<SavingsGoal[]> {
-  const url = includeArchived
-    ? "/api/v1/savings-goals/?include_archived=true"
-    : "/api/v1/savings-goals/";
-  return await api.get<SavingsGoal[]>(url);
+  return ipcInvoke<SavingsGoal[]>("list_savings_goals", { includeArchived });
 }
 
 export async function createSavingsGoal(payload: CreateSavingsGoalPayload): Promise<SavingsGoal> {
-  return await api.post<SavingsGoal>("/api/v1/savings-goals/", payload);
+  return ipcInvoke<SavingsGoal>("create_savings_goal", { input: payload });
 }
 
 export async function updateSavingsGoal(
   id: string,
   payload: Partial<CreateSavingsGoalPayload> & { status?: string }
 ): Promise<SavingsGoal> {
-  return await api.patch<SavingsGoal>(`/api/v1/savings-goals/${id}/`, payload);
+  return ipcInvoke<SavingsGoal>("update_savings_goal", { goalId: id, input: payload });
 }
 
 export async function archiveSavingsGoal(id: string): Promise<SavingsGoal> {
-  return await api.post<SavingsGoal>(`/api/v1/savings-goals/${id}/archive/`);
+  return ipcInvoke<SavingsGoal>("archive_savings_goal", { goalId: id });
 }
 
 export async function restoreSavingsGoal(id: string): Promise<SavingsGoal> {
-  return await api.post<SavingsGoal>(`/api/v1/savings-goals/${id}/restore/`);
+  return ipcInvoke<SavingsGoal>("restore_savings_goal", { goalId: id });
 }
 
 export async function fetchSavingsContributions(goalId: string): Promise<SavingsContribution[]> {
-  return await api.get<SavingsContribution[]>(`/api/v1/savings-goals/${goalId}/contributions/`);
+  return ipcInvoke<SavingsContribution[]>("list_savings_contributions", { goalId });
 }
 
 export async function recordSavingsContribution(
   goalId: string,
   payload: RecordContributionPayload
 ): Promise<SavingsContribution> {
-  return await api.post<SavingsContribution>(
-    `/api/v1/savings-goals/${goalId}/contributions/`,
-    payload
-  );
+  return ipcInvoke<SavingsContribution>("record_savings_contribution", {
+    goalId,
+    input: payload,
+  });
 }
 
 export async function fetchSavingsProjection(goalId: string): Promise<GoalProjection> {
-  return await api.get<GoalProjection>(`/api/v1/savings-goals/${goalId}/projection/`);
+  return ipcInvoke<GoalProjection>("get_savings_projection", { goalId });
 }

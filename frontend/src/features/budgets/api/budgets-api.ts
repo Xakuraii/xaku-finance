@@ -1,4 +1,4 @@
-import { api } from "@/lib/api/client";
+import { ipcInvoke } from "@/lib/ipc/client";
 import {
   Budget,
   BudgetOverview,
@@ -6,29 +6,42 @@ import {
   CreateBudgetPayload,
 } from "../types";
 
-export async function fetchBudgets(): Promise<Budget[]> {
-  return api.get<Budget[]>("/api/v1/budgets/");
+export async function fetchBudgets(includeArchived: boolean | unknown = false): Promise<Budget[]> {
+  return ipcInvoke<Budget[]>("list_budgets", {
+    includeArchived: typeof includeArchived === "boolean" ? includeArchived : false,
+  });
 }
 
 export async function fetchBudgetOverview(currency?: string): Promise<BudgetOverview> {
-  const url = currency
-    ? `/api/v1/budgets/overview/?currency=${encodeURIComponent(currency)}`
-    : "/api/v1/budgets/overview/";
-  return api.get<BudgetOverview>(url);
+  return ipcInvoke<BudgetOverview>("get_budget_overview", { currency: currency ?? null });
 }
 
 export async function createBudget(payload: CreateBudgetPayload): Promise<Budget> {
-  return api.post<Budget>("/api/v1/budgets/", payload);
+  return ipcInvoke<Budget>("create_budget", {
+    input: {
+      ...payload,
+      warn_at_percent:
+        payload.warn_at_percent !== undefined ? String(payload.warn_at_percent) : undefined,
+      alert_at_percent:
+        payload.alert_at_percent !== undefined ? String(payload.alert_at_percent) : undefined,
+    },
+  });
 }
 
 export async function closeBudgetPeriod(
   budgetId: string
 ): Promise<{ closed_period: BudgetPeriod; next_period?: BudgetPeriod | null }> {
-  return api.post<{ closed_period: BudgetPeriod; next_period?: BudgetPeriod | null }>(
-    `/api/v1/budgets/${budgetId}/close_period/`
-  );
+  const closed = await ipcInvoke<BudgetPeriod>("close_budget_period", {
+    budgetId,
+    periodId: null,
+  });
+  return { closed_period: closed, next_period: null };
 }
 
 export async function archiveBudget(budgetId: string): Promise<Budget> {
-  return api.post<Budget>(`/api/v1/budgets/${budgetId}/archive/`);
+  return ipcInvoke<Budget>("archive_budget", { budgetId });
+}
+
+export async function fetchBudgetPeriods(budgetId: string): Promise<BudgetPeriod[]> {
+  return ipcInvoke<BudgetPeriod[]>("list_budget_periods", { budgetId });
 }
