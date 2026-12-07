@@ -26,11 +26,19 @@ import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 import { BrandLogo } from "@/components/brand-logo";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { ImportWizardDialog } from "@/features/imports/components/import-wizard-dialog";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getAccounts } from "@/features/accounts/api";
+import { evaluateNotifications } from "@/features/notifications/api/notifications-api";
+import {
+  getAppLockStatus,
+  lockAppNow,
+  unlockApp,
+  upsertExchangeRate,
+} from "@/features/settings/api/settings-api";
 import { queryKeys } from "@/lib/query-keys";
 import { CurrencyDisplayMode, DEFAULT_USD_TO_KHR, useCurrency } from "@/lib/currency-context";
 import { useWorkspace } from "@/lib/workspace-context";
+import { isTauriRuntime } from "@/lib/ipc/client";
 
 type NavItem = {
   to: string;
@@ -138,15 +146,42 @@ export const AppShellLayout: React.FC = () => {
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const queryClient = useQueryClient();
   const [isCommandOpen, setIsCommandOpen] = useState(false);
   const [commandQuery, setCommandQuery] = useState("");
   const [isRatePopoverOpen, setIsRatePopoverOpen] = useState(false);
   const [draftRate, setDraftRate] = useState(String(usdToKhrRate));
+  const [unlockSecret, setUnlockSecret] = useState("");
+  const [unlockError, setUnlockError] = useState<string | null>(null);
+  const [isUnlocking, setIsUnlocking] = useState(false);
+
+  const { data: lockStatus, refetch: refetchLock } = useQuery({
+    queryKey: ["settings", "app-lock"],
+    queryFn: getAppLockStatus,
+    enabled: isInitialized && isTauriRuntime(),
+    retry: false,
+  });
+
+  useEffect(() => {
+    if (!isInitialized || !isTauriRuntime() || lockStatus?.locked) return;
+    let cancelled = false;
+    evaluateNotifications()
+      .then((res) => {
+        if (!cancelled && res.created_count > 0) {
+          queryClient.invalidateQueries({ queryKey: queryKeys.notifications.unreadCount });
+          queryClient.invalidateQueries({ queryKey: queryKeys.notifications.all });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isInitialized, lockStatus?.locked, queryClient]);
 
   const { data: accounts = [] } = useQuery({
     queryKey: queryKeys.accounts.list(false),
     queryFn: () => getAccounts(false),
-    enabled: isInitialized,
+    enabled: isInitialized && !lockStatus?.locked,
   });
 
   useEffect(() => {
@@ -250,6 +285,62 @@ export const AppShellLayout: React.FC = () => {
 
   if (!isInitialized) {
     return <Navigate to="/welcome" replace />;
+  }
+
+  if (lockStatus?.locked) {
+    const handleUnlock = async (e: React.FormEvent) => {
+      e.preventDefault();
+      setUnlockError(null);
+      setIsUnlocking(true);
+      try {
+        await unlockApp(unlockSecret);
+        setUnlockSecret("");
+        await refetchLock();
+      } catch (err: unknown) {
+        setUnlockError(err instanceof Error ? err.message : "Incorrect PIN or password.");
+      } finally {
+        setIsUnlocking(false);
+      }
+    };
+
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#0b0e11] text-[var(--text)] px-4">
+        <div className="max-w-sm w-full rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-2xl space-y-5">
+          <div className="flex flex-col items-center text-center space-y-2">
+            <div className="p-3 rounded-xl bg-gold/10 border border-gold/30 text-gold">
+              <Lock className="w-6 h-6" />
+            </div>
+            <h1 className="text-lg font-bold text-main">XakuFinance is Locked</h1>
+            <p className="text-xs text-muted">
+              Enter your local {lockStatus.mode === "password" ? "password" : "PIN"} to access your workspace.
+            </p>
+          </div>
+          {unlockError && (
+            <div className="p-2.5 rounded-lg bg-[var(--negative-bg)] border border-[var(--negative-border)] text-xs text-[var(--negative)] text-center">
+              {unlockError}
+            </div>
+          )}
+          <form onSubmit={handleUnlock} className="space-y-3">
+            <input
+              type="password"
+              value={unlockSecret}
+              onChange={(e) => setUnlockSecret(e.target.value)}
+              placeholder={lockStatus.mode === "password" ? "Enter password" : "Enter PIN"}
+              autoFocus
+              required
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface-raised)] border border-[var(--border)] text-sm text-main text-center tracking-widest focus:outline-none focus:border-gold"
+            />
+            <button
+              type="submit"
+              disabled={isUnlocking}
+              className="w-full py-2.5 rounded-xl bg-gold text-black font-semibold text-sm hover:opacity-90 cursor-pointer disabled:opacity-50"
+            >
+              {isUnlocking ? "Verifying..." : "Unlock Vault"}
+            </button>
+          </form>
+        </div>
+      </div>
+    );
   }
 
   const SidebarContent = ({ collapsed, isMobile }: { collapsed: boolean; isMobile?: boolean }) => (
@@ -532,6 +623,15 @@ export const AppShellLayout: React.FC = () => {
                           if (Number.isFinite(parsed) && parsed > 0) {
                             setUsdToKhrRate(parsed);
                             setIsRatePopoverOpen(false);
+                            if (isTauriRuntime()) {
+                              void upsertExchangeRate({
+                                base_currency: "USD",
+                                quote_currency: "KHR",
+                                rate: String(parsed),
+                                effective_date: new Date().toISOString().slice(0, 10),
+                                source: "manual",
+                              }).catch(() => {});
+                            }
                           }
                         }}
                         className="space-y-2.5"
@@ -613,6 +713,18 @@ export const AppShellLayout: React.FC = () => {
                 <CheckCircle2 className="w-3 h-3" />
                 <span>0 Drift · Reconciled</span>
               </span>
+
+              {lockStatus?.enabled && (
+                <button
+                  type="button"
+                  onClick={() => void lockAppNow().then(() => refetchLock())}
+                  className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] hover:bg-[var(--surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-muted)] hover:text-main cursor-pointer"
+                  title="Lock application screen"
+                >
+                  <Lock className="w-3 h-3 text-gold" />
+                  <span className="hidden sm:inline">Lock</span>
+                </button>
+              )}
 
               {workspace && (
                 <span className="hidden lg:inline-flex items-center gap-1 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] px-2.5 py-1 text-[11px] text-[var(--text-muted)] font-medium">

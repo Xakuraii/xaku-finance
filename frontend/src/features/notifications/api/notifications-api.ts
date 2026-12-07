@@ -1,4 +1,4 @@
-import { api } from "@/lib/api/client";
+import { ipcInvoke } from "@/lib/ipc/client";
 
 export type NotificationCategory =
   | "security"
@@ -26,8 +26,9 @@ export interface NotificationPreferenceItem {
   id: string;
   category: NotificationCategory;
   in_app: boolean;
+  desktop_push?: boolean;
   email: boolean;
-  threshold_percent?: number;
+  threshold_percent?: string | number | null;
   quiet_hours_start?: string | null;
   quiet_hours_end?: string | null;
   digest?: string;
@@ -41,36 +42,85 @@ export interface GetNotificationsParams {
   limit?: number;
 }
 
+interface RustNotificationPreference {
+  id: string;
+  category: NotificationCategory;
+  in_app: boolean;
+  desktop_push: boolean;
+  threshold_percent?: string | null;
+  quiet_hours_start?: string | null;
+  quiet_hours_end?: string | null;
+  digest?: string;
+  locked: boolean;
+  updated_at: string;
+}
+
+function mapPreference(p: RustNotificationPreference): NotificationPreferenceItem {
+  return {
+    id: p.id,
+    category: p.category,
+    in_app: p.in_app,
+    desktop_push: p.desktop_push,
+    email: p.desktop_push,
+    threshold_percent: p.threshold_percent ?? null,
+    quiet_hours_start: p.quiet_hours_start ?? null,
+    quiet_hours_end: p.quiet_hours_end ?? null,
+    digest: p.digest,
+    locked: p.locked,
+    updated_at: p.updated_at,
+  };
+}
+
 export async function getNotifications(
   params?: GetNotificationsParams
 ): Promise<NotificationItem[]> {
-  const query = new URLSearchParams();
-  if (params?.unread) query.set("unread", "true");
-  if (params?.category) query.set("category", params.category);
-  if (params?.limit) query.set("limit", params.limit.toString());
-
-  const qs = query.toString();
-  return api.get<NotificationItem[]>(`/api/v1/notifications/${qs ? `?${qs}` : ""}`);
+  return ipcInvoke<NotificationItem[]>("list_notifications", { params: params ?? {} });
 }
 
 export async function getUnreadCount(): Promise<{ unread_count: number }> {
-  return api.get<{ unread_count: number }>("/api/v1/notifications/unread-count/");
+  const unread_count = await ipcInvoke<number>("get_unread_count");
+  return { unread_count };
 }
 
 export async function markNotificationRead(id: string): Promise<{ success: boolean }> {
-  return api.post<{ success: boolean }>(`/api/v1/notifications/${id}/read/`, {});
+  const success = await ipcInvoke<boolean>("mark_notification_read", { notificationId: id });
+  return { success };
 }
 
 export async function markAllNotificationsRead(): Promise<{ updated_count: number }> {
-  return api.post<{ updated_count: number }>("/api/v1/notifications/read-all/", {});
+  const updated_count = await ipcInvoke<number>("mark_all_notifications_read");
+  return { updated_count };
 }
 
 export async function getNotificationPreferences(): Promise<NotificationPreferenceItem[]> {
-  return api.get<NotificationPreferenceItem[]>("/api/v1/notification-preferences/");
+  const rows = await ipcInvoke<RustNotificationPreference[]>("get_notification_preferences");
+  return rows.map(mapPreference);
 }
 
 export async function updateNotificationPreferences(
   preferences: Partial<NotificationPreferenceItem>[]
 ): Promise<NotificationPreferenceItem[]> {
-  return api.put<NotificationPreferenceItem[]>("/api/v1/notification-preferences/", preferences);
+  const payload = preferences.map((p) => ({
+    category: p.category,
+    in_app: p.in_app,
+    desktop_push: p.desktop_push ?? p.email,
+    threshold_percent:
+      p.threshold_percent !== undefined && p.threshold_percent !== null
+        ? String(p.threshold_percent)
+        : null,
+    quiet_hours_start: p.quiet_hours_start,
+    quiet_hours_end: p.quiet_hours_end,
+    digest: p.digest,
+  }));
+  const rows = await ipcInvoke<RustNotificationPreference[]>("update_notification_preferences", {
+    preferences: payload,
+  });
+  return rows.map(mapPreference);
+}
+
+export async function evaluateNotifications(): Promise<{
+  evaluated_at: string;
+  created_count: number;
+}> {
+  return ipcInvoke("evaluate_notifications");
 }

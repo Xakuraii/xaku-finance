@@ -8,10 +8,7 @@ import * as notificationsApi from "@/features/notifications/api/notifications-ap
 
 const mockMe: settingsApi.UserProfileData = {
   id: "user-1",
-  email: "local@xakufinance.local",
-  is_email_verified: true,
   display_name: "Alex Trader",
-  avatar_url: "",
   timezone: "UTC",
   locale: "en-US",
   reporting_currency: "USD",
@@ -23,6 +20,9 @@ const mockMe: settingsApi.UserProfileData = {
 const mockWs: settingsApi.WorkspaceSettingsData = {
   id: "ws-1",
   name: "Alex Wealth Holdings",
+  display_name: "Alex Trader",
+  locale: "en-US",
+  theme: "system",
   reporting_currency: "USD",
   timezone: "UTC",
   week_start: 1,
@@ -34,6 +34,7 @@ const mockWs: settingsApi.WorkspaceSettingsData = {
 const mockSummary: settingsApi.WorkspaceSummaryData = {
   id: "ws-1",
   name: "Alex Wealth Holdings",
+  display_name: "Alex Trader",
   reporting_currency: "USD",
   timezone: "UTC",
   week_start: 1,
@@ -219,7 +220,7 @@ describe("SettingsPage", () => {
     await waitFor(() => {
       expect(screen.getByText("Data Export & Portability")).toBeInTheDocument();
       expect(screen.getByText("Data Transparency Map")).toBeInTheDocument();
-      expect(screen.getByText("Local Data Management")).toBeInTheDocument();
+      expect(screen.getByText("Local Data Reset")).toBeInTheDocument();
     });
   });
 });

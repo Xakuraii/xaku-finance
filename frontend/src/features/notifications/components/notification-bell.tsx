@@ -11,7 +11,7 @@ export const NotificationBell: React.FC = () => {
   const { data } = useQuery({
     queryKey: queryKeys.notifications.unreadCount,
     queryFn: getUnreadCount,
-    refetchInterval: 30000,
+    refetchOnWindowFocus: true,
   });
 
   const unreadCount = data?.unread_count ?? 0;

@@ -16,21 +16,38 @@ import {
   HardDrive,
   RotateCcw,
 } from "lucide-react";
+import { openPath } from "@tauri-apps/plugin-opener";
 import {
   getMe,
   updateMe,
   getWorkspaceSettings,
   updateWorkspaceSettings,
   getWorkspaceSummary,
+  listCurrencies,
+  upsertCurrency,
+  listExchangeRates,
+  upsertExchangeRate,
+  getAppLockStatus,
+  setAppLock,
+  disableAppLock,
+  lockAppNow,
   UserProfileData,
   WorkspaceSettingsData,
 } from "../api/settings-api";
 import {
   getNotificationPreferences,
   updateNotificationPreferences,
+  evaluateNotifications,
   NotificationPreferenceItem,
 } from "@/features/notifications/api/notifications-api";
-import { getDataMap, getExports } from "@/features/privacy/api/privacy-api";
+import {
+  getDataMap,
+  getExports,
+  getStorageDiagnostics,
+  resetLocalData,
+} from "@/features/privacy/api/privacy-api";
+import { reconcileLedger, ReconciliationReport } from "@/features/transactions/api";
+import { isTauriRuntime } from "@/lib/ipc/client";
 import { ThemeToggle, ThemeMode } from "@/components/theme-toggle";
 import { queryKeys } from "@/lib/query-keys";
 import { DataExportDialog } from "@/features/privacy/components/data-export-dialog";
@@ -81,6 +98,42 @@ export const SettingsPage: React.FC = () => {
   const [profileForm, setProfileForm] = useState<Partial<UserProfileData>>({});
   const [wsForm, setWsForm] = useState<Partial<WorkspaceSettingsData>>({});
   const [prefsForm, setPrefsForm] = useState<NotificationPreferenceItem[]>([]);
+  const [currForm, setCurrForm] = useState({ code: "", name: "", symbol: "", minor_unit: 2 });
+  const [rateForm, setRateForm] = useState({
+    base_currency: "USD",
+    quote_currency: "KHR",
+    rate: "4100",
+    effective_date: new Date().toISOString().slice(0, 10),
+  });
+  const [lockMode, setLockMode] = useState<"pin" | "password">("pin");
+  const [lockSecret, setLockSecret] = useState("");
+  const [lockCurrentSecret, setLockCurrentSecret] = useState("");
+  const [resetPhrase, setResetPhrase] = useState("");
+  const [reconResult, setReconResult] = useState<ReconciliationReport | null>(null);
+
+  const { data: currencies = [] } = useQuery({
+    queryKey: ["settings", "currencies"],
+    queryFn: () => listCurrencies(false),
+    enabled: isTauriRuntime(),
+  });
+
+  const { data: exchangeRates = [] } = useQuery({
+    queryKey: ["settings", "exchange-rates"],
+    queryFn: () => listExchangeRates(),
+    enabled: isTauriRuntime(),
+  });
+
+  const { data: appLock } = useQuery({
+    queryKey: ["settings", "app-lock"],
+    queryFn: getAppLockStatus,
+    enabled: isTauriRuntime(),
+  });
+
+  const { data: storageDiag } = useQuery({
+    queryKey: ["settings", "storage-diagnostics"],
+    queryFn: getStorageDiagnostics,
+    enabled: isTauriRuntime(),
+  });
 
   useEffect(() => {
     if (meData) {
@@ -172,17 +225,142 @@ export const SettingsPage: React.FC = () => {
     updatePrefsMutation.mutate(prefsForm);
   };
 
-  const handlePrefToggle = (category: string, field: "in_app" | "email") => {
+  const handlePrefToggle = (category: string, field: "in_app" | "email" | "desktop_push") => {
     setPrefsForm((prev) =>
       prev.map((item) => {
         if (item.category === category) {
           if (category === "security" && field === "in_app") return item;
-          return { ...item, [field]: !item[field] };
+          const nextVal = !item[field];
+          if (field === "desktop_push" || field === "email") {
+            return { ...item, desktop_push: nextVal, email: nextVal };
+          }
+          return { ...item, [field]: nextVal };
         }
         return item;
       })
     );
   };
+
+  const handlePrefField = (
+    category: string,
+    field: "quiet_hours_start" | "quiet_hours_end",
+    value: string
+  ) => {
+    setPrefsForm((prev) =>
+      prev.map((item) =>
+        item.category === category ? { ...item, [field]: value || null } : item
+      )
+    );
+  };
+
+  const addCurrencyMutation = useMutation({
+    mutationFn: () =>
+      upsertCurrency({
+        code: currForm.code,
+        name: currForm.name,
+        symbol: currForm.symbol,
+        minor_unit: Number(currForm.minor_unit),
+        is_active: true,
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["settings", "currencies"] });
+      setCurrForm({ code: "", name: "", symbol: "", minor_unit: 2 });
+      setFeedback({ type: "success", message: "Currency saved to local registry." });
+    },
+    onError: (err: unknown) => {
+      setFeedback({
+        type: "error",
+        message: err instanceof Error ? err.message : "Failed to save currency.",
+      });
+    },
+  });
+
+  const addRateMutation = useMutation({
+    mutationFn: () => upsertExchangeRate({ ...rateForm, source: "manual" }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["settings", "exchange-rates"] });
+      setFeedback({ type: "success", message: "Exchange rate recorded in local ledger." });
+    },
+    onError: (err: unknown) => {
+      setFeedback({
+        type: "error",
+        message: err instanceof Error ? err.message : "Failed to save exchange rate.",
+      });
+    },
+  });
+
+  const setLockMutation = useMutation({
+    mutationFn: () =>
+      setAppLock({
+        secret: lockSecret,
+        mode: lockMode,
+        auto_lock_minutes: 15,
+        current_secret: lockCurrentSecret || undefined,
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["settings", "app-lock"] });
+      setLockSecret("");
+      setLockCurrentSecret("");
+      setFeedback({ type: "success", message: "Application lock configured." });
+    },
+    onError: (err: unknown) => {
+      setFeedback({
+        type: "error",
+        message: err instanceof Error ? err.message : "Failed to configure application lock.",
+      });
+    },
+  });
+
+  const disableLockMutation = useMutation({
+    mutationFn: () => disableAppLock(lockCurrentSecret || undefined),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["settings", "app-lock"] });
+      setLockCurrentSecret("");
+      setFeedback({ type: "success", message: "Application lock disabled." });
+    },
+    onError: (err: unknown) => {
+      setFeedback({
+        type: "error",
+        message: err instanceof Error ? err.message : "Failed to disable application lock.",
+      });
+    },
+  });
+
+  const handleVerifyLedger = async () => {
+    try {
+      const rep = await reconcileLedger();
+      setReconResult(rep);
+      setFeedback({
+        type: rep.balanced ? "success" : "error",
+        message: rep.balanced
+          ? `Ledger verified: ${rep.checked_entries} entries & ${rep.checked_postings} postings balanced with 0 drift.`
+          : `Ledger drift detected: ${rep.drift_details.join("; ")}`,
+      });
+    } catch (err: unknown) {
+      setFeedback({
+        type: "error",
+        message: err instanceof Error ? err.message : "Failed to verify ledger.",
+      });
+    }
+  };
+
+  const resetMutation = useMutation({
+    mutationFn: () => resetLocalData(resetPhrase),
+    onSuccess: () => {
+      setResetPhrase("");
+      queryClient.clear();
+      setFeedback({
+        type: "success",
+        message: "Local database cleared. Reload or initialize a fresh workspace.",
+      });
+    },
+    onError: (err: unknown) => {
+      setFeedback({
+        type: "error",
+        message: err instanceof Error ? err.message : "Failed to reset local data.",
+      });
+    },
+  });
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-8 space-y-8 animate-in fade-in duration-150">
@@ -491,6 +669,125 @@ export const SettingsPage: React.FC = () => {
               </div>
             </div>
           )}
+
+          {/* Currencies & Exchange Rates Management */}
+          <div className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)] shadow-xs space-y-5">
+            <div>
+              <h3 className="text-sm font-semibold text-[var(--text)]">
+                Currencies &amp; Exchange Rates
+              </h3>
+              <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                Configure active currencies (USD, KHR, and custom ISO codes) and historical FX rates.
+              </p>
+            </div>
+
+            {currencies.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {currencies.map((c) => (
+                  <span
+                    key={c.code}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] text-xs font-mono text-[var(--text)]"
+                  >
+                    <span className="font-bold text-gold">{c.symbol}</span>
+                    <span>{c.code}</span>
+                    <span className="text-[10px] text-muted">({c.minor_unit} dp)</span>
+                  </span>
+                ))}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-5 gap-2 text-xs">
+              <input
+                type="text"
+                placeholder="EUR"
+                maxLength={3}
+                value={currForm.code}
+                onChange={(e) => setCurrForm({ ...currForm, code: e.target.value.toUpperCase() })}
+                className="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text)] uppercase font-mono"
+              />
+              <input
+                type="text"
+                placeholder="Euro"
+                value={currForm.name}
+                onChange={(e) => setCurrForm({ ...currForm, name: e.target.value })}
+                className="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text)]"
+              />
+              <input
+                type="text"
+                placeholder="Symbol (€)"
+                value={currForm.symbol}
+                onChange={(e) => setCurrForm({ ...currForm, symbol: e.target.value })}
+                className="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text)]"
+              />
+              <button
+                type="button"
+                disabled={addCurrencyMutation.isPending}
+                onClick={() => addCurrencyMutation.mutate()}
+                className="px-3 py-1.5 rounded-lg bg-[var(--accent)] text-[var(--on-accent)] font-semibold cursor-pointer disabled:opacity-50"
+              >
+                Save Currency
+              </button>
+            </div>
+
+            <div className="border-t border-[var(--border)] pt-4 space-y-3">
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
+                <input
+                  type="text"
+                  placeholder="Base (USD)"
+                  maxLength={3}
+                  value={rateForm.base_currency}
+                  onChange={(e) =>
+                    setRateForm({ ...rateForm, base_currency: e.target.value.toUpperCase() })
+                  }
+                  className="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text)] uppercase font-mono"
+                />
+                <input
+                  type="text"
+                  placeholder="Quote (KHR)"
+                  maxLength={3}
+                  value={rateForm.quote_currency}
+                  onChange={(e) =>
+                    setRateForm({ ...rateForm, quote_currency: e.target.value.toUpperCase() })
+                  }
+                  className="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text)] uppercase font-mono"
+                />
+                <input
+                  type="text"
+                  placeholder="Rate (4100)"
+                  value={rateForm.rate}
+                  onChange={(e) => setRateForm({ ...rateForm, rate: e.target.value })}
+                  className="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text)] font-mono"
+                />
+                <input
+                  type="date"
+                  value={rateForm.effective_date}
+                  onChange={(e) => setRateForm({ ...rateForm, effective_date: e.target.value })}
+                  className="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text)]"
+                />
+                <button
+                  type="button"
+                  disabled={addRateMutation.isPending}
+                  onClick={() => addRateMutation.mutate()}
+                  className="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] hover:bg-[var(--surface)] font-semibold text-[var(--text)] cursor-pointer"
+                >
+                  Save FX Rate
+                </button>
+              </div>
+
+              {exchangeRates.length > 0 && (
+                <div className="text-[11px] font-mono text-muted flex flex-wrap gap-2">
+                  {exchangeRates.slice(0, 6).map((r) => (
+                    <span
+                      key={r.id}
+                      className="px-2 py-0.5 rounded bg-[var(--surface-raised)] border border-[var(--border)]"
+                    >
+                      1 {r.base_currency} = {r.rate} {r.quote_currency} ({r.effective_date})
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       )}
 
@@ -533,23 +830,128 @@ export const SettingsPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)] shadow-xs space-y-3">
+          <div className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)] shadow-xs space-y-4">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h3 className="text-sm font-semibold flex items-center gap-2 text-[var(--text)]">
                   <Lock className="w-4 h-4 text-[var(--accent)]" /> Optional Application Lock
                 </h3>
                 <p className="text-xs text-[var(--text-muted)] mt-1 leading-relaxed">
-                  Disabled by default so you can open XakuFinance immediately. Optional local PIN
-                  and password locking will be configurable here alongside portable encrypted
-                  backups. Application locking guards UI access on a shared screen and is separate
-                  from SQLCipher database encryption.
+                  Disabled by default so you can open XakuFinance immediately. Set a local PIN or
+                  password with Argon2id hashing to guard shared screens.
                 </p>
               </div>
-              <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-medium bg-[var(--surface-raised)] border border-[var(--border)] text-[var(--text-muted)] shrink-0">
-                Disabled
+              <span
+                className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-medium border shrink-0 ${
+                  appLock?.enabled
+                    ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
+                    : "bg-[var(--surface-raised)] border-[var(--border)] text-[var(--text-muted)]"
+                }`}
+              >
+                {appLock?.enabled ? `Enabled (${appLock.mode})` : "Disabled"}
               </span>
             </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs pt-2 border-t border-[var(--border)]">
+              <select
+                value={lockMode}
+                onChange={(e) => setLockMode(e.target.value as "pin" | "password")}
+                className="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text)]"
+              >
+                <option value="pin">Numeric PIN (4+ digits)</option>
+                <option value="password">Password (6+ chars)</option>
+              </select>
+              <input
+                type="password"
+                placeholder={lockMode === "pin" ? "New PIN" : "New password"}
+                value={lockSecret}
+                onChange={(e) => setLockSecret(e.target.value)}
+                className="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text)]"
+              />
+              {appLock?.enabled && (
+                <input
+                  type="password"
+                  placeholder="Current PIN/password"
+                  value={lockCurrentSecret}
+                  onChange={(e) => setLockCurrentSecret(e.target.value)}
+                  className="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text)]"
+                />
+              )}
+            </div>
+
+            <div className="flex flex-wrap gap-2 text-xs">
+              <button
+                type="button"
+                disabled={!lockSecret || setLockMutation.isPending}
+                onClick={() => setLockMutation.mutate()}
+                className="px-3.5 py-1.5 rounded-lg bg-[var(--accent)] text-[var(--on-accent)] font-semibold cursor-pointer disabled:opacity-50"
+              >
+                {appLock?.enabled ? "Update Lock Secret" : "Enable App Lock"}
+              </button>
+              {appLock?.enabled && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void lockAppNow().then(() =>
+                        queryClient.invalidateQueries({ queryKey: ["settings", "app-lock"] })
+                      )
+                    }
+                    className="px-3.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text)] font-medium cursor-pointer"
+                  >
+                    Lock Screen Now
+                  </button>
+                  <button
+                    type="button"
+                    disabled={disableLockMutation.isPending}
+                    onClick={() => disableLockMutation.mutate()}
+                    className="px-3.5 py-1.5 rounded-lg border border-[var(--negative-border)] text-[var(--negative)] font-medium cursor-pointer"
+                  >
+                    Disable Lock
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+
+          <div className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)] shadow-xs space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-semibold text-[var(--text)]">
+                  Storage Maintenance &amp; Ledger Integrity
+                </h3>
+                <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                  Run a real-time double-entry zero-sum check across every journal entry and posting.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleVerifyLedger}
+                className="px-3.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] hover:bg-[var(--surface)] text-xs font-semibold text-[var(--text)] cursor-pointer"
+              >
+                Verify Ledger Integrity
+              </button>
+            </div>
+            {storageDiag && (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono">
+                <div className="p-2.5 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)]">
+                  <span className="text-[10px] text-muted block">Schema</span>
+                  v{storageDiag.schema_version}
+                </div>
+                <div className="p-2.5 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)]">
+                  <span className="text-[10px] text-muted block">DB Size</span>
+                  {(storageDiag.db_size_bytes / 1024).toFixed(1)} KB
+                </div>
+                <div className="p-2.5 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)]">
+                  <span className="text-[10px] text-muted block">Entries</span>
+                  {reconResult?.checked_entries ?? storageDiag.checked_entries}
+                </div>
+                <div className="p-2.5 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)]">
+                  <span className="text-[10px] text-muted block">Status</span>
+                  {(reconResult?.balanced ?? storageDiag.ledger_balanced) ? "Balanced" : "Drift"}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -600,15 +1002,15 @@ export const SettingsPage: React.FC = () => {
                         </span>
                       </div>
 
-                      {job.download_url && job.status === "completed" ? (
-                        <a
-                          href={job.download_url}
-                          download
-                          className="px-3 py-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-raised)] font-medium text-[var(--text)] flex items-center gap-1 transition-colors"
+                      {job.file_path && job.status === "completed" ? (
+                        <button
+                          type="button"
+                          onClick={() => void openPath(job.file_path!)}
+                          className="px-3 py-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-raised)] font-medium text-[var(--text)] flex items-center gap-1 transition-colors cursor-pointer"
                         >
                           <Download className="w-3.5 h-3.5" />
-                          <span>Download</span>
-                        </a>
+                          <span>Open File</span>
+                        </button>
                       ) : (
                         <span className="text-[var(--text-muted)] capitalize">{job.status}</span>
                       )}
@@ -650,15 +1052,31 @@ export const SettingsPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)] shadow-xs space-y-3">
-            <h2 className="text-base font-semibold flex items-center gap-2 text-[var(--text)]">
-              <RotateCcw className="w-4 h-4 text-[var(--accent)]" /> Local Data Management
+          <div className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--negative-border)] shadow-xs space-y-3">
+            <h2 className="text-base font-semibold flex items-center gap-2 text-[var(--negative)]">
+              <RotateCcw className="w-4 h-4" /> Local Data Reset
             </h2>
             <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-              Because XakuFinance runs locally without cloud accounts, you control your database
-              directly. Full portable ZIP Backup &amp; Restore and local workspace reset controls
-              are wired in the Backup &amp; Recovery milestone.
+              Permanently wipe all local accounts, transactions, budgets, and settings from this
+              computer. Export a backup before resetting. Type <strong className="font-mono text-[var(--text)]">RESET</strong> to confirm.
             </p>
+            <div className="flex items-center gap-2 max-w-sm">
+              <input
+                type="text"
+                placeholder="Type RESET"
+                value={resetPhrase}
+                onChange={(e) => setResetPhrase(e.target.value)}
+                className="flex-1 px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] text-xs font-mono text-[var(--text)]"
+              />
+              <button
+                type="button"
+                disabled={resetPhrase.trim() !== "RESET" || resetMutation.isPending}
+                onClick={() => resetMutation.mutate()}
+                className="px-3.5 py-1.5 rounded-lg bg-[var(--negative)] text-white text-xs font-semibold cursor-pointer disabled:opacity-40"
+              >
+                Wipe Local Vault
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -703,7 +1121,7 @@ export const SettingsPage: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-6">
+                  <div className="flex flex-wrap items-center gap-4">
                     <label className="flex items-center gap-2 text-xs font-medium text-[var(--text)] cursor-pointer">
                       <input
                         type="checkbox"
@@ -714,20 +1132,70 @@ export const SettingsPage: React.FC = () => {
                       />
                       <span>In-App</span>
                     </label>
+                    <label className="flex items-center gap-2 text-xs font-medium text-[var(--text)] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={pref.desktop_push ?? pref.email}
+                        onChange={() => handlePrefToggle(pref.category, "desktop_push")}
+                        className="rounded border-[var(--border)] text-[var(--accent)] w-4 h-4"
+                      />
+                      <span>OS Push</span>
+                    </label>
+                    <div className="flex items-center gap-1 text-[11px] text-muted">
+                      <span>Quiet:</span>
+                      <input
+                        type="time"
+                        value={pref.quiet_hours_start ?? ""}
+                        onChange={(e) =>
+                          handlePrefField(pref.category, "quiet_hours_start", e.target.value)
+                        }
+                        aria-label={`${pref.category} quiet start`}
+                        className="px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text)]"
+                      />
+                      <span>–</span>
+                      <input
+                        type="time"
+                        value={pref.quiet_hours_end ?? ""}
+                        onChange={(e) =>
+                          handlePrefField(pref.category, "quiet_hours_end", e.target.value)
+                        }
+                        aria-label={`${pref.category} quiet end`}
+                        className="px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text)]"
+                      />
+                    </div>
                   </div>
                 </div>
               ))}
             </div>
           </div>
 
-          <button
-            type="submit"
-            disabled={updatePrefsMutation.isPending || isPrefsLoading}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--on-accent)] text-sm font-semibold hover:opacity-90 shadow-xs transition-opacity cursor-pointer disabled:opacity-50"
-          >
-            <Save className="w-4 h-4" />
-            <span>{updatePrefsMutation.isPending ? "Saving..." : "Save Preferences"}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="submit"
+              disabled={updatePrefsMutation.isPending || isPrefsLoading}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--on-accent)] text-sm font-semibold hover:opacity-90 shadow-xs transition-opacity cursor-pointer disabled:opacity-50"
+            >
+              <Save className="w-4 h-4" />
+              <span>{updatePrefsMutation.isPending ? "Saving..." : "Save Preferences"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                void evaluateNotifications().then((res) => {
+                  queryClient.invalidateQueries({ queryKey: queryKeys.notifications.all });
+                  queryClient.invalidateQueries({ queryKey: queryKeys.notifications.unreadCount });
+                  setFeedback({
+                    type: "success",
+                    message: `Evaluated alert rules (${res.created_count} new alert(s)).`,
+                  });
+                })
+              }
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-raised)] text-sm font-medium text-[var(--text)] cursor-pointer"
+            >
+              <Bell className="w-4 h-4 text-[var(--accent)]" />
+              <span>Evaluate Alerts Now</span>
+            </button>
+          </div>
         </form>
       )}
 
