@@ -12,6 +12,7 @@ import { BrandLogo } from "@/components/brand-logo";
 import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 import { useWorkspace } from "@/lib/workspace-context";
 import { LegacyMigrationDialog } from "@/features/migration/components/legacy-migration-dialog";
+import { RestoreBackupDialog } from "@/features/backup/components/restore-backup-dialog";
 
 export const WelcomePage: React.FC = () => {
   const navigate = useNavigate();
@@ -30,13 +31,12 @@ export const WelcomePage: React.FC = () => {
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isMigrationOpen, setIsMigrationOpen] = useState(false);
+  const [isRestoreOpen, setIsRestoreOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [pendingActionNotice, setPendingActionNotice] = useState<string | null>(null);
 
   const handleGetStarted = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    setPendingActionNotice(null);
     setIsSubmitting(true);
     try {
       await initializeWorkspace({
@@ -103,12 +103,6 @@ export const WelcomePage: React.FC = () => {
           {error && (
             <div className="p-3 rounded-xl bg-[var(--negative-bg)] border border-[var(--negative-border)] text-xs text-[var(--negative)]">
               {error}
-            </div>
-          )}
-
-          {pendingActionNotice && (
-            <div className="p-3.5 rounded-xl bg-[var(--info-bg)] border border-[var(--info-border)] text-xs text-[var(--info)] leading-relaxed">
-              {pendingActionNotice}
             </div>
           )}
 
@@ -198,11 +192,7 @@ export const WelcomePage: React.FC = () => {
           <div className="pt-4 border-t border-[var(--border)] grid grid-cols-1 sm:grid-cols-2 gap-3">
             <button
               type="button"
-              onClick={() =>
-                setPendingActionNotice(
-                  "Restore from Backup (.zip) becomes active once the portable encrypted backup & restore engine lands in Phase 6. Click Get Started to open your local workspace now."
-                )
-              }
+              onClick={() => setIsRestoreOpen(true)}
               className="flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] hover:bg-[var(--surface-hover)] text-xs font-medium text-[var(--text)] transition-colors cursor-pointer"
             >
               <ArchiveRestore className="w-4 h-4 text-[var(--accent-text)]" />
@@ -211,10 +201,7 @@ export const WelcomePage: React.FC = () => {
 
             <button
               type="button"
-              onClick={() => {
-                setPendingActionNotice(null);
-                setIsMigrationOpen(true);
-              }}
+              onClick={() => setIsMigrationOpen(true)}
               className="flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] hover:bg-[var(--surface-hover)] text-xs font-medium text-[var(--text)] transition-colors cursor-pointer"
             >
               <Database className="w-4 h-4 text-[var(--accent-text)]" />
@@ -225,6 +212,7 @@ export const WelcomePage: React.FC = () => {
       </main>
 
       <LegacyMigrationDialog open={isMigrationOpen} onOpenChange={setIsMigrationOpen} />
+      <RestoreBackupDialog open={isRestoreOpen} onOpenChange={setIsRestoreOpen} />
 
       {/* Footer Security Info */}
       <footer className="max-w-4xl w-full mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[var(--text-faint)]">

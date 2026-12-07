@@ -29,6 +29,7 @@ import { ImportWizardDialog } from "@/features/imports/components/import-wizard-
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getAccounts } from "@/features/accounts/api";
 import { evaluateNotifications } from "@/features/notifications/api/notifications-api";
+import { runScheduledBackupIfDue } from "@/features/backup/api/backup-api";
 import {
   getAppLockStatus,
   lockAppNow,
@@ -170,6 +171,13 @@ export const AppShellLayout: React.FC = () => {
         if (!cancelled && res.created_count > 0) {
           queryClient.invalidateQueries({ queryKey: queryKeys.notifications.unreadCount });
           queryClient.invalidateQueries({ queryKey: queryKeys.notifications.all });
+        }
+      })
+      .catch(() => {});
+    runScheduledBackupIfDue()
+      .then((created) => {
+        if (!cancelled && created) {
+          queryClient.invalidateQueries({ queryKey: ["backups"] });
         }
       })
       .catch(() => {});

@@ -16,7 +16,10 @@ import {
   HardDrive,
   RotateCcw,
   Database,
+  ArchiveRestore,
+  Trash2,
 } from "lucide-react";
+import { save as saveFileDialog } from "@tauri-apps/plugin-dialog";
 import { openPath } from "@tauri-apps/plugin-opener";
 import {
   getMe,
@@ -53,15 +56,26 @@ import { ThemeToggle, ThemeMode } from "@/components/theme-toggle";
 import { queryKeys } from "@/lib/query-keys";
 import { DataExportDialog } from "@/features/privacy/components/data-export-dialog";
 import { LegacyMigrationDialog } from "@/features/migration/components/legacy-migration-dialog";
+import { RestoreBackupDialog } from "@/features/backup/components/restore-backup-dialog";
+import {
+  BackupSettings,
+  createBackup,
+  deleteBackup,
+  getBackupSettings,
+  listBackups,
+  runScheduledBackupIfDue,
+  updateBackupSettings,
+} from "@/features/backup/api/backup-api";
 import { useWorkspace } from "@/lib/workspace-context";
 
-type SettingsTab = "profile" | "workspace" | "security" | "privacy" | "notifications";
+type SettingsTab = "profile" | "workspace" | "security" | "backups" | "privacy" | "notifications";
 
 export const SettingsPage: React.FC = () => {
   const { appInfo } = useWorkspace();
   const [activeTab, setActiveTab] = useState<SettingsTab>("profile");
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [isMigrationOpen, setIsMigrationOpen] = useState(false);
+  const [isRestoreOpen, setIsRestoreOpen] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(
     null
   );
@@ -113,6 +127,10 @@ export const SettingsPage: React.FC = () => {
   const [lockCurrentSecret, setLockCurrentSecret] = useState("");
   const [resetPhrase, setResetPhrase] = useState("");
   const [reconResult, setReconResult] = useState<ReconciliationReport | null>(null);
+  const [backupPassphrase, setBackupPassphrase] = useState("");
+  const [backupPassphraseConfirm, setBackupPassphraseConfirm] = useState("");
+  const [isCreatingBackup, setIsCreatingBackup] = useState(false);
+  const [backupScheduleForm, setBackupScheduleForm] = useState<Partial<BackupSettings>>({});
 
   const { data: currencies = [] } = useQuery({
     queryKey: ["settings", "currencies"],
@@ -137,6 +155,24 @@ export const SettingsPage: React.FC = () => {
     queryFn: getStorageDiagnostics,
     enabled: isTauriRuntime(),
   });
+
+  const { data: backupsList = [] } = useQuery({
+    queryKey: ["backups", "list"],
+    queryFn: listBackups,
+    enabled: isTauriRuntime(),
+  });
+
+  const { data: backupSettings } = useQuery({
+    queryKey: ["backups", "settings"],
+    queryFn: getBackupSettings,
+    enabled: isTauriRuntime(),
+  });
+
+  useEffect(() => {
+    if (backupSettings) {
+      setBackupScheduleForm(backupSettings);
+    }
+  }, [backupSettings]);
 
   useEffect(() => {
     if (meData) {
@@ -329,6 +365,97 @@ export const SettingsPage: React.FC = () => {
     },
   });
 
+  const handleCreatePortableBackup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFeedback(null);
+    if (!isTauriRuntime()) {
+      setFeedback({
+        type: "error",
+        message: "Creating portable encrypted backups requires the desktop runtime.",
+      });
+      return;
+    }
+    if (backupPassphrase.trim().length < 8) {
+      setFeedback({
+        type: "error",
+        message: "Backup passphrase must be at least 8 characters.",
+      });
+      return;
+    }
+    if (backupPassphrase !== backupPassphraseConfirm) {
+      setFeedback({
+        type: "error",
+        message: "Backup passphrase confirmation does not match.",
+      });
+      return;
+    }
+
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      const selected = await saveFileDialog({
+        title: "Save Encrypted Portable Backup (.zip)",
+        defaultPath: `xakufinance_backup_${today}.zip`,
+        filters: [{ name: "XakuFinance Encrypted Backup", extensions: ["zip"] }],
+      });
+      if (!selected) return;
+
+      setIsCreatingBackup(true);
+      const created = await createBackup({
+        destinationPath: selected,
+        passphrase: backupPassphrase.trim(),
+        backupType: "manual",
+      });
+      setBackupPassphrase("");
+      setBackupPassphraseConfirm("");
+      queryClient.invalidateQueries({ queryKey: ["backups", "list"] });
+      setFeedback({
+        type: "success",
+        message: `Portable encrypted backup verified and saved to ${created.file_path}`,
+      });
+    } catch (err: unknown) {
+      setFeedback({
+        type: "error",
+        message: err instanceof Error ? err.message : "Failed to create encrypted backup.",
+      });
+    } finally {
+      setIsCreatingBackup(false);
+    }
+  };
+
+  const updateBackupSettingsMutation = useMutation({
+    mutationFn: () =>
+      updateBackupSettings({
+        auto_enabled: backupScheduleForm.auto_enabled,
+        frequency: backupScheduleForm.frequency,
+        backup_on_exit: backupScheduleForm.backup_on_exit,
+        retention_count: backupScheduleForm.retention_count,
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["backups"] });
+      setFeedback({ type: "success", message: "Automatic backup schedule saved." });
+    },
+    onError: (err: unknown) => {
+      setFeedback({
+        type: "error",
+        message: err instanceof Error ? err.message : "Failed to update backup schedule.",
+      });
+    },
+  });
+
+  const deleteBackupMutation = useMutation({
+    mutationFn: (id: string) => deleteBackup(id, true),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["backups", "list"] });
+      setFeedback({ type: "success", message: "Backup archive deleted." });
+    },
+    onError: (err: unknown) => {
+      setFeedback({
+        type: "error",
+        message: err instanceof Error ? err.message : "Failed to delete backup.",
+      });
+    },
+  });
+
   const handleVerifyLedger = async () => {
     try {
       const rep = await reconcileLedger();
@@ -444,6 +571,19 @@ export const SettingsPage: React.FC = () => {
         >
           <Shield className="w-4 h-4" />
           <span>Security</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("backups")}
+          className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+            activeTab === "backups"
+              ? "bg-[var(--accent)] text-[var(--on-accent)] shadow-xs"
+              : "text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-raised)]"
+          }`}
+        >
+          <ArchiveRestore className="w-4 h-4" />
+          <span>Backup & Restore</span>
         </button>
 
         <button
@@ -959,6 +1099,214 @@ export const SettingsPage: React.FC = () => {
         </div>
       )}
 
+      {/* TAB CONTENT: BACKUP & RESTORE */}
+      {activeTab === "backups" && (
+        <div className="space-y-6 max-w-3xl">
+          <form
+            onSubmit={handleCreatePortableBackup}
+            className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)] shadow-xs space-y-4"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 className="text-base font-semibold flex items-center gap-2">
+                  <Lock className="w-4 h-4 text-[var(--accent)]" /> Create Portable Encrypted
+                  Backup (.zip)
+                </h2>
+                <p className="text-xs text-[var(--text-muted)] mt-1">
+                  Packages your SQLCipher database and integrity manifest into a portable ZIP
+                  encrypted with an Argon2id key derived from your passphrase. You can restore this
+                  file on another computer.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsRestoreOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] hover:bg-[var(--surface)] text-xs font-semibold text-[var(--text)] cursor-pointer shrink-0"
+              >
+                <ArchiveRestore className="w-3.5 h-3.5 text-[var(--accent)]" />
+                <span>Restore Backup</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label
+                  htmlFor="backup-passphrase"
+                  className="block text-xs font-medium text-[var(--text-muted)] mb-1"
+                >
+                  Encryption Passphrase (min 8 chars)
+                </label>
+                <input
+                  id="backup-passphrase"
+                  type="password"
+                  value={backupPassphrase}
+                  onChange={(e) => setBackupPassphrase(e.target.value)}
+                  placeholder="Enter strong backup passphrase"
+                  className="w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] text-sm text-[var(--text)]"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="backup-passphrase-confirm"
+                  className="block text-xs font-medium text-[var(--text-muted)] mb-1"
+                >
+                  Confirm Passphrase
+                </label>
+                <input
+                  id="backup-passphrase-confirm"
+                  type="password"
+                  value={backupPassphraseConfirm}
+                  onChange={(e) => setBackupPassphraseConfirm(e.target.value)}
+                  placeholder="Re-enter passphrase"
+                  className="w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] text-sm text-[var(--text)]"
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={isCreatingBackup}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--accent)] text-[var(--on-accent)] text-xs font-semibold hover:opacity-90 cursor-pointer disabled:opacity-50"
+            >
+              <ShieldCheck className="w-4 h-4" />
+              <span>
+                {isCreatingBackup ? "Encrypting & Verifying..." : "Create & Verify Portable Backup"}
+              </span>
+            </button>
+          </form>
+
+          <div className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)] shadow-xs space-y-4">
+            <div>
+              <h3 className="text-sm font-semibold text-[var(--text)]">
+                Automatic Local Backup Schedule
+              </h3>
+              <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                Scheduled local backups remain encrypted with your device credential store and prune
+                automatically to your retention limit.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <label className="flex items-center gap-2 p-3 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]/40 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={backupScheduleForm.auto_enabled ?? true}
+                  onChange={(e) =>
+                    setBackupScheduleForm({ ...backupScheduleForm, auto_enabled: e.target.checked })
+                  }
+                />
+                <span className="font-medium text-[var(--text)]">Enable Auto Backups</span>
+              </label>
+
+              <div>
+                <label className="block text-[11px] text-[var(--text-muted)] mb-1">Frequency</label>
+                <select
+                  value={backupScheduleForm.frequency ?? "daily"}
+                  onChange={(e) =>
+                    setBackupScheduleForm({
+                      ...backupScheduleForm,
+                      frequency: e.target.value as "daily" | "weekly" | "monthly",
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] text-xs text-[var(--text)]"
+                >
+                  <option value="daily">Daily</option>
+                  <option value="weekly">Weekly</option>
+                  <option value="monthly">Monthly</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] text-[var(--text-muted)] mb-1">
+                  Retain Last N Backups
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={100}
+                  value={backupScheduleForm.retention_count ?? 10}
+                  onChange={(e) =>
+                    setBackupScheduleForm({
+                      ...backupScheduleForm,
+                      retention_count: Number(e.target.value) || 1,
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] text-xs font-mono text-[var(--text)]"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={updateBackupSettingsMutation.isPending}
+                onClick={() => updateBackupSettingsMutation.mutate()}
+                className="px-3.5 py-2 rounded-xl bg-[var(--accent)] text-[var(--on-accent)] text-xs font-semibold hover:opacity-90 cursor-pointer disabled:opacity-50"
+              >
+                Save Schedule
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  void runScheduledBackupIfDue().then((created) => {
+                    queryClient.invalidateQueries({ queryKey: ["backups"] });
+                    setFeedback({
+                      type: "success",
+                      message: created
+                        ? `Created scheduled backup at ${created.file_path}`
+                        : "Scheduled backup check complete (up to date).",
+                    });
+                  })
+                }
+                className="px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] text-xs font-medium text-[var(--text)] cursor-pointer"
+              >
+                Run Scheduled Backup Check
+              </button>
+            </div>
+          </div>
+
+          <div className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)] shadow-xs space-y-3">
+            <h3 className="text-sm font-semibold text-[var(--text)]">Backup History</h3>
+            {backupsList.length === 0 ? (
+              <p className="text-xs text-[var(--text-muted)]">
+                No verified backups recorded yet.
+              </p>
+            ) : (
+              <div className="divide-y divide-[var(--border)]">
+                {backupsList.map((b) => (
+                  <div key={b.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-[var(--text)] capitalize">
+                          {b.backup_type.replace("_", " ")}
+                        </span>
+                        <span className="text-[10px] px-2 py-0.5 rounded bg-[var(--surface-raised)] border border-[var(--border)] text-[var(--text-muted)]">
+                          {b.is_portable ? "Portable Argon2id" : "Local Keystore"}
+                        </span>
+                        <span className="text-[10px] px-2 py-0.5 rounded bg-[var(--positive-bg)] text-[var(--positive)]">
+                          {b.verification_status}
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-[var(--text-muted)] font-mono truncate mt-0.5">
+                        {new Date(b.created_at).toLocaleString()} · {(b.file_size_bytes / 1024).toFixed(1)} KB · {b.file_path}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => deleteBackupMutation.mutate(b.id)}
+                      className="p-1.5 rounded-lg border border-[var(--border)] text-[var(--negative)] hover:bg-[var(--negative-bg)] cursor-pointer shrink-0"
+                      title="Delete backup"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* TAB CONTENT: PRIVACY & DATA */}
       {activeTab === "privacy" && (
         <div className="space-y-6 max-w-3xl">
@@ -1239,6 +1587,7 @@ export const SettingsPage: React.FC = () => {
       />
 
       <LegacyMigrationDialog open={isMigrationOpen} onOpenChange={setIsMigrationOpen} />
+      <RestoreBackupDialog open={isRestoreOpen} onOpenChange={setIsRestoreOpen} />
     </div>
   );
 };
