@@ -1,1 +1,0 @@
-"""XakuFinance backend applications."""

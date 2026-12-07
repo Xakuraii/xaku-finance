@@ -5,20 +5,7 @@
     <link rel="icon" type="image/svg+xml" href="/XakuFinance.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>XakuFinance — Ledger & Financial Integrity</title>
-    <script>
-      (function() {
-        try {
-          var saved = localStorage.getItem("theme");
-          if (saved === "light") {
-            document.documentElement.classList.remove("dark");
-            document.documentElement.setAttribute("data-theme", "light");
-          } else {
-            document.documentElement.classList.add("dark");
-            document.documentElement.setAttribute("data-theme", "dark");
-          }
-        } catch (e) {}
-      })();
-    </script>
+    <script src="/theme-init.js"></script>
   </head>
   <body>
     <div id="root"></div>
