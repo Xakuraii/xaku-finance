@@ -3,7 +3,7 @@
 **Measurement Date:** 2026-12-07  
 **Branch:** `refactor/desktop-v1`  
 **Benchmark Harness:** [`src-tauri/examples/benchmark_suite.rs`](../src-tauri/examples/benchmark_suite.rs) (`--release`) & [`src-tauri/benches/financial_benchmarks.rs`](../src-tauri/benches/financial_benchmarks.rs)  
-**Baseline Reference:** [`docs/PERFORMANCE_BASELINE_0.1.0.md`](./PERFORMANCE_BASELINE_0.1.0.md)
+**Historical Reference:** 0.1.0 Django 5.2 + PostgreSQL 16 comparison columns reflect observed baseline measurements recorded prior to removing the legacy server stack.
 
 ---
 
@@ -19,7 +19,7 @@
 | **Frontend Build** | Node.js v24.22.3, Vite 6.4.6, React 19, `@tanstack/react-virtual` |
 
 ### Methodology & Honest Scope Notes
-- Benchmarks were executed directly against XakuFinance 1.0.0 Rust domain services backed by an encrypted SQLCipher database in a disposable `TempDir`, using the same core operational suite measured in [`docs/PERFORMANCE_BASELINE_0.1.0.md`](./PERFORMANCE_BASELINE_0.1.0.md) for direct comparison.
+- Benchmarks were executed directly against XakuFinance 1.0.0 Rust domain services backed by an encrypted SQLCipher database in a disposable `TempDir`, matching the core 0.1.0 operational suite for direct comparison.
 - Just as 0.1.0 Python benchmarks measured in-process Django service execution (excluding HTTP/DRF serialization and browser tab memory), these headless Rust measurements reflect domain + encrypted SQLCipher engine latency and process working set (`PeakWorkingSet64` = **332.93 MB** while holding up to ~1M rows + SQLCipher cache). Desktop UI WebView2 rendering memory and IPC JSON marshaling are separate from the headless Rust binary run and were not separately profiled under live Tauri GUI automation.
 - Every number below was directly observed in release runs; no numbers are interpolated or extrapolated. Where the 1,000,000-transaction query loop exceeded the execution window after seeding finished, that limit is reported explicitly alongside the observed 100k–1M behavior.
 

@@ -1,38 +1,29 @@
-# XakuFinance Documentation
+# XakuFinance 1.0.0 Documentation
 
-Documentation for **XakuFinance 1.0.0** (Tauri 2 + Rust + Embedded SQLCipher + React 19 local-first desktop personal finance application).
+Complete, up-to-date documentation for **XakuFinance 1.0.0** (Tauri 2 + Rust + Embedded SQLCipher + React 19 desktop application).
 
-## Documentation Structure
+## Documentation Map
 
-### 1. API & IPC Contracts ([`api/`](api/))
-- [`IPC_SPECIFICATION.md`](api/IPC_SPECIFICATION.md) — Complete specification of all 112 Tauri 2 IPC commands and `AppError` envelopes.
-- [`API_SPECIFICATION.md`](api/API_SPECIFICATION.md) & [`openapi.yaml`](api/openapi.yaml) — Historical 0.1.0 REST specification preserved for legacy reference.
+### 1. System Architecture & IPC
+- [`architecture/ARCHITECTURE.md`](architecture/ARCHITECTURE.md) — Modular monolith layout, Tauri 2 host, plugins, and IPC bridge.
+- [`architecture/DATABASE.md`](architecture/DATABASE.md) — Embedded SQLite 3 + SQLCipher AES-256 schema (`v1`–`v2`), PRAGMAs, triggers, and covering indexes.
+- [`architecture/ACCOUNTING_RULES.md`](architecture/ACCOUNTING_RULES.md) — Immutable double-entry ledger invariants, `i64` minor units, `rust_decimal` rounding, and FX policies.
+- [`architecture/SECURITY.md`](architecture/SECURITY.md) — SQLCipher + Windows Credential Manager keystore, Argon2id App Lock, portable `.zip` KDF, offline CSP, and dependency audit.
+- [`architecture/DESIGN_SYSTEM.md`](architecture/DESIGN_SYSTEM.md) — Obsidian (`#0B0E11`) and Binance Gold (`#F0B90B`) design tokens with self-hosted `@fontsource/*` typography.
+- [`architecture/REPOSITORY_STRUCTURE.md`](architecture/REPOSITORY_STRUCTURE.md) — Repository layout and directory responsibilities.
+- [`api/IPC_SPECIFICATION.md`](api/IPC_SPECIFICATION.md) — Complete catalog of all 112 typed Tauri 2 IPC commands and `AppError` envelopes.
+- [`adr/`](adr/) — Core Architecture Decision Records (`0001`–`0003`, [`0007-tauri-rust-sqlcipher-desktop.md`](adr/0007-tauri-rust-sqlcipher-desktop.md)).
 
-### 2. Architecture & Security ([`architecture/`](architecture/))
-- [`ARCHITECTURE.md`](architecture/ARCHITECTURE.md) — Desktop modular monolith, Tauri plugins, IPC bridge, and domain layers.
-- [`DATABASE.md`](architecture/DATABASE.md) — SQLite 3 + SQLCipher AES-256 schema (v1–v2), PRAGMAs, triggers, and covering indexes.
-- [`ACCOUNTING_RULES.md`](architecture/ACCOUNTING_RULES.md) — Immutable double-entry ledger rules, integer minor units (`i64`), `rust_decimal` rounding, and reconciliation.
-- [`SECURITY.md`](architecture/SECURITY.md) — SQLCipher + Windows Credential Manager keystore, Argon2id App Lock, portable `.zip` KDF, offline CSP, and dependency audits.
-- [`DESIGN_SYSTEM.md`](architecture/DESIGN_SYSTEM.md) — Obsidian (`#0B0E11`) and Binance Gold (`#F0B90B`) design tokens with bundled `@fontsource/*` typography.
-- [`REPOSITORY_STRUCTURE.md`](architecture/REPOSITORY_STRUCTURE.md) — Repository layout and module boundaries.
-- [`adr/`](adr/) — Architecture Decision Records (`0001`–`0007`, including [`0007-tauri-rust-sqlcipher-desktop.md`](adr/0007-tauri-rust-sqlcipher-desktop.md)).
-
-### 3. Operations, Migration, Backup & Performance
-- [`MIGRATION_GUIDE.md`](MIGRATION_GUIDE.md) — Migrating 0.1.0 PostgreSQL data via `xakufinance-legacy-export-v1` with checksum & ledger parity checks.
+### 2. Migration, Backup, Privacy & Performance
+- [`MIGRATION_GUIDE.md`](MIGRATION_GUIDE.md) — Importing 0.1.0 PostgreSQL exports (`xakufinance-legacy-export-v1`) safely into 1.0.0 SQLCipher.
 - [`BACKUP_AND_RESTORE.md`](BACKUP_AND_RESTORE.md) — Cross-device portable encrypted `.zip` backups (`xakufinance-backup-v1`), retention, and atomic restore.
-- [`PRIVACY.md`](PRIVACY.md) — Zero-cloud ownership, strict CSP, export sanitization, and local data reset.
-- [`PERFORMANCE.md`](PERFORMANCE.md) — 1.0.0 release benchmarks (`1k` to `1,000,000` transactions), optimizations, and `EXPLAIN QUERY PLAN` evidence.
-- [`PERFORMANCE_BASELINE_0.1.0.md`](PERFORMANCE_BASELINE_0.1.0.md) — Historical 0.1.0 Django + PostgreSQL baseline measurements.
-- [`RELEASE_GUIDE.md`](RELEASE_GUIDE.md) — Building, verifying, and packaging Windows NSIS/MSI installers.
-- [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md) — Build toolchain, SQLCipher key store, backup/migration checks, and FX notes.
+- [`PRIVACY.md`](PRIVACY.md) — Local-first data footprint, zero-telemetry guarantee, export sanitization, and workspace reset.
+- [`PERFORMANCE.md`](PERFORMANCE.md) — Release benchmarks (`1k`–`1M` rows), optimizations, and SQLite `EXPLAIN QUERY PLAN` audit.
 
-### 4. Specifications & Parity ([`specifications/`](specifications/))
-- [`../FEATURE_PARITY.md`](FEATURE_PARITY.md) — Complete 0.1.0 → 1.0.0 feature matrix and 21 resolved legacy defects register.
-- [`SRS.md`](specifications/SRS.md), [`FEATURE_MATRIX.md`](specifications/FEATURE_MATRIX.md), [`PLANNING_REVIEW.md`](specifications/PLANNING_REVIEW.md), [`RISKS.md`](specifications/RISKS.md)
-- [`TESTING.md`](specifications/TESTING.md) — Financial-integrity test pyramid (`cargo test`, `proptest`, `vitest`, `criterion`).
-- [`ACCEPTANCE_CRITERIA.md`](specifications/ACCEPTANCE_CRITERIA.md) — V1.0 desktop release checklist.
-
-### 5. Roadmap, Changelog & Historical Reports
-- [`ROADMAP.md`](ROADMAP.md) — Project milestones and v1.0.0 completion record.
-- [`CHANGELOG.md`](CHANGELOG.md) — Chronological release log.
-- [`reports/`](reports/) — Historical 0.1.0 phase reports.
+### 3. Parity, Verification & Release Operations
+- [`FEATURE_PARITY.md`](FEATURE_PARITY.md) — Complete `0.1.0 → 1.0.0` feature matrix and 21 resolved legacy defects.
+- [`specifications/TESTING.md`](specifications/TESTING.md) — Rust unit/integration/`proptest` suites (`27` tests), Vitest (`47` tests), and Criterion benchmarks.
+- [`specifications/ACCEPTANCE_CRITERIA.md`](specifications/ACCEPTANCE_CRITERIA.md) — Verified XakuFinance 1.0.0 desktop acceptance checklist.
+- [`RELEASE_GUIDE.md`](RELEASE_GUIDE.md) — Developer build prerequisites and automated Windows NSIS/MSI release workflow.
+- [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md) — Windows build env, OS Credential Manager, backup/migration checks, and FX notices.
+- [`ROADMAP.md`](ROADMAP.md) & [`CHANGELOG.md`](CHANGELOG.md) — Completed `1.0.0` milestones, changelog, and future targets.

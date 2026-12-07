@@ -435,14 +435,13 @@ allowance          = floor(remaining_flexible / remaining_days) in minor units
 Rate source priority: user-pinned rate → stored manual rate for the date → provider rate for the date →
 nearest prior stored rate (with the actual date shown) → error (never silently assume 1:1).
 
-**1:1 is never a fallback.** If no rate exists, the API returns a partial result with
-`conversion_unavailable: true` for that currency and the UI says so.
+**1:1 is never a fallback.** If no rate exists, the IPC response flags `conversion_unavailable: true` for that currency and the UI surfaces it explicitly.
 
 ---
 
 ## 10. Reconciliation and integrity checks
 
-`python manage.py check_ledger [--fail-on-drift]` verifies:
+`reconcile_ledger` (Rust IPC command and `financial_core.rs` / `financial_properties.rs` integrity checks) verifies:
 
 1. Each journal entry sums to zero per currency.
 2. Each posting's currency matches its ledger account's currency.

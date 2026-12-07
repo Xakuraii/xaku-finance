@@ -1,7 +1,7 @@
 # ADR 0007: Local-First Desktop Architecture (Tauri 2 + Rust + Embedded SQLCipher)
 
 - **Date:** 2026-12-07
-- **Status:** Accepted (Supersedes ADRs 0004, 0005, and 0006)
+- **Status:** Accepted (Supersedes the 0.1.0 web/Django/PostgreSQL architecture decisions)
 
 ---
 

@@ -15,10 +15,10 @@ decimal-safe calculations that reconcile.
 - Persist money as `amount_minor BIGINT` plus `currency_code`.
 - Currency metadata (`minor_unit`) lives in `ref_currency` (USD 2, KHR 2).
 - Rates are `NUMERIC(20,10)`.
-- Python uses `Decimal`; a `Money` value object owns parsing, quantization (ROUND_HALF_UP), and equality.
+- Rust uses signed 64-bit integer minor units (`i64`) alongside `rust_decimal::Decimal` (`ROUND_HALF_UP`). A `Money` value type owns parsing, quantization, formatting, and equality.
 - Convert at one boundary only; record the rate, its date, its source, and the rounding mode.
-- API requests use decimal strings; responses include the canonical string and minor units.
-- TypeScript never performs money arithmetic; it parses for display and sends strings.
+- IPC payloads pass canonical decimal strings and exact minor-unit integers.
+- TypeScript never performs floating-point money arithmetic; it formats display values cleanly.
 - Any difference in a cross-currency transfer becomes an explicit conversion fee/gain posting.
 
 ## Consequences
