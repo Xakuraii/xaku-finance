@@ -18,6 +18,8 @@ import {
   Database,
   ArchiveRestore,
   Trash2,
+  FolderTree,
+  Activity,
 } from "lucide-react";
 import { save as saveFileDialog } from "@tauri-apps/plugin-dialog";
 import { openPath } from "@tauri-apps/plugin-opener";
@@ -35,8 +37,10 @@ import {
   setAppLock,
   disableAppLock,
   lockAppNow,
+  runVaultHealthCheck,
   UserProfileData,
   WorkspaceSettingsData,
+  VaultHealthReport,
 } from "../api/settings-api";
 import {
   getNotificationPreferences,
@@ -57,6 +61,7 @@ import { queryKeys } from "@/lib/query-keys";
 import { DataExportDialog } from "@/features/privacy/components/data-export-dialog";
 import { LegacyMigrationDialog } from "@/features/migration/components/legacy-migration-dialog";
 import { RestoreBackupDialog } from "@/features/backup/components/restore-backup-dialog";
+import { CategoryTagManagerDialog } from "@/features/categories/components/category-tag-manager-dialog";
 import {
   BackupSettings,
   createBackup,
@@ -76,6 +81,7 @@ export const SettingsPage: React.FC = () => {
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [isMigrationOpen, setIsMigrationOpen] = useState(false);
   const [isRestoreOpen, setIsRestoreOpen] = useState(false);
+  const [isCategoryTagOpen, setIsCategoryTagOpen] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(
     null
   );
@@ -127,6 +133,8 @@ export const SettingsPage: React.FC = () => {
   const [lockCurrentSecret, setLockCurrentSecret] = useState("");
   const [resetPhrase, setResetPhrase] = useState("");
   const [reconResult, setReconResult] = useState<ReconciliationReport | null>(null);
+  const [healthReport, setHealthReport] = useState<VaultHealthReport | null>(null);
+  const [isCheckingHealth, setIsCheckingHealth] = useState(false);
   const [backupPassphrase, setBackupPassphrase] = useState("");
   const [backupPassphraseConfirm, setBackupPassphraseConfirm] = useState("");
   const [isCreatingBackup, setIsCreatingBackup] = useState(false);
@@ -471,6 +479,27 @@ export const SettingsPage: React.FC = () => {
         type: "error",
         message: err instanceof Error ? err.message : "Failed to verify ledger.",
       });
+    }
+  };
+
+  const handleRunHealthCheck = async () => {
+    try {
+      setIsCheckingHealth(true);
+      const report = await runVaultHealthCheck();
+      setHealthReport(report);
+      setFeedback({
+        type: report.ok ? "success" : "error",
+        message: report.ok
+          ? `Vault health check passed (${report.cipher_version}, schema v${report.schema_version}, WAL ${report.journal_mode}).`
+          : "Vault health check detected an integrity or foreign-key anomaly.",
+      });
+    } catch (err: unknown) {
+      setFeedback({
+        type: "error",
+        message: err instanceof Error ? err.message : "Failed to run vault health check.",
+      });
+    } finally {
+      setIsCheckingHealth(false);
     }
   };
 
@@ -839,7 +868,7 @@ export const SettingsPage: React.FC = () => {
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-5 gap-2 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-6 gap-2 text-xs">
               <input
                 type="text"
                 placeholder="EUR"
@@ -862,6 +891,19 @@ export const SettingsPage: React.FC = () => {
                 onChange={(e) => setCurrForm({ ...currForm, symbol: e.target.value })}
                 className="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text)]"
               />
+              <select
+                aria-label="Decimal places"
+                value={currForm.minor_unit}
+                onChange={(e) =>
+                  setCurrForm({ ...currForm, minor_unit: Number.parseInt(e.target.value, 10) })
+                }
+                className="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text)]"
+              >
+                <option value={0}>0 decimals</option>
+                <option value={2}>2 decimals</option>
+                <option value={3}>3 decimals</option>
+                <option value={4}>4 decimals</option>
+              </select>
               <button
                 type="button"
                 disabled={addCurrencyMutation.isPending}
@@ -930,6 +972,26 @@ export const SettingsPage: React.FC = () => {
                 </div>
               )}
             </div>
+          </div>
+
+          {/* Categories & Tags Manager */}
+          <div className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h3 className="text-sm font-semibold text-[var(--text)] flex items-center gap-2">
+                <FolderTree className="w-4 h-4 text-[var(--accent)]" />
+                Categories &amp; Tags Taxonomy
+              </h3>
+              <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                Create, rename, recolor, and archive income/expense categories or transaction tags.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsCategoryTagOpen(true)}
+              className="px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] hover:bg-[var(--surface)] text-xs font-semibold text-[var(--text)] cursor-pointer shrink-0"
+            >
+              Manage Categories &amp; Tags
+            </button>
           </div>
         </div>
       )}
@@ -1058,22 +1120,33 @@ export const SettingsPage: React.FC = () => {
           </div>
 
           <div className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)] shadow-xs space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-semibold text-[var(--text)]">
                   Storage Maintenance &amp; Ledger Integrity
                 </h3>
                 <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                  Run a real-time double-entry zero-sum check across every journal entry and posting.
+                  Run a real-time double-entry zero-sum check or full SQLCipher integrity scan.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={handleVerifyLedger}
-                className="px-3.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] hover:bg-[var(--surface)] text-xs font-semibold text-[var(--text)] cursor-pointer"
-              >
-                Verify Ledger Integrity
-              </button>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={isCheckingHealth}
+                  onClick={handleRunHealthCheck}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] hover:bg-[var(--surface)] text-xs font-semibold text-[var(--text)] cursor-pointer disabled:opacity-50"
+                >
+                  <Activity className="w-3.5 h-3.5 text-[var(--accent)]" />
+                  {isCheckingHealth ? "Scanning..." : "Vault Health Check"}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleVerifyLedger}
+                  className="px-3.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] hover:bg-[var(--surface)] text-xs font-semibold text-[var(--text)] cursor-pointer"
+                >
+                  Verify Ledger Integrity
+                </button>
+              </div>
             </div>
             {storageDiag && (
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono">
@@ -1092,6 +1165,26 @@ export const SettingsPage: React.FC = () => {
                 <div className="p-2.5 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)]">
                   <span className="text-[10px] text-muted block">Status</span>
                   {(reconResult?.balanced ?? storageDiag.ledger_balanced) ? "Balanced" : "Drift"}
+                </div>
+              </div>
+            )}
+            {healthReport && (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono pt-1">
+                <div className="p-2.5 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)]">
+                  <span className="text-[10px] text-muted block">SQLite Integrity</span>
+                  {healthReport.integrity_ok ? "PRAGMA ok" : "Failed"}
+                </div>
+                <div className="p-2.5 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)]">
+                  <span className="text-[10px] text-muted block">Foreign Keys</span>
+                  {healthReport.foreign_keys_ok ? "Valid" : "Violations"}
+                </div>
+                <div className="p-2.5 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)]">
+                  <span className="text-[10px] text-muted block">Journal Mode</span>
+                  {healthReport.journal_mode.toUpperCase()}
+                </div>
+                <div className="p-2.5 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)]">
+                  <span className="text-[10px] text-muted block">Cipher</span>
+                  {healthReport.cipher_version}
                 </div>
               </div>
             )}
@@ -1588,6 +1681,7 @@ export const SettingsPage: React.FC = () => {
 
       <LegacyMigrationDialog open={isMigrationOpen} onOpenChange={setIsMigrationOpen} />
       <RestoreBackupDialog open={isRestoreOpen} onOpenChange={setIsRestoreOpen} />
+      <CategoryTagManagerDialog open={isCategoryTagOpen} onOpenChange={setIsCategoryTagOpen} />
     </div>
   );
 };

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Link, NavLink, Outlet, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   Wallet,
   LayoutDashboard,
@@ -22,13 +22,23 @@ import {
   Pencil,
   Lock,
 } from "lucide-react";
+import {
+  isPermissionGranted,
+  requestPermission,
+  sendNotification,
+} from "@tauri-apps/plugin-notification";
 import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 import { BrandLogo } from "@/components/brand-logo";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { ImportWizardDialog } from "@/features/imports/components/import-wizard-dialog";
+import { CategoryTagManagerDialog } from "@/features/categories/components/category-tag-manager-dialog";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getAccounts } from "@/features/accounts/api";
-import { evaluateNotifications } from "@/features/notifications/api/notifications-api";
+import { reconcileLedger } from "@/features/transactions/api";
+import {
+  evaluateNotifications,
+  getNotifications,
+} from "@/features/notifications/api/notifications-api";
 import { runScheduledBackupIfDue } from "@/features/backup/api/backup-api";
 import {
   getAppLockStatus,
@@ -133,9 +143,9 @@ const EXTRA_ROUTES: Array<{ to: string; label: string; section: string }> = [
 ];
 
 const navLinkClass = (isActive: boolean, collapsed: boolean) =>
-  `flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-150 ${
+  `relative flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-150 ${
     isActive
-      ? "bg-[var(--accent)]/12 text-[var(--accent-text)] border border-[var(--accent)]/30 font-semibold"
+      ? "bg-[var(--accent)]/14 text-[var(--accent-text)] border border-[var(--accent)]/30 font-semibold shadow-2xs"
       : "text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-raised)] border border-transparent"
   } ${collapsed ? "justify-center px-2" : ""}`;
 
@@ -145,6 +155,7 @@ export const AppShellLayout: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const [isImportOpen, setIsImportOpen] = useState(false);
+  const [isCatTagOpen, setIsCatTagOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const queryClient = useQueryClient();
@@ -155,6 +166,25 @@ export const AppShellLayout: React.FC = () => {
   const [unlockSecret, setUnlockSecret] = useState("");
   const [unlockError, setUnlockError] = useState<string | null>(null);
   const [isUnlocking, setIsUnlocking] = useState(false);
+
+  const persistFxRate = (nextRate: number) => {
+    setUsdToKhrRate(nextRate);
+    if (isTauriRuntime()) {
+      void upsertExchangeRate({
+        base_currency: "USD",
+        quote_currency: "KHR",
+        rate: String(nextRate),
+        effective_date: new Date().toISOString().slice(0, 10),
+        source: "manual",
+      })
+        .then(() => {
+          queryClient.invalidateQueries({ queryKey: ["dashboard-data"] });
+          queryClient.invalidateQueries({ queryKey: ["analytics"] });
+          queryClient.invalidateQueries({ queryKey: queryKeys.accounts.all });
+        })
+        .catch(() => {});
+    }
+  };
 
   const { data: lockStatus, refetch: refetchLock } = useQuery({
     queryKey: ["settings", "app-lock"],
@@ -167,10 +197,26 @@ export const AppShellLayout: React.FC = () => {
     if (!isInitialized || !isTauriRuntime() || lockStatus?.locked) return;
     let cancelled = false;
     evaluateNotifications()
-      .then((res) => {
+      .then(async (res) => {
         if (!cancelled && res.created_count > 0) {
           queryClient.invalidateQueries({ queryKey: queryKeys.notifications.unreadCount });
           queryClient.invalidateQueries({ queryKey: queryKeys.notifications.all });
+          try {
+            let granted = await isPermissionGranted();
+            if (!granted) {
+              const perm = await requestPermission();
+              granted = perm === "granted";
+            }
+            if (granted) {
+              const latest = await getNotifications({ unread: true, limit: 1 });
+              const first = latest[0];
+              if (first) {
+                sendNotification({ title: first.title, body: first.body });
+              }
+            }
+          } catch {
+            // Desktop OS notification permission declined or unavailable
+          }
         }
       })
       .catch(() => {});
@@ -190,6 +236,13 @@ export const AppShellLayout: React.FC = () => {
     queryKey: queryKeys.accounts.list(false),
     queryFn: () => getAccounts(false),
     enabled: isInitialized && !lockStatus?.locked,
+  });
+
+  const { data: ledgerReconcile } = useQuery({
+    queryKey: ["ledger", "reconcile"],
+    queryFn: reconcileLedger,
+    enabled: isInitialized && !lockStatus?.locked,
+    staleTime: 30_000,
   });
 
   useEffect(() => {
@@ -254,6 +307,15 @@ export const AppShellLayout: React.FC = () => {
         group: "Quick Action",
         action: () => setIsImportOpen(true),
       },
+      {
+        id: "action-cat-tags",
+        title: "Manage Categories & Tags",
+        subtitle: "Create, rename, or organize expense/income categories and tags",
+        keywords: "categories tags taxonomy labels",
+        icon: <Settings className="w-4 h-4 text-[var(--accent-text)]" />,
+        group: "Quick Action",
+        action: () => setIsCatTagOpen(true),
+      },
     ];
 
     const all = [...quickActions, ...navCommands];
@@ -289,10 +351,6 @@ export const AppShellLayout: React.FC = () => {
         </div>
       </div>
     );
-  }
-
-  if (!isInitialized) {
-    return <Navigate to="/welcome" replace />;
   }
 
   if (lockStatus?.locked) {
@@ -368,8 +426,8 @@ export const AppShellLayout: React.FC = () => {
             iconOnly={collapsed}
             iconClassName={
               collapsed
-                ? "w-10 h-10 sm:w-10 sm:h-10 group-hover:scale-105 transition-transform"
-                : "w-10 h-10 sm:w-12 sm:h-12 group-hover:scale-105 transition-transform"
+                ? "w-9 h-9 group-hover:scale-105 transition-transform"
+                : "w-10 h-10 group-hover:scale-105 transition-transform"
             }
             textClassName="text-lg"
           />
@@ -476,7 +534,7 @@ export const AppShellLayout: React.FC = () => {
       {/* Desktop Sidebar */}
       <aside
         className={`hidden md:flex flex-col fixed left-0 top-0 h-full z-30 border-r border-[var(--border)] bg-[var(--surface)] transition-all duration-200 ${
-          sidebarCollapsed ? "w-14" : "w-56"
+          sidebarCollapsed ? "w-16" : "w-60"
         }`}
       >
         <SidebarContent collapsed={sidebarCollapsed} />
@@ -515,7 +573,7 @@ export const AppShellLayout: React.FC = () => {
       {/* Main Area */}
       <div
         className={`flex-1 flex flex-col min-h-screen transition-all duration-200 ${
-          sidebarCollapsed ? "md:ml-14" : "md:ml-56"
+          sidebarCollapsed ? "md:ml-16" : "md:ml-60"
         }`}
       >
         {/* Top Bar */}
@@ -615,7 +673,7 @@ export const AppShellLayout: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => {
-                            setUsdToKhrRate(DEFAULT_USD_TO_KHR);
+                            persistFxRate(DEFAULT_USD_TO_KHR);
                             setDraftRate(String(DEFAULT_USD_TO_KHR));
                           }}
                           className="text-[10px] text-gold hover:underline cursor-pointer"
@@ -629,17 +687,8 @@ export const AppShellLayout: React.FC = () => {
                           e.preventDefault();
                           const parsed = parseFloat(draftRate);
                           if (Number.isFinite(parsed) && parsed > 0) {
-                            setUsdToKhrRate(parsed);
+                            persistFxRate(parsed);
                             setIsRatePopoverOpen(false);
-                            if (isTauriRuntime()) {
-                              void upsertExchangeRate({
-                                base_currency: "USD",
-                                quote_currency: "KHR",
-                                rate: String(parsed),
-                                effective_date: new Date().toISOString().slice(0, 10),
-                                source: "manual",
-                              }).catch(() => {});
-                            }
                           }
                         }}
                         className="space-y-2.5"
@@ -665,7 +714,7 @@ export const AppShellLayout: React.FC = () => {
                               type="button"
                               onClick={() => {
                                 setDraftRate(String(preset));
-                                setUsdToKhrRate(preset);
+                                persistFxRate(preset);
                               }}
                               className={`px-2 py-0.5 rounded text-[10px] font-mono border cursor-pointer transition-colors ${
                                 usdToKhrRate === preset
@@ -699,6 +748,17 @@ export const AppShellLayout: React.FC = () => {
                 )}
               </div>
 
+              {/* Quick New Transaction CTA */}
+              <button
+                type="button"
+                onClick={() => navigate("/app/transactions?action=new")}
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-lg bg-gold px-3 py-1.5 text-xs font-semibold shadow-xs cursor-pointer transition-transform active:scale-[0.98]"
+                title="Record a new transaction"
+              >
+                <PlusCircle className="w-3.5 h-3.5" />
+                <span>Record</span>
+              </button>
+
               {/* Quick Command Palette Trigger */}
               <button
                 type="button"
@@ -710,17 +770,36 @@ export const AppShellLayout: React.FC = () => {
                 title="Open Quick Command Palette (Ctrl/Cmd + K)"
               >
                 <Search className="w-3.5 h-3.5" />
-                <span className="hidden md:inline">Quick jump</span>
+                <span className="hidden lg:inline">Quick jump</span>
                 <kbd className="hidden md:inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-mono rounded bg-[var(--surface)] border border-[var(--border)] text-[var(--text-faint)]">
                   ⌘K
                 </kbd>
               </button>
 
-              {/* Live Integrity Pill */}
-              <span className="hidden xl:inline-flex items-center gap-1.5 rounded-lg bg-[var(--positive-bg)] border border-[var(--positive-border)] px-2.5 py-1 text-[11px] font-medium text-[var(--positive)]">
-                <CheckCircle2 className="w-3 h-3" />
-                <span>0 Drift · Reconciled</span>
-              </span>
+              {/* Live Ledger Reconciliation Pill */}
+              {ledgerReconcile && !ledgerReconcile.balanced ? (
+                <button
+                  type="button"
+                  onClick={() => navigate("/app/settings")}
+                  className="hidden xl:inline-flex items-center gap-1.5 rounded-lg bg-[var(--negative-bg)] border border-[var(--negative-border)] px-2.5 py-1 text-[11px] font-medium text-[var(--negative)] cursor-pointer"
+                  title="Ledger reconciliation drift detected"
+                >
+                  <CheckCircle2 className="w-3 h-3" />
+                  <span>Drift Detected</span>
+                </button>
+              ) : (
+                <span
+                  className="hidden xl:inline-flex items-center gap-1.5 rounded-lg bg-[var(--positive-bg)] border border-[var(--positive-border)] px-2.5 py-1 text-[11px] font-medium text-[var(--positive)]"
+                  title={
+                    ledgerReconcile
+                      ? `Verified ${ledgerReconcile.checked_entries} journal entries · 0 drift`
+                      : "Double-entry ledger verified"
+                  }
+                >
+                  <CheckCircle2 className="w-3 h-3" />
+                  <span>0 Drift · Reconciled</span>
+                </span>
+              )}
 
               {lockStatus?.enabled && (
                 <button
@@ -848,6 +927,12 @@ export const AppShellLayout: React.FC = () => {
         open={isImportOpen}
         onOpenChange={setIsImportOpen}
         accounts={accounts}
+      />
+
+      {/* Global Categories & Tags Manager */}
+      <CategoryTagManagerDialog
+        open={isCatTagOpen}
+        onOpenChange={setIsCatTagOpen}
       />
     </div>
   );
