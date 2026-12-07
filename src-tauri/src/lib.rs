@@ -1,3 +1,4 @@
+pub mod backup;
 pub mod commands;
 pub mod config;
 pub mod database;
@@ -174,6 +175,14 @@ pub fn run() {
             commands::exports::list_exports,
             commands::migration::preview_legacy_migration,
             commands::migration::execute_legacy_migration,
+            commands::backup::create_backup,
+            commands::backup::verify_backup,
+            commands::backup::restore_backup,
+            commands::backup::list_backups,
+            commands::backup::delete_backup,
+            commands::backup::get_backup_settings,
+            commands::backup::update_backup_settings,
+            commands::backup::run_scheduled_backup_if_due,
         ])
         .run(tauri::generate_context!())
         .expect("error while running XakuFinance desktop application");

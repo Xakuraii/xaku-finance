@@ -1,5 +1,6 @@
 pub mod accounts;
 pub mod analytics;
+pub mod backup;
 pub mod budgets;
 pub mod categories;
 pub mod currency;
