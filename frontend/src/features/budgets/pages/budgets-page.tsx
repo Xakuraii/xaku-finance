@@ -2,10 +2,10 @@ import React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { BudgetList } from "../components/budget-list";
 import { fetchCategories } from "@/features/categories/api";
-import { useAuth } from "@/features/auth/auth-context";
+import { useWorkspace } from "@/lib/workspace-context";
 
 export const BudgetsPage: React.FC = () => {
-  const { workspace } = useAuth();
+  const { workspace } = useWorkspace();
   const { data: categories = [] } = useQuery({
     queryKey: ["categories"],
     queryFn: fetchCategories,

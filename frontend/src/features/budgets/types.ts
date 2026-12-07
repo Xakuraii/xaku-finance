@@ -78,17 +78,45 @@ export interface BudgetOverview {
   budgets: BudgetOverviewItem[];
 }
 
+export interface FinancialPeriod {
+  id: string;
+  name: string;
+  kind: string;
+  start_date: string;
+  end_date: string;
+  created_at: string;
+}
+
+export interface CreateFinancialPeriodPayload {
+  name: string;
+  kind?: string;
+  start_date: string;
+  end_date: string;
+}
+
 export interface CreateBudgetPayload {
   name: string;
   category_id: string;
   amount: string;
   currency: string;
   period_type?: "monthly" | "weekly" | "custom";
+  custom_period_id?: string | null;
   rollover_enabled?: boolean;
   rollover_cap?: string | null;
   is_flexible?: boolean;
   warn_at_percent?: number;
   alert_at_percent?: number;
   starts_on?: string | null;
+  ends_on?: string | null;
+}
+
+export interface UpdateBudgetPayload {
+  name?: string;
+  amount?: string;
+  rollover_enabled?: boolean;
+  rollover_cap?: string | null;
+  is_flexible?: boolean;
+  warn_at_percent?: string;
+  alert_at_percent?: string;
   ends_on?: string | null;
 }

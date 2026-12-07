@@ -49,7 +49,7 @@ export function parseMoneyInput(input: string, minorUnit: number = 2): ParseMone
   // Pad fraction with zeroes to minorUnit
   const paddedFraction = fractionStr.padEnd(minorUnit, "0");
   const amountMinor = parseInt(wholeStr, 10) * 10 ** minorUnit + parseInt(paddedFraction || "0", 10);
-  const serialized = `${wholeStr}.${paddedFraction}`;
+  const serialized = minorUnit === 0 ? wholeStr : `${wholeStr}.${paddedFraction}`;
 
   return {
     ok: true,
@@ -87,4 +87,11 @@ export function formatAmountOnly(
     minimumFractionDigits: minorUnit,
     maximumFractionDigits: minorUnit,
   }).format(major);
+}
+
+/** Exact plain decimal string without thousands separators (safe for IPC payloads). */
+export function formatMinorPlain(amountMinor: number, minorUnit: number = 2): string {
+  const divisor = 10 ** minorUnit;
+  const major = amountMinor / divisor;
+  return minorUnit === 0 ? String(Math.round(major)) : major.toFixed(minorUnit);
 }

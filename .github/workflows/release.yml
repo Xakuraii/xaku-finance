@@ -1,0 +1,87 @@
+name: Release Desktop (Windows x64)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release-windows:
+    name: Build & Publish Windows Installer
+    runs-on: windows-latest
+    env:
+      OPENSSL_NO_ASM: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install Strawberry Perl for bundled SQLCipher OpenSSL build
+        shell: pwsh
+        run: |
+          choco install strawberryperl -y --no-progress
+          echo "C:\Strawberry\perl\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Install root and frontend dependencies
+        run: |
+          npm ci
+          npm --prefix frontend ci
+
+      - name: Pre-release quality verification
+        shell: pwsh
+        env:
+          PERL: C:\Strawberry\perl\bin\perl.exe
+        run: |
+          npm --prefix frontend run typecheck
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm --prefix frontend test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test -j 4 --manifest-path src-tauri/Cargo.toml
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build Tauri NSIS & MSI installers and publish release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PERL: C:\Strawberry\perl\bin\perl.exe
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: v__VERSION__
+          releaseName: "XakuFinance v__VERSION__"
+          releaseBody: "XakuFinance local-first Windows desktop release. See docs/CHANGELOG.md and docs/BACKUP_AND_RESTORE.md."
+          releaseDraft: true
+          prerelease: false
+
+      - name: Generate SHA-256 checksums for built installers
+        shell: pwsh
+        run: |
+          $artifacts = Get-ChildItem -Path "src-tauri\target\release\bundle" -Recurse -Include *.exe,*.msi,*.sig
+          if ($artifacts) {
+            $artifacts | Get-FileHash -Algorithm SHA256 | ForEach-Object {
+              "$($_.Hash.ToLowerInvariant())  $(Split-Path $_.Path -Leaf)"
+            } | Out-File -FilePath SHA256SUMS.txt -Encoding utf8
+            Get-Content SHA256SUMS.txt
+          }
+
+      - name: Upload SHA256SUMS.txt artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-checksums
+          path: SHA256SUMS.txt

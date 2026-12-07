@@ -6,6 +6,10 @@ import { DebtCard } from "../components/debt-card";
 import { CreateDebtDialog } from "../components/create-debt-dialog";
 import { RepaymentDialog } from "../components/repayment-dialog";
 import { DebtProjectionModal } from "../components/debt-projection-card";
+import {
+  AccruedInterestDialog,
+  EditLiabilityDialog,
+} from "../components/debt-actions-dialogs";
 import { getAccounts } from "@/features/accounts/api";
 import { queryKeys } from "@/lib/query-keys";
 import {
@@ -22,6 +26,8 @@ export const DebtsPage: React.FC = () => {
   const [repaymentOpen, setRepaymentOpen] = useState(false);
   const [projectionLiability, setProjectionLiability] = useState<Liability | null>(null);
   const [projectionOpen, setProjectionOpen] = useState(false);
+  const [editLiability, setEditLiability] = useState<Liability | null>(null);
+  const [interestLiability, setInterestLiability] = useState<Liability | null>(null);
 
   const { data: liabilities = [], isLoading } = useQuery({
     queryKey: ["debts", includeArchived],
@@ -42,9 +48,10 @@ export const DebtsPage: React.FC = () => {
   let paidKhr = 0;
 
   for (const l of liabilities) {
-    const outConv = convertMajorToUsdAndKhr(l.outstanding_principal_minor / 100, l.currency, usdToKhrRate);
-    const origConv = convertMajorToUsdAndKhr(l.original_principal_minor / 100, l.currency, usdToKhrRate);
-    const paidConv = convertMajorToUsdAndKhr(l.paid_principal_minor / 100, l.currency, usdToKhrRate);
+    const divisor = Math.pow(10, l.minor_unit ?? (l.currency === "KHR" || l.currency === "JPY" ? 0 : 2));
+    const outConv = convertMajorToUsdAndKhr(l.outstanding_principal_minor / divisor, l.currency, usdToKhrRate);
+    const origConv = convertMajorToUsdAndKhr(l.original_principal_minor / divisor, l.currency, usdToKhrRate);
+    const paidConv = convertMajorToUsdAndKhr(l.paid_principal_minor / divisor, l.currency, usdToKhrRate);
     outstandingUsd += outConv.usd;
     outstandingKhr += outConv.khr;
     originalUsd += origConv.usd;
@@ -172,6 +179,8 @@ export const DebtsPage: React.FC = () => {
               liability={liability}
               onRepay={handleRepay}
               onViewProjection={handleViewProjection}
+              onEdit={setEditLiability}
+              onAccrueInterest={setInterestLiability}
             />
           ))}
         </div>
@@ -193,6 +202,20 @@ export const DebtsPage: React.FC = () => {
         liability={projectionLiability}
         open={projectionOpen}
         onOpenChange={setProjectionOpen}
+      />
+      <EditLiabilityDialog
+        liability={editLiability}
+        open={Boolean(editLiability)}
+        onOpenChange={(next) => {
+          if (!next) setEditLiability(null);
+        }}
+      />
+      <AccruedInterestDialog
+        liability={interestLiability}
+        open={Boolean(interestLiability)}
+        onOpenChange={(next) => {
+          if (!next) setInterestLiability(null);
+        }}
       />
     </div>
   );

@@ -1,4 +1,4 @@
-import { api } from "@/lib/api/client";
+import { ipcInvoke } from "@/lib/ipc/client";
 
 export interface WidgetLayoutItem {
   key: string;
@@ -9,12 +9,14 @@ export interface WidgetLayoutItem {
 export interface DashboardBalanceItem {
   currency: string;
   total: string;
+  total_minor?: number;
 }
 
 export interface DashboardConvertedTotal {
   amount: string;
   currency: string;
   rate_policy: string;
+  conversion_unavailable?: boolean;
   rates_used: Array<{ pair: string; rate: string; date: string }>;
 }
 
@@ -33,10 +35,12 @@ export interface DashboardResponse {
     currency: string;
     assets: string;
     liabilities: string;
+    conversion_unavailable?: boolean;
     change?: {
       amount: string;
       direction: string;
-      percent: number;
+      percent?: number;
+      since?: string;
     } | null;
     breakdown: {
       assets: Array<{ name: string; amount: string; currency: string }>;
@@ -61,7 +65,7 @@ export interface DashboardResponse {
     remaining_days: number;
     flexible_remaining: string;
     currency: string;
-    state: "ok" | "over_budget";
+    state: "ok" | "over_budget" | "period_ended";
     explanation: string;
   };
   cash_flow?: {
@@ -105,6 +109,8 @@ export interface DashboardResponse {
       id: string;
       title: string;
       amount: string;
+      amount_minor?: number;
+      transaction_type?: string;
       currency: string;
       account_name: string | null;
       category_name: string | null;
@@ -131,28 +137,22 @@ export async function fetchDashboard(params?: {
   currency?: string;
   as_of?: string;
 }): Promise<DashboardResponse> {
-  const qp = new URLSearchParams();
-  if (params?.period) qp.append("period", params.period);
-  if (params?.start) qp.append("start", params.start);
-  if (params?.end) qp.append("end", params.end);
-  if (params?.currency) qp.append("currency", params.currency);
-  if (params?.as_of) qp.append("as_of", params.as_of);
-
-  const qs = qp.toString();
-  const url = qs ? `/api/v1/dashboard/?${qs}` : "/api/v1/dashboard/";
-  return api.get<DashboardResponse>(url);
+  return ipcInvoke<DashboardResponse>("get_dashboard", { params: params ?? {} });
 }
 
 export async function fetchDashboardLayout(): Promise<{ widgets: WidgetLayoutItem[] }> {
-  return api.get<{ widgets: WidgetLayoutItem[] }>("/api/v1/dashboard/layout/");
+  const widgets = await ipcInvoke<WidgetLayoutItem[]>("get_dashboard_layout");
+  return { widgets };
 }
 
 export async function saveDashboardLayout(
   widgets: WidgetLayoutItem[]
 ): Promise<{ widgets: WidgetLayoutItem[] }> {
-  return api.put<{ widgets: WidgetLayoutItem[] }>("/api/v1/dashboard/layout/", { widgets });
+  const saved = await ipcInvoke<WidgetLayoutItem[]>("save_dashboard_layout", { widgets });
+  return { widgets: saved };
 }
 
 export async function resetDashboardLayout(): Promise<{ widgets: WidgetLayoutItem[] }> {
-  return api.post<{ widgets: WidgetLayoutItem[] }>("/api/v1/dashboard/layout/reset/", {});
+  const reset = await ipcInvoke<WidgetLayoutItem[]>("reset_dashboard_layout");
+  return { widgets: reset };
 }

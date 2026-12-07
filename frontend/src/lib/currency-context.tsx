@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
+import { ipcInvoke, isTauriRuntime } from "@/lib/ipc/client";
 
 export type CurrencyDisplayMode = "USD" | "KHR" | "BOTH";
 
@@ -165,6 +166,26 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
     return DEFAULT_USD_TO_KHR;
   });
+
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
+    let cancelled = false;
+    ipcInvoke<Array<{ rate: string }>>("list_exchange_rates", {
+      baseCurrency: "USD",
+      quoteCurrency: "KHR",
+    })
+      .then((rates) => {
+        if (cancelled || !Array.isArray(rates) || rates.length === 0) return;
+        const parsed = parseFloat(rates[0].rate);
+        if (Number.isFinite(parsed) && parsed > 0) {
+          setUsdToKhrRateState(parsed);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     try {

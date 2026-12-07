@@ -2,19 +2,21 @@ import React from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
+  Archive,
   CheckCircle2,
   Lock,
+  Pencil,
   Sparkles,
 } from "lucide-react";
 import { Budget } from "../types";
-import { closeBudgetPeriod } from "../api/budgets-api";
+import { archiveBudget, closeBudgetPeriod } from "../api/budgets-api";
 
 interface BudgetCardProps {
   budget: Budget;
   onEdit?: (budget: Budget) => void;
 }
 
-export const BudgetCard: React.FC<BudgetCardProps> = ({ budget }) => {
+export const BudgetCard: React.FC<BudgetCardProps> = ({ budget, onEdit }) => {
   const queryClient = useQueryClient();
   const period = budget.current_period;
 
@@ -22,6 +24,14 @@ export const BudgetCard: React.FC<BudgetCardProps> = ({ budget }) => {
     mutationFn: () => closeBudgetPeriod(budget.id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["budgets"] });
+    },
+  });
+
+  const archiveMutation = useMutation({
+    mutationFn: () => archiveBudget(budget.id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["budgets"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-data"] });
     },
   });
 
@@ -158,7 +168,28 @@ export const BudgetCard: React.FC<BudgetCardProps> = ({ budget }) => {
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
+          {!budget.is_archived && onEdit && (
+            <button
+              type="button"
+              onClick={() => onEdit(budget)}
+              className="p-1.5 rounded bg-[var(--surface-raised)] border border-[var(--border)] text-muted hover:text-main cursor-pointer"
+              title="Edit budget"
+            >
+              <Pencil className="w-3 h-3" />
+            </button>
+          )}
+          {!budget.is_archived && (
+            <button
+              type="button"
+              disabled={archiveMutation.isPending}
+              onClick={() => archiveMutation.mutate()}
+              className="p-1.5 rounded bg-[var(--surface-raised)] border border-[var(--border)] text-muted hover:text-negative cursor-pointer disabled:opacity-40"
+              title="Archive budget"
+            >
+              <Archive className="w-3 h-3" />
+            </button>
+          )}
           {budget.rollover_enabled && (
             <button
               type="button"

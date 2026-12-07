@@ -5,23 +5,15 @@ import { createTransaction } from "../api";
 import { TransactionType, TransactionStatus, SpendingNecessity } from "../types";
 import { SplitEditor, SplitItem } from "./split-editor";
 import { getAccounts } from "@/features/accounts/api";
-import { fetchCategories, CategoryItem } from "@/features/categories/api";
+import { fetchCategories, fetchTags, CategoryItem } from "@/features/categories/api";
 import { queryKeys } from "@/lib/query-keys";
-import { ApiError } from "@/lib/api/client";
-import { parseMoneyInput } from "@/lib/money";
+import { IpcError } from "@/lib/ipc/client";
+import { formatMinorPlain, parseMoneyInput } from "@/lib/money";
 
 interface CreateTransactionDrawerProps {
   isOpen: boolean;
   onClose: () => void;
 }
-
-const FALLBACK_CATEGORIES: Array<{ id: string; name: string; kind: "income" | "expense" }> = [
-  { id: "11111111-1111-1111-1111-111111111111", name: "Groceries", kind: "expense" },
-  { id: "22222222-2222-2222-2222-222222222222", name: "Household Supplies", kind: "expense" },
-  { id: "33333333-3333-3333-3333-333333333333", name: "Dining Out", kind: "expense" },
-  { id: "44444444-4444-4444-4444-444444444444", name: "Transportation", kind: "expense" },
-  { id: "55555555-5555-5555-5555-555555555555", name: "Utilities", kind: "expense" },
-];
 
 function flattenCategories(items: CategoryItem[]): Array<{ id: string; name: string; kind: "income" | "expense" }> {
   const flat: Array<{ id: string; name: string; kind: "income" | "expense" }> = [];
@@ -64,19 +56,25 @@ export const CreateTransactionDrawer: React.FC<CreateTransactionDrawerProps> = (
 
   const { data: rawCategories = [] } = useQuery({
     queryKey: ["categories"],
-    queryFn: fetchCategories,
+    queryFn: () => fetchCategories(false),
+    enabled: isOpen,
+  });
+
+  const { data: existingTags = [] } = useQuery({
+    queryKey: ["tags"],
+    queryFn: fetchTags,
     enabled: isOpen,
   });
 
   const availableCategories = useMemo(() => {
     const flat = flattenCategories(rawCategories);
-    const source = flat.length > 0 ? flat : FALLBACK_CATEGORIES;
-    const filtered = source.filter((c) => c.kind === txType);
-    return filtered.length > 0 ? filtered : source;
+    const filtered = flat.filter((c) => c.kind === txType);
+    return filtered.length > 0 ? filtered : flat;
   }, [rawCategories, txType]);
 
   const selectedAccount = accounts.find((a) => a.id === accountId) || accounts[0];
   const currency = selectedAccount?.currency || "USD";
+  const minorUnit = selectedAccount?.minor_unit ?? 2;
 
   const mutation = useMutation({
     mutationFn: createTransaction,
@@ -98,7 +96,7 @@ export const CreateTransactionDrawer: React.FC<CreateTransactionDrawerProps> = (
       setErrorMessage(null);
     },
     onError: (err: unknown) => {
-      if (err instanceof ApiError) {
+      if (err instanceof IpcError) {
         setErrorMessage(err.message);
       } else {
         setErrorMessage("Failed to record transaction. Please verify your inputs.");
@@ -112,9 +110,9 @@ export const CreateTransactionDrawer: React.FC<CreateTransactionDrawerProps> = (
     e.preventDefault();
     setErrorMessage(null);
 
-    const parsedMoney = parseMoneyInput(amount, 2);
+    const parsedMoney = parseMoneyInput(amount, minorUnit);
     if (!parsedMoney.ok) {
-      setErrorMessage("Please enter a valid amount (maximum 2 decimal digits).");
+      setErrorMessage(`Please enter a valid amount (maximum ${minorUnit} decimal digits).`);
       return;
     }
 
@@ -132,7 +130,10 @@ export const CreateTransactionDrawer: React.FC<CreateTransactionDrawerProps> = (
       }
       splitsPayload = splits.map((s) => ({
         category_id: s.category_id || "",
-        amount: typeof s.amount === "number" ? (s.amount / 100).toFixed(2) : String(s.amount),
+        amount:
+          typeof s.amount === "number"
+            ? formatMinorPlain(s.amount, minorUnit)
+            : String(s.amount),
         memo: s.memo || "",
       }));
     }
@@ -159,7 +160,7 @@ export const CreateTransactionDrawer: React.FC<CreateTransactionDrawerProps> = (
     });
   };
 
-  const parsedPreview = parseMoneyInput(amount, 2);
+  const parsedPreview = parseMoneyInput(amount, minorUnit);
   const totalMinor = parsedPreview.ok ? parsedPreview.amountMinor : 0;
 
   return (
@@ -383,6 +384,28 @@ export const CreateTransactionDrawer: React.FC<CreateTransactionDrawerProps> = (
                 placeholder="e.g. home, recurring, deductible"
                 className="w-full rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] px-3 py-2 text-sm text-main focus:border-[var(--accent)] focus:outline-none"
               />
+              {existingTags.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 mt-2">
+                  {existingTags.slice(0, 12).map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => {
+                        const current = tagsInput
+                          .split(",")
+                          .map((x) => x.trim())
+                          .filter(Boolean);
+                        if (!current.includes(t.name)) {
+                          setTagsInput([...current, t.name].join(", "));
+                        }
+                      }}
+                      className="px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--surface-raised)] hover:border-[var(--accent)] text-[11px] text-muted hover:text-main cursor-pointer"
+                    >
+                      #{t.name}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Notes */}

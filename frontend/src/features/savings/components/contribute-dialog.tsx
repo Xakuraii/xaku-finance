@@ -4,6 +4,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { PlusCircle, X, AlertCircle, Info } from "lucide-react";
 import { Account } from "@/features/accounts/types";
 import { SavingsGoal, recordSavingsContribution } from "../api/savings-api";
+import { formatMoney } from "@/lib/money";
 
 interface ContributeDialogProps {
   goal: SavingsGoal | null;
@@ -171,7 +172,13 @@ export const ContributeDialog: React.FC<ContributeDialogProps> = ({
                 <label className="block text-xs font-medium text-muted">Amount</label>
                 {kind === "earmark" && goal.linked_account_id === accountId && (
                   <span className="text-[11px] text-muted">
-                    Max capacity: ${(goal.unallocated_capacity / 100).toFixed(2)}
+                    Max capacity:{" "}
+                    {formatMoney(
+                      goal.unallocated_capacity,
+                      goal.currency,
+                      "en-US",
+                      goal.minor_unit ?? 2
+                    )}
                   </span>
                 )}
               </div>

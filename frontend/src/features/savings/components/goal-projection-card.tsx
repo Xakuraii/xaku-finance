@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { TrendingUp, Clock, DollarSign, X } from "lucide-react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { SavingsGoal, fetchSavingsProjection } from "../api/savings-api";
+import { formatMoney } from "@/lib/money";
 
 interface GoalProjectionModalProps {
   goal: SavingsGoal | null;
@@ -56,7 +57,12 @@ export const GoalProjectionModal: React.FC<GoalProjectionModalProps> = ({
                     Remaining
                   </div>
                   <div className="text-base font-bold text-main font-mono">
-                    ${(projection.remaining_amount_minor / 100).toFixed(2)}
+                    {formatMoney(
+                      projection.remaining_amount_minor,
+                      projection.currency,
+                      "en-US",
+                      goal.minor_unit ?? 2
+                    )}
                   </div>
                 </div>
 
@@ -79,7 +85,7 @@ export const GoalProjectionModal: React.FC<GoalProjectionModalProps> = ({
                     Suggested Monthly Pace
                   </div>
                   <div className="text-2xl font-black text-main font-mono">
-                    ${projection.required_monthly_contribution}{" "}
+                    {projection.required_monthly_contribution} {projection.currency}{" "}
                     <span className="text-xs font-normal text-muted">/ month</span>
                   </div>
                   <p className="text-[11px] text-muted mt-1">

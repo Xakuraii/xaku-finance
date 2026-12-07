@@ -9,7 +9,7 @@ Golden is the brand (`#F0B90B`, the Binance-family gold the client asked for), u
 rule, a focus ring, a primary action, and the one number that matters on a screen. Never as a page wash,
 never gradient-filled, never as body text on white.
 
-**Status:** specification only. No UI is implemented.
+**Status:** Implemented and active in [`frontend/src/styles/`](../../frontend/src/styles/) with offline self-hosted fonts (`@fontsource/inter`, `@fontsource/plus-jakarta-sans`, `@fontsource/jetbrains-mono`).
 
 ---
 

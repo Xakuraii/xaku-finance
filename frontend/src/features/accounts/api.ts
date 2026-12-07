@@ -1,26 +1,107 @@
-import { api } from "@/lib/api/client";
+import { ipcInvoke } from "@/lib/ipc/client";
+import { formatMoney } from "@/lib/money";
 import { Account, CreateAccountInput } from "./types";
 
+interface RustAccountRecord {
+  id: string;
+  name: string;
+  account_type: Account["account_type"];
+  currency: string;
+  nature: Account["nature"];
+  description?: string | null;
+  is_spendable: boolean;
+  allows_negative_balance: boolean;
+  display_order: number;
+  opened_on: string;
+  is_archived: boolean;
+  archived_at?: string | null;
+  archive_reason?: string | null;
+  balance_minor: number;
+  balance: string;
+  minor_unit: number;
+  created_at: string;
+  updated_at: string;
+}
+
+function mapAccount(r: RustAccountRecord): Account {
+  return {
+    id: r.id,
+    name: r.name,
+    account_type: r.account_type,
+    currency: r.currency,
+    minor_unit: r.minor_unit ?? 2,
+    nature: r.nature,
+    description: r.description ?? null,
+    is_spendable: r.is_spendable,
+    allows_negative_balance: r.allows_negative_balance,
+    display_order: r.display_order,
+    opened_on: r.opened_on,
+    is_archived: r.is_archived,
+    archived_at: r.archived_at ?? null,
+    archive_reason: r.archive_reason ?? null,
+    balance: r.balance,
+    balance_minor: r.balance_minor,
+    balance_display: formatMoney(r.balance_minor, r.currency, "en-US", r.minor_unit ?? 2),
+    created_at: r.created_at,
+    updated_at: r.updated_at,
+  };
+}
+
 export async function getAccounts(includeArchived: boolean = false): Promise<Account[]> {
-  const url = includeArchived ? "/api/v1/accounts/?include_archived=true" : "/api/v1/accounts/";
-  return api.get<Account[]>(url);
+  const rows = await ipcInvoke<RustAccountRecord[]>("list_accounts", { includeArchived });
+  return rows.map(mapAccount);
 }
 
 export async function getAccount(id: string): Promise<Account> {
-  return api.get<Account>(`/api/v1/accounts/${id}/`);
+  const row = await ipcInvoke<RustAccountRecord>("get_account", { accountId: id });
+  return mapAccount(row);
 }
 
 export async function createAccount(data: CreateAccountInput): Promise<Account> {
-  return api.post<Account>("/api/v1/accounts/", data);
+  const row = await ipcInvoke<RustAccountRecord>("create_account", { input: data });
+  return mapAccount(row);
+}
+
+export async function updateAccount(
+  id: string,
+  data: {
+    name?: string;
+    description?: string;
+    is_spendable?: boolean;
+    allows_negative_balance?: boolean;
+    display_order?: number;
+  }
+): Promise<Account> {
+  const row = await ipcInvoke<RustAccountRecord>("update_account", {
+    accountId: id,
+    input: data,
+  });
+  return mapAccount(row);
 }
 
 export async function archiveAccount(
   id: string,
   data: { reason: string; acknowledge_balance?: boolean }
 ): Promise<Account> {
-  return api.post<Account>(`/api/v1/accounts/${id}/archive/`, data);
+  const row = await ipcInvoke<RustAccountRecord>("archive_account", {
+    accountId: id,
+    input: data,
+  });
+  return mapAccount(row);
 }
 
 export async function restoreAccount(id: string): Promise<Account> {
-  return api.post<Account>(`/api/v1/accounts/${id}/restore/`);
+  const row = await ipcInvoke<RustAccountRecord>("restore_account", { accountId: id });
+  return mapAccount(row);
+}
+
+export async function setOpeningBalance(
+  id: string,
+  data: { amount: string; as_of: string }
+): Promise<Account> {
+  const row = await ipcInvoke<RustAccountRecord>("set_opening_balance", {
+    accountId: id,
+    input: data,
+  });
+  return mapAccount(row);
 }

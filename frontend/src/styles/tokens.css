@@ -1,14 +1,15 @@
 :root {
-  /* Default Light theme tokens (executive alabaster & brass) */
-  --bg: #f8fafc;
+  /* Light theme tokens (warm alabaster paper & deep brass) */
+  --bg: #f6f4ef;
   --surface: #ffffff;
-  --surface-raised: #f1f5f9;
-  --surface-hover: #e2e8f0;
-  --border: #e2e8f0;
-  --border-strong: #cbd5e1;
-  --text: #0f172a;
-  --text-muted: #64748b;
-  --text-faint: #94a3b8;
+  --surface-raised: #efece4;
+  --surface-muted: #efece4;
+  --surface-hover: #e4dfd4;
+  --border: #e1dccf;
+  --border-strong: #c9c1af;
+  --text: #14171c;
+  --text-muted: #5b636e;
+  --text-faint: #848d99;
 
   /* Accent: signature gold button with dark text */
   --accent: #f0b90b;
@@ -39,16 +40,17 @@
 
 html.dark,
 [data-theme="dark"] {
-  /* Obsidian & Gold brand financial instrument */
+  /* Obsidian & Gold executive ledger tokens */
   --bg: #0b0e11;
   --surface: #12161c;
-  --surface-raised: #181d24;
-  --surface-hover: #222933;
-  --border: #262d36;
-  --border-strong: #3a4450;
-  --text: #f3f4f6;
-  --text-muted: #9ca3af;
-  --text-faint: #6b7280;
+  --surface-raised: #181e26;
+  --surface-muted: #181e26;
+  --surface-hover: #212934;
+  --border: #252c36;
+  --border-strong: #374150;
+  --text: #f3f1eb;
+  --text-muted: #9aa3af;
+  --text-faint: #6c7582;
 
   --accent: #f0b90b;
   --accent-hover: #ffd34e;
