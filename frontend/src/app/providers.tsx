@@ -1,14 +1,17 @@
 import React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { AuthProvider } from "@/features/auth/auth-context";
+import { WorkspaceProvider } from "@/lib/workspace-context";
 import { CurrencyProvider } from "@/lib/currency-context";
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      retry: (failureCount, error: any) => {
-        // Do not retry 4xx errors
-        if (error?.status && error.status >= 400 && error.status < 500) {
+      retry: (failureCount, error: unknown) => {
+        const status =
+          typeof error === "object" && error !== null && "status" in error
+            ? Number((error as { status?: number }).status)
+            : undefined;
+        if (status && status >= 400 && status < 500) {
           return false;
         }
         return failureCount < 2;
@@ -21,9 +24,9 @@ const queryClient = new QueryClient({
 export const AppProviders: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
+      <WorkspaceProvider>
         <CurrencyProvider>{children}</CurrencyProvider>
-      </AuthProvider>
+      </WorkspaceProvider>
     </QueryClientProvider>
   );
 };

@@ -1,11 +1,9 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, NavLink, Outlet, Navigate, useLocation, useNavigate } from "react-router-dom";
-import { useAuth } from "@/features/auth/auth-context";
 import {
   Wallet,
   LayoutDashboard,
   ArrowLeftRight,
-  LogOut,
   Shield,
   PiggyBank,
   BarChart3,
@@ -22,6 +20,7 @@ import {
   CheckCircle2,
   CornerDownLeft,
   Pencil,
+  Lock,
 } from "lucide-react";
 import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 import { BrandLogo } from "@/components/brand-logo";
@@ -31,6 +30,7 @@ import { useQuery } from "@tanstack/react-query";
 import { getAccounts } from "@/features/accounts/api";
 import { queryKeys } from "@/lib/query-keys";
 import { CurrencyDisplayMode, DEFAULT_USD_TO_KHR, useCurrency } from "@/lib/currency-context";
+import { useWorkspace } from "@/lib/workspace-context";
 
 type NavItem = {
   to: string;
@@ -120,7 +120,7 @@ const NAV_GROUPS: NavGroup[] = [
 ];
 
 const EXTRA_ROUTES: Array<{ to: string; label: string; section: string }> = [
-  { to: "/app/settings", label: "Settings & Security", section: "Workspace" },
+  { to: "/app/settings", label: "Settings & Backup", section: "Workspace" },
 ];
 
 const navLinkClass = (isActive: boolean, collapsed: boolean) =>
@@ -130,8 +130,8 @@ const navLinkClass = (isActive: boolean, collapsed: boolean) =>
       : "text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-raised)] border border-transparent"
   } ${collapsed ? "justify-center px-2" : ""}`;
 
-export const AuthenticatedLayout: React.FC = () => {
-  const { user, workspace, isAuthenticated, isLoading, logout } = useAuth();
+export const AppShellLayout: React.FC = () => {
+  const { appInfo, workspace, isInitialized, isLoading, error } = useWorkspace();
   const { mode, setMode, usdToKhrRate, setUsdToKhrRate } = useCurrency();
   const location = useLocation();
   const navigate = useNavigate();
@@ -146,10 +146,9 @@ export const AuthenticatedLayout: React.FC = () => {
   const { data: accounts = [] } = useQuery({
     queryKey: queryKeys.accounts.list(false),
     queryFn: () => getAccounts(false),
-    enabled: isAuthenticated,
+    enabled: isInitialized,
   });
 
-  // Global Cmd+K / Ctrl+K shortcut for Quick Command Palette
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -184,9 +183,9 @@ export const AuthenticatedLayout: React.FC = () => {
       ),
       {
         id: "nav-settings",
-        title: "Settings & Security",
-        subtitle: "Profile, Workspace, 2FA & Privacy",
-        keywords: "settings profile workspace security 2fa privacy export",
+        title: "Settings & Backup",
+        subtitle: "Preferences, Encryption, Backup & Storage",
+        keywords: "settings profile workspace security backup restore privacy export",
         icon: <Settings className="w-4 h-4" />,
         group: "Navigate",
         action: () => navigate("/app/settings"),
@@ -230,14 +229,27 @@ export const AuthenticatedLayout: React.FC = () => {
       <div className="min-h-screen flex items-center justify-center bg-[var(--bg)] text-xs">
         <div className="flex flex-col items-center gap-3">
           <div className="w-6 h-6 rounded-full border-2 border-[var(--accent)] border-t-transparent animate-spin" />
-          <span className="text-[var(--text-muted)]">Opening financial workspace...</span>
+          <span className="text-[var(--text-muted)]">Opening encrypted local workspace...</span>
         </div>
       </div>
     );
   }
 
-  if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
+  if (error) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[var(--bg)] px-4">
+        <div className="max-w-md w-full rounded-2xl border border-[var(--negative-border)] bg-[var(--surface)] p-6 space-y-3">
+          <h1 className="text-base font-semibold text-[var(--negative)]">
+            Unable to Open Local Financial Vault
+          </h1>
+          <p className="text-xs text-[var(--text-muted)] leading-relaxed">{error}</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isInitialized) {
+    return <Navigate to="/welcome" replace />;
   }
 
   const SidebarContent = ({ collapsed, isMobile }: { collapsed: boolean; isMobile?: boolean }) => (
@@ -331,37 +343,30 @@ export const AuthenticatedLayout: React.FC = () => {
         </NavLink>
       </div>
 
-      {/* User / Sign Out */}
+      {/* Local Workspace Status */}
       <div className="border-t border-[var(--border)] px-2 py-3">
         <div
           className={`flex items-center gap-2 px-3 py-2 rounded-lg bg-[var(--surface-raised)] ${
             collapsed ? "justify-center px-2" : ""
           }`}
+          title="Local encrypted SQLCipher workspace"
         >
+          <Lock className="w-3.5 h-3.5 text-[var(--positive)] shrink-0" />
           {!collapsed && (
             <div className="flex-1 min-w-0">
-              {workspace && (
-                <div className="flex items-center gap-1 mb-0.5">
-                  <Shield className="w-3 h-3 text-[var(--accent-text)] shrink-0" />
-                  <span className="text-[11px] font-medium text-[var(--text)] truncate">
-                    {workspace.name}
-                  </span>
-                  <span className="text-[10px] font-mono text-[var(--text-faint)]">
-                    ({workspace.reporting_currency})
-                  </span>
-                </div>
-              )}
-              <p className="text-[11px] text-[var(--text-faint)] truncate">{user?.email}</p>
+              <div className="flex items-center gap-1 mb-0.5">
+                <span className="text-[11px] font-medium text-[var(--text)] truncate">
+                  {workspace?.display_name || "Personal Workspace"}
+                </span>
+                <span className="text-[10px] font-mono text-[var(--text-faint)]">
+                  ({workspace?.reporting_currency || "USD"})
+                </span>
+              </div>
+              <p className="text-[10px] text-[var(--text-faint)] truncate">
+                Local · {appInfo?.cipher_version ? "Encrypted" : "Desktop"}
+              </p>
             </div>
           )}
-          <button
-            onClick={logout}
-            className="flex items-center justify-center gap-1 text-[var(--text-faint)] hover:text-[var(--negative)] cursor-pointer transition-colors p-1 rounded"
-            title="Sign out"
-            aria-label="Sign out"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-          </button>
         </div>
       </div>
     </div>
@@ -414,7 +419,7 @@ export const AuthenticatedLayout: React.FC = () => {
           sidebarCollapsed ? "md:ml-14" : "md:ml-56"
         }`}
       >
-        {/* Institutional Top Bar */}
+        {/* Top Bar */}
         <header className="sticky top-0 z-20 border-b border-[var(--border)] bg-[var(--surface)]/92 backdrop-blur-md">
           <div className="h-16 px-4 sm:px-6 flex items-center justify-between gap-3">
             {/* Mobile hamburger & logo */}
@@ -612,7 +617,7 @@ export const AuthenticatedLayout: React.FC = () => {
               {workspace && (
                 <span className="hidden lg:inline-flex items-center gap-1 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] px-2.5 py-1 text-[11px] text-[var(--text-muted)] font-medium">
                   <Shield className="w-3 h-3 text-[var(--accent-text)]" />
-                  <span>{workspace.name}</span>
+                  <span>{workspace.display_name}</span>
                   <span className="font-mono text-[var(--text-faint)]">
                     ({workspace.reporting_currency})
                   </span>

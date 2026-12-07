@@ -1,34 +1,88 @@
+import React, { Suspense, lazy } from "react";
 import { createBrowserRouter, Navigate } from "react-router-dom";
-import { LandingPage } from "@/features/landing/landing-page";
-import { LoginPage } from "@/features/auth/pages/login-page";
-import { RegisterPage } from "@/features/auth/pages/register-page";
-import { AuthenticatedLayout } from "./authenticated-layout";
-import { StatementSheet } from "@/features/accounts/components/statement-sheet";
-import { DashboardPage } from "@/features/dashboard/pages/dashboard-page";
-import { TransactionsPage } from "@/features/transactions/pages/transactions-page";
-import { BudgetsPage } from "@/features/budgets/pages/budgets-page";
-import { AnalyticsPage } from "@/features/analytics/pages/analytics-page";
-import { SavingsPage } from "@/features/savings/pages/savings-page";
-import { DebtsPage } from "@/features/debts/pages/debts-page";
-import { EmergencyFundPage } from "@/features/emergency-fund/pages/emergency-fund-page";
-import { SettingsPage } from "@/features/settings/pages/settings-page";
+import { AppShellLayout } from "./app-shell-layout";
+import { useWorkspace } from "@/lib/workspace-context";
+
+const WelcomePage = lazy(() =>
+  import("@/features/welcome/welcome-page").then((m) => ({ default: m.WelcomePage }))
+);
+const DashboardPage = lazy(() =>
+  import("@/features/dashboard/pages/dashboard-page").then((m) => ({
+    default: m.DashboardPage,
+  }))
+);
+const StatementSheet = lazy(() =>
+  import("@/features/accounts/components/statement-sheet").then((m) => ({
+    default: m.StatementSheet,
+  }))
+);
+const TransactionsPage = lazy(() =>
+  import("@/features/transactions/pages/transactions-page").then((m) => ({
+    default: m.TransactionsPage,
+  }))
+);
+const BudgetsPage = lazy(() =>
+  import("@/features/budgets/pages/budgets-page").then((m) => ({ default: m.BudgetsPage }))
+);
+const SavingsPage = lazy(() =>
+  import("@/features/savings/pages/savings-page").then((m) => ({ default: m.SavingsPage }))
+);
+const DebtsPage = lazy(() =>
+  import("@/features/debts/pages/debts-page").then((m) => ({ default: m.DebtsPage }))
+);
+const EmergencyFundPage = lazy(() =>
+  import("@/features/emergency-fund/pages/emergency-fund-page").then((m) => ({
+    default: m.EmergencyFundPage,
+  }))
+);
+const AnalyticsPage = lazy(() =>
+  import("@/features/analytics/pages/analytics-page").then((m) => ({
+    default: m.AnalyticsPage,
+  }))
+);
+const SettingsPage = lazy(() =>
+  import("@/features/settings/pages/settings-page").then((m) => ({ default: m.SettingsPage }))
+);
+
+const PageLoader: React.FC = () => (
+  <div className="min-h-[40vh] flex items-center justify-center text-xs text-[var(--text-muted)]">
+    <div className="flex items-center gap-2.5">
+      <div className="w-4 h-4 rounded-full border-2 border-[var(--accent)] border-t-transparent animate-spin" />
+      <span>Loading view...</span>
+    </div>
+  </div>
+);
+
+const withSuspense = (node: React.ReactNode) => (
+  <Suspense fallback={<PageLoader />}>{node}</Suspense>
+);
+
+const RootEntry: React.FC = () => {
+  const { isInitialized, isLoading } = useWorkspace();
+
+  if (isLoading) {
+    return <PageLoader />;
+  }
+
+  return isInitialized ? (
+    <Navigate to="/app/dashboard" replace />
+  ) : (
+    withSuspense(<WelcomePage />)
+  );
+};
 
 export const router = createBrowserRouter([
   {
     path: "/",
-    element: <LandingPage />,
+    element: <RootEntry />,
   },
   {
-    path: "/login",
-    element: <LoginPage />,
-  },
-  {
-    path: "/register",
-    element: <RegisterPage />,
+    path: "/welcome",
+    element: withSuspense(<WelcomePage />),
   },
   {
     path: "/app",
-    element: <AuthenticatedLayout />,
+    element: <AppShellLayout />,
     children: [
       {
         index: true,
@@ -36,43 +90,42 @@ export const router = createBrowserRouter([
       },
       {
         path: "dashboard",
-        element: <DashboardPage />,
+        element: withSuspense(<DashboardPage />),
       },
       {
         path: "accounts",
-        element: <StatementSheet />,
+        element: withSuspense(<StatementSheet />),
       },
       {
         path: "transactions",
-        element: <TransactionsPage />,
+        element: withSuspense(<TransactionsPage />),
       },
       {
         path: "budgets",
-        element: <BudgetsPage />,
+        element: withSuspense(<BudgetsPage />),
       },
       {
         path: "savings",
-        element: <SavingsPage />,
+        element: withSuspense(<SavingsPage />),
       },
       {
         path: "debts",
-        element: <DebtsPage />,
+        element: withSuspense(<DebtsPage />),
       },
       {
         path: "emergency-fund",
-        element: <EmergencyFundPage />,
+        element: withSuspense(<EmergencyFundPage />),
       },
       {
         path: "analytics",
-        element: <AnalyticsPage />,
+        element: withSuspense(<AnalyticsPage />),
       },
       {
         path: "settings",
-        element: <SettingsPage />,
+        element: withSuspense(<SettingsPage />),
       },
     ],
   },
-  // Backward compatibility redirects for direct routes
   {
     path: "/settings",
     element: <Navigate to="/app/settings" replace />,

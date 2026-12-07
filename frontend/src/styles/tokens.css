@@ -3,6 +3,7 @@
   --bg: #f8fafc;
   --surface: #ffffff;
   --surface-raised: #f1f5f9;
+  --surface-muted: #f1f5f9;
   --surface-hover: #e2e8f0;
   --border: #e2e8f0;
   --border-strong: #cbd5e1;
@@ -43,6 +44,7 @@ html.dark,
   --bg: #0b0e11;
   --surface: #12161c;
   --surface-raised: #181d24;
+  --surface-muted: #181d24;
   --surface-hover: #222933;
   --border: #262d36;
   --border-strong: #3a4450;
