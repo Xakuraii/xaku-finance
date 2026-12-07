@@ -33,7 +33,17 @@ pub async fn get_app_info(
     db: State<'_, DatabaseManager>,
     app_lock: State<'_, AppLockState>,
 ) -> AppResult<AppInfoResponse> {
-    let bootstrap = db.get_bootstrap_workspace()?;
+    let bootstrap = match db.get_bootstrap_workspace()? {
+        Some(ws) => Some(ws),
+        None => Some(db.initialize_workspace(
+            "Personal Workspace".to_string(),
+            "USD".to_string(),
+            "en-US".to_string(),
+            "UTC".to_string(),
+            "dark".to_string(),
+            1,
+        )?),
+    };
     let schema_version = db.schema_version()?;
     Ok(AppInfoResponse {
         app_name: "XakuFinance".to_string(),

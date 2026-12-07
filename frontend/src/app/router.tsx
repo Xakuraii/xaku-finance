@@ -1,11 +1,7 @@
 import React, { Suspense, lazy } from "react";
 import { createBrowserRouter, Navigate } from "react-router-dom";
 import { AppShellLayout } from "./app-shell-layout";
-import { useWorkspace } from "@/lib/workspace-context";
 
-const WelcomePage = lazy(() =>
-  import("@/features/welcome/welcome-page").then((m) => ({ default: m.WelcomePage }))
-);
 const DashboardPage = lazy(() =>
   import("@/features/dashboard/pages/dashboard-page").then((m) => ({
     default: m.DashboardPage,
@@ -57,28 +53,14 @@ const withSuspense = (node: React.ReactNode) => (
   <Suspense fallback={<PageLoader />}>{node}</Suspense>
 );
 
-const RootEntry: React.FC = () => {
-  const { isInitialized, isLoading } = useWorkspace();
-
-  if (isLoading) {
-    return <PageLoader />;
-  }
-
-  return isInitialized ? (
-    <Navigate to="/app/dashboard" replace />
-  ) : (
-    withSuspense(<WelcomePage />)
-  );
-};
-
 export const router = createBrowserRouter([
   {
     path: "/",
-    element: <RootEntry />,
+    element: <Navigate to="/app/dashboard" replace />,
   },
   {
     path: "/welcome",
-    element: withSuspense(<WelcomePage />),
+    element: <Navigate to="/app/dashboard" replace />,
   },
   {
     path: "/app",

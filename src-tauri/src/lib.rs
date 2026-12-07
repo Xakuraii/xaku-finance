@@ -49,6 +49,17 @@ pub fn run() {
             let keystore = KeyStore::os_default();
             let db_manager = DatabaseManager::open(paths, &keystore)?;
 
+            if db_manager.get_bootstrap_workspace()?.is_none() {
+                db_manager.initialize_workspace(
+                    "Personal Workspace".to_string(),
+                    "USD".to_string(),
+                    "en-US".to_string(),
+                    "UTC".to_string(),
+                    "dark".to_string(),
+                    1,
+                )?;
+            }
+
             tracing::info!(
                 cipher_version = %db_manager.cipher_version(),
                 data_dir = %db_manager.paths().root.display(),
