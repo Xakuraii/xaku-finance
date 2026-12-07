@@ -11,6 +11,7 @@ import {
 import { BrandLogo } from "@/components/brand-logo";
 import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 import { useWorkspace } from "@/lib/workspace-context";
+import { LegacyMigrationDialog } from "@/features/migration/components/legacy-migration-dialog";
 
 export const WelcomePage: React.FC = () => {
   const navigate = useNavigate();
@@ -28,6 +29,7 @@ export const WelcomePage: React.FC = () => {
     workspace?.theme || "dark"
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isMigrationOpen, setIsMigrationOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pendingActionNotice, setPendingActionNotice] = useState<string | null>(null);
 
@@ -209,11 +211,10 @@ export const WelcomePage: React.FC = () => {
 
             <button
               type="button"
-              onClick={() =>
-                setPendingActionNotice(
-                  "Migrate Existing XakuFinance 0.1.0 Data becomes active once the Rust legacy v1 importer lands in Phase 5. You can export your 0.1.0 data now using `manage.py export_legacy_v1`."
-                )
-              }
+              onClick={() => {
+                setPendingActionNotice(null);
+                setIsMigrationOpen(true);
+              }}
               className="flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] hover:bg-[var(--surface-hover)] text-xs font-medium text-[var(--text)] transition-colors cursor-pointer"
             >
               <Database className="w-4 h-4 text-[var(--accent-text)]" />
@@ -222,6 +223,8 @@ export const WelcomePage: React.FC = () => {
           </div>
         </div>
       </main>
+
+      <LegacyMigrationDialog open={isMigrationOpen} onOpenChange={setIsMigrationOpen} />
 
       {/* Footer Security Info */}
       <footer className="max-w-4xl w-full mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[var(--text-faint)]">

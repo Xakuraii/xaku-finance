@@ -15,6 +15,7 @@ import {
   Download,
   HardDrive,
   RotateCcw,
+  Database,
 } from "lucide-react";
 import { openPath } from "@tauri-apps/plugin-opener";
 import {
@@ -51,6 +52,7 @@ import { isTauriRuntime } from "@/lib/ipc/client";
 import { ThemeToggle, ThemeMode } from "@/components/theme-toggle";
 import { queryKeys } from "@/lib/query-keys";
 import { DataExportDialog } from "@/features/privacy/components/data-export-dialog";
+import { LegacyMigrationDialog } from "@/features/migration/components/legacy-migration-dialog";
 import { useWorkspace } from "@/lib/workspace-context";
 
 type SettingsTab = "profile" | "workspace" | "security" | "privacy" | "notifications";
@@ -59,6 +61,7 @@ export const SettingsPage: React.FC = () => {
   const { appInfo } = useWorkspace();
   const [activeTab, setActiveTab] = useState<SettingsTab>("profile");
   const [isExportOpen, setIsExportOpen] = useState(false);
+  const [isMigrationOpen, setIsMigrationOpen] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(
     null
   );
@@ -1052,6 +1055,30 @@ export const SettingsPage: React.FC = () => {
             </div>
           </div>
 
+          <div className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)] shadow-xs space-y-3">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 className="text-base font-semibold flex items-center gap-2">
+                  <Database className="w-4 h-4 text-[var(--accent)]" /> Migrate from XakuFinance
+                  0.1.0
+                </h2>
+                <p className="text-xs text-[var(--text-muted)] mt-1">
+                  Import a verified <span className="font-mono">xakufinance-legacy-export-v1</span>{" "}
+                  JSON archive exported from XakuFinance 0.1.0 with full balance and ledger parity
+                  checks. Your current vault is backed up first.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsMigrationOpen(true)}
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] hover:bg-[var(--surface)] text-xs font-semibold text-[var(--text)] cursor-pointer shrink-0"
+              >
+                <Database className="w-3.5 h-3.5 text-[var(--accent)]" />
+                <span>Import 0.1.0 Data</span>
+              </button>
+            </div>
+          </div>
+
           <div className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--negative-border)] shadow-xs space-y-3">
             <h2 className="text-base font-semibold flex items-center gap-2 text-[var(--negative)]">
               <RotateCcw className="w-4 h-4" /> Local Data Reset
@@ -1210,6 +1237,8 @@ export const SettingsPage: React.FC = () => {
           });
         }}
       />
+
+      <LegacyMigrationDialog open={isMigrationOpen} onOpenChange={setIsMigrationOpen} />
     </div>
   );
 };
