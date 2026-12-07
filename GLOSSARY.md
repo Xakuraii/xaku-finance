@@ -124,12 +124,11 @@ then, never today's balances.
 
 ## Identity and platform
 
-**User** — an authenticated person. Owns exactly one workspace.
+**User** — The single local desktop owner of the XakuFinance installation. Owns one local encrypted workspace without online login.
 
-**Workspace** — the privacy and accounting boundary. All financial data belongs to exactly one
-workspace. There are no shared workspaces in V1.
+**Workspace** — The local accounting boundary inside `finance.db`. All financial data belongs to the single local workspace.
 
-**Session** — a refresh-token lineage that a user can inspect and revoke individually.
+**Application Lock** — Optional, disabled-by-default desktop PIN/password gate hashed via Argon2id (`app_settings.app_lock`), independent from SQLCipher database key storage.
 
 **Security notification** — a notification about account security that cannot be disabled or muted.
 

@@ -1,10 +1,11 @@
-import { api } from "@/lib/api/client";
+import { ipcInvoke } from "@/lib/ipc/client";
 
 export interface Liability {
   id: string;
   name: string;
   liability_type: string;
   currency: string;
+  minor_unit?: number;
   original_principal: string;
   original_principal_minor: number;
   outstanding_principal: string;
@@ -70,6 +71,38 @@ export interface RecordRepaymentPayload {
   note?: string | null;
 }
 
+export interface DebtInterestRecord {
+  id: string;
+  liability_id: string;
+  period_start: string;
+  period_end: string;
+  amount: string;
+  amount_minor: number;
+  rate_used: string | null;
+  interest_type: string;
+  posted_transaction_id: string | null;
+  note: string | null;
+  created_at: string;
+}
+
+export interface RecordAccruedInterestPayload {
+  amount?: string | null;
+  period_start: string;
+  period_end: string;
+  note?: string | null;
+}
+
+export interface UpdateLiabilityPayload {
+  name?: string;
+  interest_rate?: string | null;
+  interest_type?: string;
+  lender?: string | null;
+  due_day?: number | null;
+  next_due_date?: string | null;
+  status?: string;
+  notes?: string | null;
+}
+
 export interface DebtProjection {
   liability_id: string;
   currency: string;
@@ -82,46 +115,59 @@ export interface DebtProjection {
 }
 
 export async function fetchLiabilities(includeArchived = false): Promise<Liability[]> {
-  const url = includeArchived ? "/api/v1/debts/?include_archived=true" : "/api/v1/debts/";
-  return await api.get<Liability[]>(url);
+  return ipcInvoke<Liability[]>("list_liabilities", { includeArchived });
 }
 
 export async function createLiability(payload: CreateLiabilityPayload): Promise<Liability> {
-  return await api.post<Liability>("/api/v1/debts/", payload);
+  return ipcInvoke<Liability>("create_liability", { input: payload });
 }
 
 export async function updateLiability(
   id: string,
-  payload: Partial<CreateLiabilityPayload> & { status?: string }
+  payload: UpdateLiabilityPayload
 ): Promise<Liability> {
-  return await api.patch<Liability>(`/api/v1/debts/${id}/`, payload);
+  return ipcInvoke<Liability>("update_liability", { liabilityId: id, input: payload });
 }
 
 export async function archiveLiability(id: string): Promise<Liability> {
-  return await api.post<Liability>(`/api/v1/debts/${id}/archive/`);
+  return ipcInvoke<Liability>("archive_liability", { liabilityId: id });
 }
 
 export async function restoreLiability(id: string): Promise<Liability> {
-  return await api.post<Liability>(`/api/v1/debts/${id}/restore/`);
+  return ipcInvoke<Liability>("restore_liability", { liabilityId: id });
 }
 
 export async function fetchDebtRepayments(liabilityId: string): Promise<DebtRepayment[]> {
-  return await api.get<DebtRepayment[]>(`/api/v1/debts/${liabilityId}/repayments/`);
+  return ipcInvoke<DebtRepayment[]>("list_debt_repayments", { liabilityId });
 }
 
 export async function recordDebtRepayment(
   liabilityId: string,
   payload: RecordRepaymentPayload
 ): Promise<DebtRepayment> {
-  return await api.post<DebtRepayment>(`/api/v1/debts/${liabilityId}/repayments/`, payload);
+  return ipcInvoke<DebtRepayment>("record_debt_repayment", { liabilityId, input: payload });
 }
 
 export async function fetchDebtProjection(
   liabilityId: string,
   monthlyPayment?: string
 ): Promise<DebtProjection> {
-  const url = monthlyPayment
-    ? `/api/v1/debts/${liabilityId}/projection/?monthly_payment=${encodeURIComponent(monthlyPayment)}`
-    : `/api/v1/debts/${liabilityId}/projection/`;
-  return await api.get<DebtProjection>(url);
+  return ipcInvoke<DebtProjection>("get_debt_projection", {
+    liabilityId,
+    monthlyPayment: monthlyPayment ?? null,
+  });
+}
+
+export async function fetchDebtInterest(liabilityId: string): Promise<DebtInterestRecord[]> {
+  return ipcInvoke<DebtInterestRecord[]>("list_debt_interest", { liabilityId });
+}
+
+export async function recordAccruedInterest(
+  liabilityId: string,
+  payload: RecordAccruedInterestPayload
+): Promise<DebtInterestRecord> {
+  return ipcInvoke<DebtInterestRecord>("record_accrued_interest", {
+    liabilityId,
+    input: payload,
+  });
 }

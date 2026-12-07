@@ -1,42 +1,29 @@
-# XakuFinance Documentation
+# XakuFinance 1.0.0 Documentation
 
-Welcome to the XakuFinance documentation repository. The documentation is organized into domain-focused directories:
+Complete, up-to-date documentation for **XakuFinance 1.0.0** (Tauri 2 + Rust + Embedded SQLCipher + React 19 desktop application).
 
-## Documentation Structure
+## Documentation Map
 
-### 1. [API](api/)
-API specifications and machine-readable schema contracts:
-- [`API_SPECIFICATION.md`](api/API_SPECIFICATION.md) — Endpoints, payloads, errors, pagination, authentication, and idempotency contracts.
-- [`openapi.yaml`](api/openapi.yaml) — OpenAPI 3.1 schema specification.
+### 1. System Architecture & IPC
+- [`architecture/ARCHITECTURE.md`](architecture/ARCHITECTURE.md) — Modular monolith layout, Tauri 2 host, plugins, and IPC bridge.
+- [`architecture/DATABASE.md`](architecture/DATABASE.md) — Embedded SQLite 3 + SQLCipher AES-256 schema (`v1`–`v2`), PRAGMAs, triggers, and covering indexes.
+- [`architecture/ACCOUNTING_RULES.md`](architecture/ACCOUNTING_RULES.md) — Immutable double-entry ledger invariants, `i64` minor units, `rust_decimal` rounding, and FX policies.
+- [`architecture/SECURITY.md`](architecture/SECURITY.md) — SQLCipher + Windows Credential Manager keystore, Argon2id App Lock, portable `.zip` KDF, offline CSP, and dependency audit.
+- [`architecture/DESIGN_SYSTEM.md`](architecture/DESIGN_SYSTEM.md) — Obsidian (`#0B0E11`) and Binance Gold (`#F0B90B`) design tokens with self-hosted `@fontsource/*` typography.
+- [`architecture/REPOSITORY_STRUCTURE.md`](architecture/REPOSITORY_STRUCTURE.md) — Repository layout and directory responsibilities.
+- [`api/IPC_SPECIFICATION.md`](api/IPC_SPECIFICATION.md) — Complete catalog of all 112 typed Tauri 2 IPC commands and `AppError` envelopes.
+- [`adr/`](adr/) — Core Architecture Decision Records (`0001`–`0003`, [`0007-tauri-rust-sqlcipher-desktop.md`](adr/0007-tauri-rust-sqlcipher-desktop.md)).
 
-### 2. [Architecture](architecture/)
-System architecture, domain models, and core invariants:
-- [`ARCHITECTURE.md`](architecture/ARCHITECTURE.md) — System, ledger, reporting, auth, background, backup, and deployment architecture.
-- [`ACCOUNTING_RULES.md`](architecture/ACCOUNTING_RULES.md) — Immutable double-entry ledger rules, posting recipes, money rules, reconciliation.
-- [`DATABASE.md`](architecture/DATABASE.md) — Entity specification, check constraints, indexes, and ERD diagrams.
-- [`DESIGN_SYSTEM.md`](architecture/DESIGN_SYSTEM.md) — Obsidian and gold design tokens, typography, chart palettes, accessible components.
-- [`REPOSITORY_STRUCTURE.md`](architecture/REPOSITORY_STRUCTURE.md) — Codebase organization and layout conventions.
-- [`SECURITY.md`](architecture/SECURITY.md) — Threat model, security controls, privacy, deletion, and backups.
-- [`adr/`](adr/) — Architecture Decision Records (ADRs).
+### 2. Migration, Backup, Privacy & Performance
+- [`MIGRATION_GUIDE.md`](MIGRATION_GUIDE.md) — Importing 0.1.0 PostgreSQL exports (`xakufinance-legacy-export-v1`) safely into 1.0.0 SQLCipher.
+- [`BACKUP_AND_RESTORE.md`](BACKUP_AND_RESTORE.md) — Cross-device portable encrypted `.zip` backups (`xakufinance-backup-v1`), retention, and atomic restore.
+- [`PRIVACY.md`](PRIVACY.md) — Local-first data footprint, zero-telemetry guarantee, export sanitization, and workspace reset.
+- [`PERFORMANCE.md`](PERFORMANCE.md) — Release benchmarks (`1k`–`1M` rows), optimizations, and SQLite `EXPLAIN QUERY PLAN` audit.
 
-### 3. [Specifications](specifications/)
-Product requirements, testing standards, and risk management:
-- [`SRS.md`](specifications/SRS.md) — Software Requirements Specification (functional & non-functional requirements).
-- [`ACCEPTANCE_CRITERIA.md`](specifications/ACCEPTANCE_CRITERIA.md) — V1.0 release acceptance checklist.
-- [`FEATURE_MATRIX.md`](specifications/FEATURE_MATRIX.md) — Feature matrix (V1 required, optional, deferred).
-- [`PLANNING_REVIEW.md`](specifications/PLANNING_REVIEW.md) — Consistency, arithmetic, double-counting, and feasibility review.
-- [`RISKS.md`](specifications/RISKS.md) — Risk assessment, dependencies, and mitigation strategies.
-- [`TESTING.md`](specifications/TESTING.md) — Test pyramid, financial-integrity test suite, and quality gates.
-
-### 4. [Reports](reports/)
-Milestone and phase completion reports with verification evidence:
-- [`PHASE_1_REPORT.md`](reports/PHASE_1_REPORT.md) — Foundation & Identity verification report.
-- [`PHASE_2_REPORT.md`](reports/PHASE_2_REPORT.md) — Core Financial Management verification report.
-- [`PHASE_3_REPORT.md`](reports/PHASE_3_REPORT.md) — Financial Planning verification report.
-- [`PHASE_4_REPORT.md`](reports/PHASE_4_REPORT.md) — Financial Intelligence verification report.
-- [`PHASE_5_REPORT.md`](reports/PHASE_5_REPORT.md) — User Experience verification report.
-
-### 5. Project Roadmap & History
-- [`ROADMAP.md`](ROADMAP.md) — Multi-phase delivery roadmap, milestones, dependencies, and exit criteria.
-- [`CHANGELOG.md`](CHANGELOG.md) — Chronological history of user-facing changes, features, and fixes.
-- [`superpowers/plans/`](superpowers/plans/) — Historical implementation execution plans.
+### 3. Parity, Verification & Release Operations
+- [`FEATURE_PARITY.md`](FEATURE_PARITY.md) — Complete `0.1.0 → 1.0.0` feature matrix and 21 resolved legacy defects.
+- [`specifications/TESTING.md`](specifications/TESTING.md) — Rust unit/integration/`proptest` suites (`27` tests), Vitest (`47` tests), and Criterion benchmarks.
+- [`specifications/ACCEPTANCE_CRITERIA.md`](specifications/ACCEPTANCE_CRITERIA.md) — Verified XakuFinance 1.0.0 desktop acceptance checklist.
+- [`RELEASE_GUIDE.md`](RELEASE_GUIDE.md) — Developer build prerequisites and automated Windows NSIS/MSI release workflow.
+- [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md) — Windows build env, OS Credential Manager, backup/migration checks, and FX notices.
+- [`ROADMAP.md`](ROADMAP.md) & [`CHANGELOG.md`](CHANGELOG.md) — Completed `1.0.0` milestones, changelog, and future targets.

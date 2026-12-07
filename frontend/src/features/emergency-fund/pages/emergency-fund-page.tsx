@@ -53,10 +53,11 @@ export const EmergencyFundPage: React.FC = () => {
   }
 
   return (
-    <div className="space-y-8 max-w-5xl mx-auto py-4">
+    <div className="space-y-6 max-w-6xl mx-auto p-4 md:p-6 animate-fade-in">
       {/* Top Banner & Header */}
       <div>
-        <h1 className="text-2xl font-bold text-main">
+        <h1 className="font-display text-2xl font-bold tracking-tight text-main flex items-center gap-2">
+          <Shield className="w-6 h-6 text-gold" />
           Emergency Fund Planner
         </h1>
         <p className="text-sm text-[var(--text-muted)] mt-1">

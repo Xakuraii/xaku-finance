@@ -46,7 +46,7 @@ describe("SavingsGoalCard", () => {
     expect(screen.getByText("1500.00")).toBeInTheDocument();
     expect(screen.getByText("Target: 3000.00 USD")).toBeInTheDocument();
     expect(screen.getByText("50.0% funded")).toBeInTheDocument();
-    expect(screen.getByText("Capacity: $1000.00 available")).toBeInTheDocument();
+    expect(screen.getByText("Capacity: 1,000.00 USD available")).toBeInTheDocument();
   });
 
   it("shows overfunded pill when is_overfunded is true", () => {
@@ -60,7 +60,7 @@ describe("SavingsGoalCard", () => {
     };
     renderComponent(overfundedGoal);
     expect(screen.getByTestId("overfunded-pill")).toBeInTheDocument();
-    expect(screen.getByText("+500.00 Over")).toBeInTheDocument();
+    expect(screen.getByText("+500.00 USD Over")).toBeInTheDocument();
   });
 
   it("triggers onContribute when contribute button is clicked", () => {

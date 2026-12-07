@@ -1,12 +1,17 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
-import { Plus, Search, Filter, Download, Calendar, ArrowDownRight, ArrowUpRight, Layers } from "lucide-react";
+import { save as saveFileDialog } from "@tauri-apps/plugin-dialog";
+import { openPath, revealItemInDir } from "@tauri-apps/plugin-opener";
+import { Plus, Search, Filter, Download, Calendar, ArrowDownRight, ArrowUpRight, Layers, Tags, CheckCircle2, FolderOpen } from "lucide-react";
 import { getTransactions } from "../api";
 import { Transaction } from "../types";
 import { TransactionsTable } from "../components/transactions-table";
 import { CreateTransactionDrawer } from "../components/create-transaction-drawer";
 import { TransactionAuditDrawer } from "../components/transaction-audit-drawer";
+import { CategoryTagManagerDialog } from "@/features/categories/components/category-tag-manager-dialog";
+import { createExport } from "@/features/privacy/api/privacy-api";
+import { isTauriRuntime } from "@/lib/ipc/client";
 import { getAccounts } from "@/features/accounts/api";
 import { fetchCategories } from "@/features/categories/api";
 import { queryKeys } from "@/lib/query-keys";
@@ -17,7 +22,10 @@ import {
 } from "@/lib/currency-context";
 
 function escapeCsvCell(val: unknown): string {
-  const s = String(val ?? "");
+  let s = String(val ?? "");
+  if (/^[=+\-@\t\r]/.test(s)) {
+    s = `'${s}`;
+  }
   if (/[",\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
   return s;
 }
@@ -26,6 +34,9 @@ export const TransactionsPage: React.FC = () => {
   const { mode, usdToKhrRate } = useCurrency();
   const [searchParams, setSearchParams] = useSearchParams();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [isCatTagOpen, setIsCatTagOpen] = useState(false);
+  const [exportedPath, setExportedPath] = useState<string | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
   const [selectedTx, setSelectedTx] = useState<Transaction | null>(null);
   const [accountId, setAccountId] = useState("");
   const [categoryId, setCategoryId] = useState("");
@@ -51,10 +62,16 @@ export const TransactionsPage: React.FC = () => {
 
   const { data: categories = [] } = useQuery({
     queryKey: ["categories"],
-    queryFn: fetchCategories,
+    queryFn: () => fetchCategories(false),
   });
 
-  const { data, isLoading } = useQuery({
+  const {
+    data,
+    isLoading,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+  } = useInfiniteQuery({
     queryKey: queryKeys.transactions.list({
       account_id: accountId || undefined,
       category_id: categoryId || undefined,
@@ -64,7 +81,8 @@ export const TransactionsPage: React.FC = () => {
       include_archived: includeArchived || undefined,
       q: searchQuery.trim() || undefined,
     }),
-    queryFn: () =>
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) =>
       getTransactions({
         account_id: accountId || undefined,
         category_id: categoryId || undefined,
@@ -73,10 +91,18 @@ export const TransactionsPage: React.FC = () => {
         to: toDate || undefined,
         include_archived: includeArchived || undefined,
         q: searchQuery.trim() || undefined,
+        cursor: pageParam,
+        limit: 100,
       }),
+    getNextPageParam: (lastPage) =>
+      lastPage.has_more && lastPage.next_cursor ? lastPage.next_cursor : undefined,
   });
 
-  const transactions = data?.results || [];
+  const transactions = useMemo(
+    () => data?.pages.flatMap((page) => page.results) || [],
+    [data]
+  );
+  const hasMore = Boolean(hasNextPage);
 
   const summary = useMemo(() => {
     let inflowsUsd = 0;
@@ -112,8 +138,33 @@ export const TransactionsPage: React.FC = () => {
     };
   }, [transactions, mode, usdToKhrRate]);
 
-  const handleExportCsv = () => {
+  const handleExportCsv = async () => {
     if (transactions.length === 0) return;
+    setExportError(null);
+    setExportedPath(null);
+
+    if (isTauriRuntime()) {
+      try {
+        const chosen = await saveFileDialog({
+          defaultPath: "xakufinance-transactions.csv",
+          title: "Export Transactions (CSV)",
+          filters: [{ name: "CSV File", extensions: ["csv"] }],
+        });
+        if (!chosen) return;
+        const job = await createExport({
+          scope: "transactions",
+          format: "csv",
+          destination_path: chosen,
+          start: fromDate || undefined,
+          end: toDate || undefined,
+        });
+        setExportedPath(job.file_path || chosen);
+      } catch (err: unknown) {
+        setExportError(err instanceof Error ? err.message : "Failed to export CSV.");
+      }
+      return;
+    }
+
     const headers = [
       "Date",
       "Title",
@@ -166,7 +217,16 @@ export const TransactionsPage: React.FC = () => {
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={handleExportCsv}
+            onClick={() => setIsCatTagOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-raised)] px-3 py-2 text-xs font-medium text-main cursor-pointer transition-colors"
+          >
+            <Tags className="w-3.5 h-3.5 text-gold" />
+            Categories &amp; Tags
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void handleExportCsv()}
             disabled={transactions.length === 0}
             className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-raised)] px-3 py-2 text-xs font-medium text-main cursor-pointer transition-colors disabled:opacity-40"
           >
@@ -184,6 +244,38 @@ export const TransactionsPage: React.FC = () => {
         </div>
       </div>
 
+      {exportedPath && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--positive-border)] bg-[var(--positive-bg)] px-4 py-2.5 text-xs text-[var(--positive)]">
+          <span className="flex items-center gap-2 truncate">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span className="truncate">Export saved to {exportedPath}</span>
+          </span>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => void openPath(exportedPath)}
+              className="underline font-semibold cursor-pointer"
+            >
+              Open
+            </button>
+            <button
+              type="button"
+              onClick={() => void revealItemInDir(exportedPath)}
+              className="inline-flex items-center gap-1 underline font-semibold cursor-pointer"
+            >
+              <FolderOpen className="w-3.5 h-3.5" />
+              Folder
+            </button>
+          </div>
+        </div>
+      )}
+
+      {exportError && (
+        <div className="rounded-xl border border-[var(--negative-border)] bg-[var(--negative-bg)] px-4 py-2.5 text-xs text-[var(--negative)]">
+          {exportError}
+        </div>
+      )}
+
       {/* Summary Metrics Bar */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
@@ -193,7 +285,7 @@ export const TransactionsPage: React.FC = () => {
           </div>
           <div className="font-mono text-xl font-bold text-main">
             {summary.count}
-            {data?.has_more && (
+            {hasMore && (
               <span className="text-[11px] font-normal text-faint ml-1.5">+ more</span>
             )}
           </div>
@@ -339,9 +431,27 @@ export const TransactionsPage: React.FC = () => {
         onSelectTransaction={(tx) => setSelectedTx(tx)}
       />
 
+      {hasMore && (
+        <div className="flex justify-center pt-1">
+          <button
+            type="button"
+            onClick={() => fetchNextPage()}
+            disabled={isFetchingNextPage}
+            className="rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-raised)] px-4 py-2 text-xs font-medium text-main cursor-pointer transition-colors disabled:opacity-50"
+          >
+            {isFetchingNextPage ? "Loading more transactions..." : "Load More Transactions"}
+          </button>
+        </div>
+      )}
+
       <CreateTransactionDrawer
         isOpen={isCreateOpen}
         onClose={() => setIsCreateOpen(false)}
+      />
+
+      <CategoryTagManagerDialog
+        open={isCatTagOpen}
+        onOpenChange={setIsCatTagOpen}
       />
 
       <TransactionAuditDrawer

@@ -8,10 +8,7 @@ import * as notificationsApi from "@/features/notifications/api/notifications-ap
 
 const mockMe: settingsApi.UserProfileData = {
   id: "user-1",
-  email: "alex@example.com",
-  is_email_verified: true,
   display_name: "Alex Trader",
-  avatar_url: "",
   timezone: "UTC",
   locale: "en-US",
   reporting_currency: "USD",
@@ -23,6 +20,9 @@ const mockMe: settingsApi.UserProfileData = {
 const mockWs: settingsApi.WorkspaceSettingsData = {
   id: "ws-1",
   name: "Alex Wealth Holdings",
+  display_name: "Alex Trader",
+  locale: "en-US",
+  theme: "system",
   reporting_currency: "USD",
   timezone: "UTC",
   week_start: 1,
@@ -34,6 +34,7 @@ const mockWs: settingsApi.WorkspaceSettingsData = {
 const mockSummary: settingsApi.WorkspaceSummaryData = {
   id: "ws-1",
   name: "Alex Wealth Holdings",
+  display_name: "Alex Trader",
   reporting_currency: "USD",
   timezone: "UTC",
   week_start: 1,
@@ -51,7 +52,7 @@ const mockPrefs: notificationsApi.NotificationPreferenceItem[] = [
     id: "pref-1",
     category: "security",
     in_app: true,
-    email: true,
+    email: false,
     locked: true,
     updated_at: "2026-11-01T00:00:00Z",
   },
@@ -75,7 +76,7 @@ describe("SettingsPage", () => {
     vi.restoreAllMocks();
   });
 
-  it("renders profile settings and saves updates", async () => {
+  it("renders local profile settings without email field and saves updates", async () => {
     vi.spyOn(settingsApi, "getMe").mockResolvedValue(mockMe);
     vi.spyOn(settingsApi, "getWorkspaceSettings").mockResolvedValue(mockWs);
     vi.spyOn(settingsApi, "getWorkspaceSummary").mockResolvedValue(mockSummary);
@@ -96,6 +97,8 @@ describe("SettingsPage", () => {
       expect(screen.getByText("Settings & Preferences")).toBeInTheDocument();
       expect(screen.getByDisplayValue("Alex Trader")).toBeInTheDocument();
     });
+
+    expect(screen.queryByLabelText(/Account Email/i)).not.toBeInTheDocument();
 
     const nameInput = screen.getByDisplayValue("Alex Trader");
     fireEvent.change(nameInput, { target: { value: "Alex Pro" } });
@@ -135,7 +138,7 @@ describe("SettingsPage", () => {
       expect(screen.getByText("Workspace Diagnostics")).toBeInTheDocument();
     });
 
-    expect(screen.getByText("142")).toBeInTheDocument(); // ledger sequence
+    expect(screen.getByText("142")).toBeInTheDocument();
   });
 
   it("switches to notifications tab and displays preference toggles", async () => {
@@ -165,11 +168,8 @@ describe("SettingsPage", () => {
     });
   });
 
-  it("switches to security tab and displays two-factor settings", async () => {
-    vi.spyOn(settingsApi, "getMe").mockResolvedValue({
-      ...mockMe,
-      two_factor_enabled: false,
-    });
+  it("switches to security tab and displays SQLCipher encryption and app lock status", async () => {
+    vi.spyOn(settingsApi, "getMe").mockResolvedValue(mockMe);
     vi.spyOn(settingsApi, "getWorkspaceSettings").mockResolvedValue(mockWs);
     vi.spyOn(settingsApi, "getWorkspaceSummary").mockResolvedValue(mockSummary);
     vi.spyOn(notificationsApi, "getNotificationPreferences").mockResolvedValue(mockPrefs);
@@ -190,13 +190,13 @@ describe("SettingsPage", () => {
     fireEvent.click(secTab);
 
     await waitFor(() => {
-      expect(screen.getByText("Two-Factor Authentication (TOTP)")).toBeInTheDocument();
-      expect(screen.getByText("Enable Two-Factor Authentication")).toBeInTheDocument();
-      expect(screen.getByText("Disabled")).toBeInTheDocument();
+      expect(screen.getByText("Local Database Encryption (SQLCipher)")).toBeInTheDocument();
+      expect(screen.getByText("Optional Application Lock")).toBeInTheDocument();
+      expect(screen.getByText("Active")).toBeInTheDocument();
     });
   });
 
-  it("switches to privacy tab and displays export and transparency map", async () => {
+  it("switches to privacy tab and displays export, transparency map, and local data management", async () => {
     vi.spyOn(settingsApi, "getMe").mockResolvedValue(mockMe);
     vi.spyOn(settingsApi, "getWorkspaceSettings").mockResolvedValue(mockWs);
     vi.spyOn(settingsApi, "getWorkspaceSummary").mockResolvedValue(mockSummary);
@@ -220,7 +220,7 @@ describe("SettingsPage", () => {
     await waitFor(() => {
       expect(screen.getByText("Data Export & Portability")).toBeInTheDocument();
       expect(screen.getByText("Data Transparency Map")).toBeInTheDocument();
-      expect(screen.getByText("Danger Zone: Account Deletion")).toBeInTheDocument();
+      expect(screen.getByText("Local Data Reset")).toBeInTheDocument();
     });
   });
 });

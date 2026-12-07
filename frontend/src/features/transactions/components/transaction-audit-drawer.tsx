@@ -20,7 +20,7 @@ import { Transaction } from "../types";
 import { formatDateTime } from "@/lib/format";
 import { MoneyDisplay } from "@/components/money";
 import { queryKeys } from "@/lib/query-keys";
-import { ApiError } from "@/lib/api/client";
+import { IpcError } from "@/lib/ipc/client";
 import { parseMoneyInput } from "@/lib/money";
 import { fetchCategories } from "@/features/categories/api";
 
@@ -99,7 +99,7 @@ export const TransactionAuditDrawer: React.FC<TransactionAuditDrawerProps> = ({
       onTransactionUpdated?.(updated);
     },
     onError: (err: unknown) => {
-      setActionError(err instanceof ApiError ? err.message : "Failed to update transaction.");
+      setActionError(err instanceof IpcError ? err.message : "Failed to update transaction.");
     },
   });
 
@@ -113,7 +113,7 @@ export const TransactionAuditDrawer: React.FC<TransactionAuditDrawerProps> = ({
       onTransactionUpdated?.(archived);
     },
     onError: (err: unknown) => {
-      setActionError(err instanceof ApiError ? err.message : "Failed to archive transaction.");
+      setActionError(err instanceof IpcError ? err.message : "Failed to archive transaction.");
     },
   });
 
@@ -126,7 +126,7 @@ export const TransactionAuditDrawer: React.FC<TransactionAuditDrawerProps> = ({
       onTransactionUpdated?.(restored);
     },
     onError: (err: unknown) => {
-      setActionError(err instanceof ApiError ? err.message : "Failed to restore transaction.");
+      setActionError(err instanceof IpcError ? err.message : "Failed to restore transaction.");
     },
   });
 

@@ -1,10 +1,11 @@
 import React, { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { X, AlertCircle } from "lucide-react";
 import { createAccount } from "../api";
+import { listCurrencies } from "@/features/settings/api/settings-api";
 import { AccountType } from "../types";
 import { queryKeys } from "@/lib/query-keys";
-import { ApiError } from "@/lib/api/client";
+import { IpcError } from "@/lib/ipc/client";
 
 interface CreateAccountDialogProps {
   isOpen: boolean;
@@ -24,6 +25,12 @@ export const CreateAccountDialog: React.FC<CreateAccountDialogProps> = ({
   const [isSpendable, setIsSpendable] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const { data: currencies = [] } = useQuery({
+    queryKey: ["settings", "currencies"],
+    queryFn: () => listCurrencies(false),
+    enabled: isOpen,
+  });
+
   const mutation = useMutation({
     mutationFn: createAccount,
     onSuccess: () => {
@@ -36,7 +43,7 @@ export const CreateAccountDialog: React.FC<CreateAccountDialogProps> = ({
       setErrorMessage(null);
     },
     onError: (err: unknown) => {
-      if (err instanceof ApiError) {
+      if (err instanceof IpcError) {
         setErrorMessage(err.message);
       } else {
         setErrorMessage("Failed to create account. Please check your inputs.");
@@ -128,8 +135,18 @@ export const CreateAccountDialog: React.FC<CreateAccountDialogProps> = ({
                 onChange={(e) => setCurrency(e.target.value)}
                 className="w-full rounded bg-[var(--surface)] border border-[var(--border)] px-3 py-2 text-sm text-main focus:border-[var(--accent)] focus:outline-none"
               >
-                <option value="USD">USD ($)</option>
-                <option value="KHR">KHR (៛)</option>
+                {currencies.length > 0 ? (
+                  currencies.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.code} ({c.symbol})
+                    </option>
+                  ))
+                ) : (
+                  <>
+                    <option value="USD">USD ($)</option>
+                    <option value="KHR">KHR (៛)</option>
+                  </>
+                )}
               </select>
             </div>
           </div>

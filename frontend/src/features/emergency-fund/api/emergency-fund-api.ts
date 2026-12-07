@@ -1,4 +1,4 @@
-import { api } from "@/lib/api/client";
+import { ipcInvoke } from "@/lib/ipc/client";
 
 export interface EmergencyFundStatus {
   target_months: number;
@@ -31,6 +31,7 @@ export interface EmergencyFundConfigPayload {
   designated_goal_id?: string | null;
   monthly_expense_override?: string | null;
   clear_override?: boolean;
+  currency_code?: string;
 }
 
 export interface EmergencyFundProjection {
@@ -45,19 +46,19 @@ export interface EmergencyFundProjection {
 }
 
 export async function getEmergencyFundStatus(): Promise<EmergencyFundStatus> {
-  return api.get<EmergencyFundStatus>("/api/v1/emergency-fund/");
+  return ipcInvoke<EmergencyFundStatus>("get_emergency_fund_status");
 }
 
 export async function updateEmergencyFundConfig(
   payload: EmergencyFundConfigPayload
 ): Promise<EmergencyFundStatus> {
-  return api.patch<EmergencyFundStatus>("/api/v1/emergency-fund/", payload);
+  return ipcInvoke<EmergencyFundStatus>("update_emergency_fund_config", { input: payload });
 }
 
 export async function getEmergencyFundProjection(
   monthlyContribution: string
 ): Promise<EmergencyFundProjection> {
-  return api.post<EmergencyFundProjection>("/api/v1/emergency-fund/projection/", {
-    monthly_contribution: monthlyContribution,
+  return ipcInvoke<EmergencyFundProjection>("get_emergency_fund_projection", {
+    monthlyContribution,
   });
 }

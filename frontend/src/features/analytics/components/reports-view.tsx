@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { save as saveFileDialog } from "@tauri-apps/plugin-dialog";
 import {
   FileText,
   Calendar,
@@ -17,9 +18,15 @@ import {
   fetchIncomeReport,
   fetchCashFlowReport,
   fetchCategoryReport,
+  fetchBudgetReport,
+  fetchSavingsReport,
+  fetchDebtReport,
 } from "../api/analytics-api";
 import { ReportResponse } from "../types";
 import { formatDualAmount, useCurrency } from "@/lib/currency-context";
+import { DataExportDialog } from "@/features/privacy/components/data-export-dialog";
+import { createExport } from "@/features/privacy/api/privacy-api";
+import { isTauriRuntime } from "@/lib/ipc/client";
 
 interface ReportsViewProps {
   initialData?: ReportResponse;
@@ -38,19 +45,21 @@ const CHART_PALETTE = [
 ];
 
 function escapeCsvCell(val: unknown): string {
-  const s = String(val ?? "");
+  let s = String(val ?? "");
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
   if (/[",\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
   return s;
 }
+
+type ReportTab = "income_expense" | "cashflow" | "category" | "budgets" | "savings" | "debts";
 
 export const ReportsView: React.FC<ReportsViewProps> = ({
   initialData,
   currency,
 }) => {
   const { mode, usdToKhrRate, isProviderMounted } = useCurrency();
-  const [reportType, setReportType] = useState<"income_expense" | "cashflow" | "category">(
-    "income_expense"
-  );
+  const [reportType, setReportType] = useState<ReportTab>("income_expense");
+  const [isExportDialogOpen, setIsExportDialogOpen] = useState(false);
   const [hoveredPeriodIdx, setHoveredPeriodIdx] = useState<number | null>(null);
   const [hoveredCategoryIdx, setHoveredCategoryIdx] = useState<number | null>(null);
 
@@ -72,7 +81,16 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
       if (reportType === "cashflow") {
         return fetchCashFlowReport({ start: startDate, end: endDate, currency });
       }
-      return fetchCategoryReport({ start: startDate, end: endDate, currency });
+      if (reportType === "category") {
+        return fetchCategoryReport({ start: startDate, end: endDate, currency });
+      }
+      if (reportType === "budgets") {
+        return fetchBudgetReport({ start: startDate, end: endDate, currency });
+      }
+      if (reportType === "savings") {
+        return fetchSavingsReport({ start: startDate, end: endDate, currency });
+      }
+      return fetchDebtReport({ start: startDate, end: endDate, currency });
     },
     initialData,
   });
@@ -93,8 +111,36 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
     totalSpending: formatDualAmount(String(totals.total_spending || "0.00"), displayCurrency, mode, usdToKhrRate),
   };
 
-  const handleExportCsv = () => {
+  const handleExportCsv = async () => {
     if (tableData.length === 0) return;
+
+    if (isTauriRuntime()) {
+      try {
+        const chosen = await saveFileDialog({
+          defaultPath: `xakufinance-${reportType}-${startDate}-to-${endDate}.csv`,
+          title: "Export Report CSV",
+          filters: [{ name: "CSV File", extensions: ["csv"] }],
+        });
+        if (!chosen) return;
+        await createExport({
+          scope:
+            reportType === "budgets"
+              ? "budgets"
+              : reportType === "category"
+              ? "transactions"
+              : reportType === "savings" || reportType === "debts"
+              ? "all"
+              : "reports",
+          format: "csv",
+          destination_path: chosen,
+          start: startDate,
+          end: endDate,
+        });
+      } catch {
+        // Handled cleanly; DataExportDialog provides rich interactive status
+      }
+      return;
+    }
 
     let headers: string[] = [];
     let rows: string[][] = [];
@@ -105,9 +151,18 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
     } else if (reportType === "cashflow") {
       headers = ["Cash Flow Item", `Amount (${displayCurrency})`];
       rows = tableData.map((r) => [String(r.item ?? ""), String(r.amount ?? "0.00")]);
-    } else {
+    } else if (reportType === "category") {
       headers = ["Category", "Share (%)", `Amount (${displayCurrency})`];
       rows = tableData.map((r) => [String(r.category_name ?? ""), String(r.percentage ?? "0"), String(r.amount ?? "0.00")]);
+    } else if (reportType === "budgets") {
+      headers = ["Budget", "Category", "Budgeted", "Spent", "Remaining", "Health"];
+      rows = tableData.map((r) => [String(r.name ?? ""), String(r.category_name ?? ""), String(r.budgeted ?? "0.00"), String(r.spent ?? "0.00"), String(r.remaining ?? "0.00"), String(r.health_status ?? "")]);
+    } else if (reportType === "savings") {
+      headers = ["Goal", "Strategy", "Status", "Target", "Saved", "Progress (%)"];
+      rows = tableData.map((r) => [String(r.name ?? ""), String(r.strategy ?? ""), String(r.status ?? ""), String(r.target ?? "0.00"), String(r.saved ?? "0.00"), String(r.progress_percent ?? "0")]);
+    } else {
+      headers = ["Liability", "Type", "Status", "Original", "Outstanding", "Paid"];
+      rows = tableData.map((r) => [String(r.name ?? ""), String(r.liability_type ?? ""), String(r.status ?? ""), String(r.original_principal ?? "0.00"), String(r.outstanding_principal ?? "0.00"), String(r.paid_principal ?? "0.00")]);
     }
 
     const csvContent = [headers, ...rows].map((row) => row.map(escapeCsvCell).join(",")).join("\n");
@@ -201,9 +256,36 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           >
             Category Breakdown
           </button>
+          <button
+            type="button"
+            onClick={() => setReportType("budgets")}
+            className={`px-3 py-1.5 rounded font-medium transition-colors cursor-pointer whitespace-nowrap ${
+              reportType === "budgets" ? "bg-gold shadow-xs" : "text-muted hover:text-main"
+            }`}
+          >
+            Budgets
+          </button>
+          <button
+            type="button"
+            onClick={() => setReportType("savings")}
+            className={`px-3 py-1.5 rounded font-medium transition-colors cursor-pointer whitespace-nowrap ${
+              reportType === "savings" ? "bg-gold shadow-xs" : "text-muted hover:text-main"
+            }`}
+          >
+            Savings
+          </button>
+          <button
+            type="button"
+            onClick={() => setReportType("debts")}
+            className={`px-3 py-1.5 rounded font-medium transition-colors cursor-pointer whitespace-nowrap ${
+              reportType === "debts" ? "bg-gold shadow-xs" : "text-muted hover:text-main"
+            }`}
+          >
+            Debts
+          </button>
         </div>
 
-        {/* Date Filters + CSV Export */}
+        {/* Date Filters + CSV / PDF / XLSX Export */}
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <div className="flex items-center gap-1.5 bg-[var(--surface-raised)] border border-[var(--border)] rounded-lg px-2.5 py-1.5 text-main">
             <Calendar className="w-3.5 h-3.5 text-muted" />
@@ -232,6 +314,14 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           >
             <Download className="w-3.5 h-3.5 text-gold" />
             Export CSV
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsExportDialogOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gold text-black font-semibold hover:opacity-90 transition-opacity cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" />
+            PDF / Excel
           </button>
         </div>
       </div>
@@ -813,6 +903,32 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                       <th className="py-2.5 px-3 font-semibold text-right">Amount</th>
                     </>
                   )}
+                  {reportType === "budgets" && (
+                    <>
+                      <th className="py-2.5 px-3 font-semibold">Budget</th>
+                      <th className="py-2.5 px-3 font-semibold">Category</th>
+                      <th className="py-2.5 px-3 font-semibold text-right">Budgeted</th>
+                      <th className="py-2.5 px-3 font-semibold text-right">Spent</th>
+                      <th className="py-2.5 px-3 font-semibold text-right">Remaining</th>
+                    </>
+                  )}
+                  {reportType === "savings" && (
+                    <>
+                      <th className="py-2.5 px-3 font-semibold">Goal</th>
+                      <th className="py-2.5 px-3 font-semibold">Status</th>
+                      <th className="py-2.5 px-3 font-semibold text-right">Saved</th>
+                      <th className="py-2.5 px-3 font-semibold text-right">Target</th>
+                      <th className="py-2.5 px-3 font-semibold text-right">Progress</th>
+                    </>
+                  )}
+                  {reportType === "debts" && (
+                    <>
+                      <th className="py-2.5 px-3 font-semibold">Liability</th>
+                      <th className="py-2.5 px-3 font-semibold">Status</th>
+                      <th className="py-2.5 px-3 font-semibold text-right">Outstanding</th>
+                      <th className="py-2.5 px-3 font-semibold text-right">Paid</th>
+                    </>
+                  )}
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
@@ -853,6 +969,32 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                         </td>
                       </>
                     )}
+                    {reportType === "budgets" && (
+                      <>
+                        <td className="py-2.5 px-3 font-medium text-main">{row.name}</td>
+                        <td className="py-2.5 px-3 text-muted">{row.category_name}</td>
+                        <td className="py-2.5 px-3 font-mono text-right text-main">{row.budgeted}</td>
+                        <td className="py-2.5 px-3 font-mono text-right text-[var(--negative)]">{row.spent}</td>
+                        <td className="py-2.5 px-3 font-mono text-right font-medium text-main">{row.remaining} {displayCurrency}</td>
+                      </>
+                    )}
+                    {reportType === "savings" && (
+                      <>
+                        <td className="py-2.5 px-3 font-medium text-main">{row.name}</td>
+                        <td className="py-2.5 px-3 capitalize text-muted">{row.status}</td>
+                        <td className="py-2.5 px-3 font-mono text-right text-[var(--positive)]">{row.saved}</td>
+                        <td className="py-2.5 px-3 font-mono text-right text-main">{row.target} {displayCurrency}</td>
+                        <td className="py-2.5 px-3 font-mono text-right text-muted">{row.progress_percent}%</td>
+                      </>
+                    )}
+                    {reportType === "debts" && (
+                      <>
+                        <td className="py-2.5 px-3 font-medium text-main">{row.name}</td>
+                        <td className="py-2.5 px-3 capitalize text-muted">{row.status}</td>
+                        <td className="py-2.5 px-3 font-mono text-right text-[var(--negative)]">{row.outstanding_principal}</td>
+                        <td className="py-2.5 px-3 font-mono text-right text-[var(--positive)]">{row.paid_principal} {displayCurrency}</td>
+                      </>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -860,6 +1002,12 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           </div>
         )}
       </div>
+
+      <DataExportDialog
+        isOpen={isExportDialogOpen}
+        onClose={() => setIsExportDialogOpen(false)}
+        onSuccess={() => setIsExportDialogOpen(false)}
+      />
     </div>
   );
 };

@@ -1,0 +1,16 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Least-privilege desktop capabilities for XakuFinance",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "dialog:allow-open",
+    "dialog:allow-save",
+    "notification:default",
+    "opener:allow-open-path",
+    "opener:allow-reveal-item-in-dir",
+    "process:default",
+    "window-state:default"
+  ]
+}

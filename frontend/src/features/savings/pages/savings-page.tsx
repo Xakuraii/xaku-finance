@@ -6,6 +6,7 @@ import { SavingsGoalCard } from "../components/savings-goal-card";
 import { CreateGoalDialog } from "../components/create-goal-dialog";
 import { ContributeDialog } from "../components/contribute-dialog";
 import { GoalProjectionModal } from "../components/goal-projection-card";
+import { EditGoalDialog } from "../components/edit-goal-dialog";
 import { getAccounts } from "@/features/accounts/api";
 import { queryKeys } from "@/lib/query-keys";
 import {
@@ -22,6 +23,7 @@ export const SavingsPage: React.FC = () => {
   const [contributeOpen, setContributeOpen] = useState(false);
   const [projectionGoal, setProjectionGoal] = useState<SavingsGoal | null>(null);
   const [projectionOpen, setProjectionOpen] = useState(false);
+  const [editGoal, setEditGoal] = useState<SavingsGoal | null>(null);
 
   const { data: goals = [], isLoading } = useQuery({
     queryKey: ["savings-goals", includeArchived],
@@ -40,8 +42,9 @@ export const SavingsPage: React.FC = () => {
   let currentKhr = 0;
 
   for (const g of goals) {
-    const tConv = convertMajorToUsdAndKhr(g.target_amount_minor / 100, g.currency, usdToKhrRate);
-    const cConv = convertMajorToUsdAndKhr(g.current_amount_minor / 100, g.currency, usdToKhrRate);
+    const divisor = Math.pow(10, g.minor_unit ?? (g.currency === "KHR" || g.currency === "JPY" ? 0 : 2));
+    const tConv = convertMajorToUsdAndKhr(g.target_amount_minor / divisor, g.currency, usdToKhrRate);
+    const cConv = convertMajorToUsdAndKhr(g.current_amount_minor / divisor, g.currency, usdToKhrRate);
     targetUsd += tConv.usd;
     targetKhr += tConv.khr;
     currentUsd += cConv.usd;
@@ -161,6 +164,7 @@ export const SavingsPage: React.FC = () => {
               goal={goal}
               onContribute={handleContribute}
               onViewProjection={handleViewProjection}
+              onEdit={setEditGoal}
             />
           ))}
         </div>
@@ -182,6 +186,13 @@ export const SavingsPage: React.FC = () => {
         goal={projectionGoal}
         open={projectionOpen}
         onOpenChange={setProjectionOpen}
+      />
+      <EditGoalDialog
+        goal={editGoal}
+        open={Boolean(editGoal)}
+        onOpenChange={(next) => {
+          if (!next) setEditGoal(null);
+        }}
       />
     </div>
   );

@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [master, main]
+    branches: [master, main, refactor/desktop-v1]
   pull_request:
 
 concurrency:
@@ -10,59 +10,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  backend:
-    name: Backend quality gates
-    runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: xaku
-          POSTGRES_PASSWORD: xaku
-          POSTGRES_DB: xaku
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U xaku -d xaku"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-    env:
-      DJANGO_SETTINGS_MODULE: config.settings.test
-      DJANGO_SECRET_KEY: ci-only-secret-key-not-used-anywhere-else
-      JWT_SIGNING_KEY: ci-only-jwt-key-not-used-anywhere-else
-      DATABASE_URL: postgres://xaku:xaku@127.0.0.1:5432/xaku
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: backend/pyproject.toml
-
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -e ".[dev]"
-
-      - name: Lint
-        run: ruff check .
-
-      - name: Type check
-        run: mypy apps
-
-      - name: Tests
-        run: pytest -q
-
-      - name: Validate OpenAPI schema
-        run: python manage.py spectacular --file ../docs/api/openapi.yaml --validate
-
   frontend:
-    name: Frontend quality gates
+    name: Frontend Quality Gates
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -76,14 +25,63 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
-      - name: Install dependencies
+      - name: Install frontend dependencies
         run: npm ci
 
-      - name: Type check
+      - name: TypeScript typecheck
         run: npm run typecheck
 
-      - name: Tests
+      - name: Vitest unit & component tests
         run: npm run test
 
-      - name: Build
+      - name: Production Vite build
         run: npm run build
+
+  rust-desktop:
+    name: Rust & SQLCipher Quality Gates (Windows x64)
+    runs-on: windows-latest
+    env:
+      OPENSSL_NO_ASM: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build frontend dist for Tauri asset embedding
+        run: |
+          npm --prefix frontend ci
+          npm --prefix frontend run build
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install Strawberry Perl for bundled SQLCipher OpenSSL build
+        shell: pwsh
+        run: |
+          choco install strawberryperl -y --no-progress
+          echo "C:\Strawberry\perl\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Rustfmt check
+        shell: pwsh
+        run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
+
+      - name: Strict Clippy lints
+        shell: pwsh
+        env:
+          PERL: C:\Strawberry\perl\bin\perl.exe
+        run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+
+      - name: Rust unit, integration & property tests
+        shell: pwsh
+        env:
+          PERL: C:\Strawberry\perl\bin\perl.exe
+        run: cargo test -j 4 --manifest-path src-tauri/Cargo.toml

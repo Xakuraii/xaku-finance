@@ -1,13 +1,16 @@
-import { api } from "@/lib/api/client";
+import { ipcInvoke } from "@/lib/ipc/client";
+
+export type ExportScope = "all" | "transactions" | "accounts" | "budgets" | "reports";
+export type ExportFormat = "csv" | "xlsx" | "pdf" | "json";
 
 export interface DataExportItem {
   id: string;
-  scope: "all" | "transactions" | "accounts" | "budgets";
-  format: "json" | "csv" | "zip";
+  scope: ExportScope;
+  format: ExportFormat;
   status: "pending" | "processing" | "completed" | "failed" | "cancelled";
+  file_path: string | null;
   file_size_bytes: number;
-  download_url: string | null;
-  download_expires_at: string | null;
+  error_message?: string | null;
   completed_at: string | null;
   created_at: string;
 }
@@ -21,48 +24,68 @@ export interface DataMapCategory {
   shared_with_third_parties: boolean;
 }
 
-export interface DeletionRequestResponse {
-  status: "requested" | "cancelled" | "executed";
-  execute_after: string;
-  backup_expiry_date: string;
-  consequences: string[];
+export interface StorageDiagnostics {
+  db_path: string;
+  db_size_bytes: number;
+  wal_size_bytes: number;
+  backup_dir: string;
+  cipher_version: string;
+  schema_version: number;
+  ledger_balanced: boolean;
+  checked_entries: number;
+  checked_postings: number;
+  drift_details: string[];
 }
 
 export async function getDataMap(): Promise<DataMapCategory[]> {
-  return api.get<DataMapCategory[]>("/api/v1/privacy/data-map/");
+  return [
+    {
+      category: "Accounts & Double-Entry Ledger",
+      description: "Encrypted SQLite accounts, journal entries, and postings stored locally on this device.",
+      purpose: "Accurate local financial accounting and net worth computation.",
+      lawful_basis: "100% local user ownership",
+      retention: "Retained on your computer until you reset or delete the vault.",
+      shared_with_third_parties: false,
+    },
+    {
+      category: "Transactions, Budgets, Goals & Debts",
+      description: "Expenses, income, transfers, split lines, rollover periods, and savings/debt schedules.",
+      purpose: "Personal budgeting, Safe-to-Spend pacing, and offline reporting.",
+      lawful_basis: "100% local user ownership",
+      retention: "Append-only history; archive/restore anytime.",
+      shared_with_third_parties: false,
+    },
+    {
+      category: "SQLCipher Encryption Key",
+      description: "256-bit database key stored exclusively in your Windows Credential Manager / OS keystore.",
+      purpose: "At-rest encryption of the embedded SQLite database.",
+      lawful_basis: "Local OS protection",
+      retention: "Bound to OS user account.",
+      shared_with_third_parties: false,
+    },
+  ];
 }
 
 export async function getExports(): Promise<DataExportItem[]> {
-  return api.get<DataExportItem[]>("/api/v1/exports/");
+  return ipcInvoke<DataExportItem[]>("list_exports");
 }
 
 export async function createExport(payload: {
-  scope?: "all" | "transactions" | "accounts" | "budgets";
-  format?: "json" | "csv" | "zip";
+  scope?: ExportScope;
+  format: ExportFormat;
+  destination_path: string;
+  start?: string;
+  end?: string;
 }): Promise<DataExportItem> {
-  return api.post<DataExportItem>("/api/v1/exports/", payload);
+  return ipcInvoke<DataExportItem>("export_data", { input: payload });
 }
 
-export async function cancelExport(id: string): Promise<DataExportItem> {
-  return api.post<DataExportItem>(`/api/v1/exports/${id}/cancel/`);
+export async function getStorageDiagnostics(): Promise<StorageDiagnostics> {
+  return ipcInvoke<StorageDiagnostics>("get_storage_diagnostics");
 }
 
-export async function requestAccountDeletion(payload: {
-  password: string;
-  confirm: string;
-  code?: string;
-}): Promise<DeletionRequestResponse> {
-  return api.post<DeletionRequestResponse>("/api/v1/privacy/deletion-requests/", payload);
-}
-
-export async function getCurrentDeletionRequest(): Promise<DeletionRequestResponse | null> {
-  try {
-    return await api.get<DeletionRequestResponse>("/api/v1/privacy/deletion-requests/current/");
-  } catch {
-    return null;
-  }
-}
-
-export async function cancelAccountDeletion(): Promise<void> {
-  return api.delete<void>("/api/v1/privacy/deletion-requests/current/");
+export async function resetLocalData(
+  confirmPhrase: string
+): Promise<{ reset: boolean; cleared_tables: number }> {
+  return ipcInvoke("reset_local_data", { confirmPhrase });
 }
