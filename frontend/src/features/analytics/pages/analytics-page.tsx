@@ -5,6 +5,8 @@ import { NetWorthChart } from "../components/net-worth-chart";
 import { SafeToSpendCard } from "../components/safe-to-spend-card";
 import { DailyAllowanceCard } from "../components/daily-allowance-card";
 import { ReportsView } from "../components/reports-view";
+import { RecurringObligationsPanel } from "../components/recurring-obligations-panel";
+import { SmartInsightsPanel } from "../components/smart-insights-panel";
 import { useWorkspace } from "@/lib/workspace-context";
 import {
   Calendar,
@@ -13,12 +15,13 @@ import {
   PieChart,
   Sparkles,
   FileSpreadsheet,
+  Lightbulb,
 } from "lucide-react";
 
 export const AnalyticsPage: React.FC = () => {
   const { workspace } = useWorkspace();
   const [activeTab, setActiveTab] = useState<
-    "net_worth" | "pacing" | "reports" | "spending"
+    "net_worth" | "pacing" | "reports" | "spending" | "insights"
   >("net_worth");
   const [period, setPeriod] = useState<"30d" | "this_month" | "all">("30d");
 
@@ -101,6 +104,18 @@ export const AnalyticsPage: React.FC = () => {
             <PieChart className="w-3.5 h-3.5" />
             Spending
           </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("insights")}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded font-medium transition-colors cursor-pointer whitespace-nowrap ${
+              activeTab === "insights"
+                ? "bg-gold shadow-xs font-semibold"
+                : "text-muted hover:text-main"
+            }`}
+          >
+            <Lightbulb className="w-3.5 h-3.5" />
+            Insights
+          </button>
         </div>
       </div>
 
@@ -112,13 +127,18 @@ export const AnalyticsPage: React.FC = () => {
       )}
 
       {activeTab === "pacing" && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <SafeToSpendCard currency={currency} />
-          <DailyAllowanceCard currency={currency} />
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <SafeToSpendCard currency={currency} />
+            <DailyAllowanceCard currency={currency} />
+          </div>
+          <RecurringObligationsPanel currency={currency} />
         </div>
       )}
 
       {activeTab === "reports" && <ReportsView currency={currency} />}
+
+      {activeTab === "insights" && <SmartInsightsPanel />}
 
       {activeTab === "spending" && (
         <div className="space-y-6">

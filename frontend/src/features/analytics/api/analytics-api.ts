@@ -1,4 +1,4 @@
-import { api } from "@/lib/api/client";
+import { ipcInvoke } from "@/lib/ipc/client";
 import {
   DailyAllowanceResponse,
   NetWorthHistoryResponse,
@@ -15,30 +15,36 @@ export interface AnalyticsFilterParams {
   currency?: string;
 }
 
+export interface FinancialInsight {
+  id: string;
+  category: string;
+  severity: "info" | "warning" | "critical";
+  title: string;
+  summary: string;
+  metric_label: string;
+  metric_value: string;
+  action_route: string;
+  generated_at: string;
+}
+
 export async function fetchTagAnalytics(
   params?: AnalyticsFilterParams
 ): Promise<TagAnalyticsResponse> {
-  const qp = new URLSearchParams();
-  if (params?.from) qp.append("from", params.from);
-  if (params?.to) qp.append("to", params.to);
-  if (params?.currency) qp.append("currency", params.currency);
-
-  const qs = qp.toString();
-  const url = qs ? `/api/v1/tags/analytics/?${qs}` : "/api/v1/tags/analytics/";
-  return api.get<TagAnalyticsResponse>(url);
+  return ipcInvoke<TagAnalyticsResponse>("get_tag_analytics", {
+    from: params?.from ?? null,
+    to: params?.to ?? null,
+    currency: params?.currency ?? null,
+  });
 }
 
 export async function fetchNetWorth(params?: {
   as_of?: string;
   currency?: string;
 }): Promise<NetWorthResponse> {
-  const qp = new URLSearchParams();
-  if (params?.as_of) qp.append("as_of", params.as_of);
-  if (params?.currency) qp.append("currency", params.currency);
-
-  const qs = qp.toString();
-  const url = qs ? `/api/v1/net-worth/?${qs}` : "/api/v1/net-worth/";
-  return api.get<NetWorthResponse>(url);
+  return ipcInvoke<NetWorthResponse>("get_net_worth", {
+    currency: params?.currency ?? null,
+    asOf: params?.as_of ?? null,
+  });
 }
 
 export async function fetchNetWorthHistory(params?: {
@@ -47,15 +53,12 @@ export async function fetchNetWorthHistory(params?: {
   granularity?: "month" | "week" | "day";
   currency?: string;
 }): Promise<NetWorthHistoryResponse> {
-  const qp = new URLSearchParams();
-  if (params?.from) qp.append("from", params.from);
-  if (params?.to) qp.append("to", params.to);
-  if (params?.granularity) qp.append("granularity", params.granularity);
-  if (params?.currency) qp.append("currency", params.currency);
-
-  const qs = qp.toString();
-  const url = qs ? `/api/v1/net-worth/history/?${qs}` : "/api/v1/net-worth/history/";
-  return api.get<NetWorthHistoryResponse>(url);
+  return ipcInvoke<NetWorthHistoryResponse>("get_net_worth_history", {
+    currency: params?.currency ?? null,
+    from: params?.from ?? null,
+    to: params?.to ?? null,
+    granularity: params?.granularity ?? null,
+  });
 }
 
 export async function fetchSafeToSpend(params?: {
@@ -63,57 +66,109 @@ export async function fetchSafeToSpend(params?: {
   horizon_days?: number;
   currency?: string;
 }): Promise<SafeToSpendResponse> {
-  const qp = new URLSearchParams();
-  if (params?.horizon) qp.append("horizon", params.horizon);
-  if (params?.horizon_days) qp.append("horizon_days", String(params.horizon_days));
-  if (params?.currency) qp.append("currency", params.currency);
-
-  const qs = qp.toString();
-  const url = qs ? `/api/v1/safe-to-spend/?${qs}` : "/api/v1/safe-to-spend/";
-  return api.get<SafeToSpendResponse>(url);
+  return ipcInvoke<SafeToSpendResponse>("get_safe_to_spend", {
+    currency: params?.currency ?? null,
+    horizonDays: params?.horizon_days ?? null,
+  });
 }
 
 export async function fetchDailyAllowance(params?: {
   period?: string;
   currency?: string;
 }): Promise<DailyAllowanceResponse> {
-  const qp = new URLSearchParams();
-  if (params?.period) qp.append("period", params.period);
-  if (params?.currency) qp.append("currency", params.currency);
-
-  const qs = qp.toString();
-  const url = qs ? `/api/v1/daily-allowance/?${qs}` : "/api/v1/daily-allowance/";
-  return api.get<DailyAllowanceResponse>(url);
+  return ipcInvoke<DailyAllowanceResponse>("get_daily_allowance", {
+    currency: params?.currency ?? null,
+    periodKind: params?.period ?? null,
+  });
 }
 
-export async function fetchRecurringObligations(): Promise<RecurringObligation[]> {
-  const res = await api.get<RecurringObligation[] | { results: RecurringObligation[] }>(
-    "/api/v1/recurring-obligations/"
-  );
-  return Array.isArray(res) ? res : res.results;
+export async function fetchRecurringObligations(
+  includeInactive = false
+): Promise<RecurringObligation[]> {
+  return ipcInvoke<RecurringObligation[]>("list_recurring_obligations", { includeInactive });
 }
 
 export async function createRecurringObligation(
-  payload: Partial<RecurringObligation> & { name: string; amount: string; next_due_date: string }
+  payload: Partial<RecurringObligation> & {
+    name: string;
+    amount: string;
+    next_due_date: string;
+    currency_code?: string;
+  }
 ): Promise<RecurringObligation> {
-  return api.post<RecurringObligation>("/api/v1/recurring-obligations/", payload);
+  return ipcInvoke<RecurringObligation>("create_recurring_obligation", {
+    input: {
+      name: payload.name,
+      kind: payload.kind ?? "bill",
+      amount: payload.amount,
+      currency_code: payload.currency_code ?? "USD",
+      account: payload.account ?? null,
+      category: payload.category ?? null,
+      cadence: payload.cadence ?? "monthly",
+      next_due_date: payload.next_due_date,
+      is_reserved: payload.is_reserved,
+      auto_post: payload.auto_post ?? false,
+      notes: payload.notes ?? null,
+    },
+  });
+}
+
+export async function updateRecurringObligation(
+  id: string,
+  payload: {
+    name?: string;
+    amount?: string;
+    cadence?: string;
+    next_due_date?: string;
+    is_reserved?: boolean;
+    is_active?: boolean;
+  }
+): Promise<RecurringObligation> {
+  return ipcInvoke<RecurringObligation>("update_recurring_obligation", {
+    id,
+    input: payload,
+  });
 }
 
 export async function deleteRecurringObligation(id: string): Promise<void> {
-  return api.delete(`/api/v1/recurring-obligations/${id}/`);
+  await ipcInvoke<void>("delete_recurring_obligation", { id });
 }
 
+/**
+ * Fetches paired income/expense period summary via cashflow report engine, mapping keys
+ * seamlessly for existing `ReportsView` charts & tables.
+ */
 export async function fetchIncomeReport(params?: {
   start?: string;
   end?: string;
   currency?: string;
 }): Promise<ReportResponse> {
-  const qp = new URLSearchParams();
-  if (params?.start) qp.append("start", params.start);
-  if (params?.end) qp.append("end", params.end);
-  if (params?.currency) qp.append("currency", params.currency);
-  const qs = qp.toString();
-  return api.get<ReportResponse>(qs ? `/api/v1/reports/income/?${qs}` : "/api/v1/reports/income/");
+  const cf = await ipcInvoke<ReportResponse>("get_cash_flow_report", {
+    params: params ?? {},
+  });
+  return {
+    ...cf,
+    totals: {
+      ...cf.totals,
+      income: cf.totals.inflows ?? "0.00",
+      expense: cf.totals.outflows ?? "0.00",
+      net: cf.totals.net_cash_flow ?? "0.00",
+    },
+    series: (cf.series || []).map((row) => ({
+      ...row,
+      period: row.date ?? row.period ?? "",
+      income: row.inflow ?? row.income ?? "0.00",
+      expense: row.outflow ?? row.expense ?? "0.00",
+      net: row.net ?? "0.00",
+    })),
+    table: (cf.table || []).map((row) => ({
+      ...row,
+      period: row.period ?? row.date ?? "",
+      income: row.inflow ?? row.income ?? "0.00",
+      expense: row.outflow ?? row.expense ?? "0.00",
+      net: row.net_cash_flow ?? row.net ?? "0.00",
+    })),
+  };
 }
 
 export async function fetchCashFlowReport(params?: {
@@ -121,25 +176,85 @@ export async function fetchCashFlowReport(params?: {
   end?: string;
   currency?: string;
 }): Promise<ReportResponse> {
-  const qp = new URLSearchParams();
-  if (params?.start) qp.append("start", params.start);
-  if (params?.end) qp.append("end", params.end);
-  if (params?.currency) qp.append("currency", params.currency);
-  const qs = qp.toString();
-  return api.get<ReportResponse>(qs ? `/api/v1/reports/cashflow/?${qs}` : "/api/v1/reports/cashflow/");
+  const cf = await ipcInvoke<ReportResponse>("get_cash_flow_report", {
+    params: params ?? {},
+  });
+  return {
+    ...cf,
+    table: [
+      { item: "Total Inflows", amount: cf.totals.inflows ?? "0.00" },
+      { item: "Total Outflows", amount: cf.totals.outflows ?? "0.00" },
+      { item: "Net Cash Flow", amount: cf.totals.net_cash_flow ?? "0.00" },
+    ],
+  };
 }
 
 export async function fetchCategoryReport(params?: {
   start?: string;
   end?: string;
   currency?: string;
+  kind?: "expense" | "income";
 }): Promise<ReportResponse> {
-  const qp = new URLSearchParams();
-  if (params?.start) qp.append("start", params.start);
-  if (params?.end) qp.append("end", params.end);
-  if (params?.currency) qp.append("currency", params.currency);
-  const qs = qp.toString();
-  return api.get<ReportResponse>(
-    qs ? `/api/v1/reports/categories/?${qs}` : "/api/v1/reports/categories/"
-  );
+  const rep = await ipcInvoke<ReportResponse>("get_category_report", {
+    params: params ?? {},
+  });
+  return {
+    ...rep,
+    totals: {
+      ...rep.totals,
+      total_spending: rep.totals.total ?? "0.00",
+    },
+  };
+}
+
+export async function fetchPureIncomeReport(params?: {
+  start?: string;
+  end?: string;
+  currency?: string;
+}): Promise<ReportResponse> {
+  return ipcInvoke<ReportResponse>("get_income_report", { params: params ?? {} });
+}
+
+export async function fetchExpenseReport(params?: {
+  start?: string;
+  end?: string;
+  currency?: string;
+}): Promise<ReportResponse> {
+  return ipcInvoke<ReportResponse>("get_expense_report", { params: params ?? {} });
+}
+
+export async function fetchTrendsReport(params?: {
+  start?: string;
+  end?: string;
+  currency?: string;
+}): Promise<ReportResponse> {
+  return ipcInvoke<ReportResponse>("get_trends_report", { params: params ?? {} });
+}
+
+export async function fetchBudgetReport(params?: {
+  start?: string;
+  end?: string;
+  currency?: string;
+}): Promise<ReportResponse> {
+  return ipcInvoke<ReportResponse>("get_budget_report", { params: params ?? {} });
+}
+
+export async function fetchSavingsReport(params?: {
+  start?: string;
+  end?: string;
+  currency?: string;
+}): Promise<ReportResponse> {
+  return ipcInvoke<ReportResponse>("get_savings_report", { params: params ?? {} });
+}
+
+export async function fetchDebtReport(params?: {
+  start?: string;
+  end?: string;
+  currency?: string;
+}): Promise<ReportResponse> {
+  return ipcInvoke<ReportResponse>("get_debt_report", { params: params ?? {} });
+}
+
+export async function fetchInsights(): Promise<FinancialInsight[]> {
+  return ipcInvoke<FinancialInsight[]>("get_insights");
 }
