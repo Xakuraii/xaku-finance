@@ -68,8 +68,9 @@ Convenience scripts under [`scripts/`](scripts/) configure the Windows Perl/Open
 
 | Action | Double-Click / Batch | PowerShell |
 |---|---|---|
-| **Run built desktop app** (`xakufinance.exe`) | [`scripts/run.bat`](scripts/run.bat) | `.\scripts\run.ps1` |
-| **Start hot-reload dev mode** | [`scripts/dev.bat`](scripts/dev.bat) | `.\scripts\dev.ps1` |
+| **Run built desktop app** (`xakufinance.exe`, auto-rebuilds if stale) | [`scripts/run.bat`](scripts/run.bat) | `.\scripts\run.ps1` |
+| **Open web introduction & download landing page** | [`scripts/run-web.bat`](scripts/run-web.bat) | `.\scripts\run.ps1 -Web` |
+| **Start hot-reload desktop dev mode** | [`scripts/dev.bat`](scripts/dev.bat) | `.\scripts\dev.ps1` |
 | **Run all frontend + Rust checks & tests** | [`scripts/test.bat`](scripts/test.bat) | `.\scripts\test.ps1` |
 | **Build release `.exe` + NSIS/MSI installers** | [`scripts/build.bat`](scripts/build.bat) | `.\scripts\build.ps1` |
 
