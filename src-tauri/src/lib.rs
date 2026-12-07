@@ -3,6 +3,7 @@ pub mod config;
 pub mod database;
 pub mod domain;
 pub mod errors;
+pub mod migration;
 pub mod security;
 
 use tauri::Manager;
@@ -171,6 +172,8 @@ pub fn run() {
             commands::imports::cancel_import_job,
             commands::exports::export_data,
             commands::exports::list_exports,
+            commands::migration::preview_legacy_migration,
+            commands::migration::execute_legacy_migration,
         ])
         .run(tauri::generate_context!())
         .expect("error while running XakuFinance desktop application");

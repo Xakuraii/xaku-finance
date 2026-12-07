@@ -66,6 +66,16 @@ impl AppLockState {
         }
     }
 
+    pub fn reload_from_db(&self, db: &DatabaseManager) -> AppResult<()> {
+        let enabled = db.with_reader(|conn| {
+            Ok(load_stored_config(conn)?
+                .map(|c| c.enabled)
+                .unwrap_or(false))
+        })?;
+        self.set_locked(enabled);
+        Ok(())
+    }
+
     pub fn status(&self, conn: &Connection) -> AppResult<AppLockStatus> {
         let cfg = load_stored_config(conn)?;
         match cfg {

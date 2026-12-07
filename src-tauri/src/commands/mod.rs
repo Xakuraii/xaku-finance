@@ -8,6 +8,7 @@ pub mod debts;
 pub mod exports;
 pub mod imports;
 pub mod insights;
+pub mod migration;
 pub mod notifications;
 pub mod reports;
 pub mod savings;

@@ -1,4 +1,5 @@
-use std::path::Path;
+use std::fs;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use chrono::Utc;
@@ -154,6 +155,10 @@ impl DatabaseManager {
 
     pub fn cipher_version(&self) -> &str {
         &self.cipher_version
+    }
+
+    pub(crate) fn key_hex(&self) -> &str {
+        &self.key_hex
     }
 
     pub fn schema_version(&self) -> AppResult<i64> {
@@ -455,5 +460,113 @@ impl DatabaseManager {
             drop(conn);
         }
         Ok(())
+    }
+
+    /// Replace the active encrypted SQLite database atomically with `staged_db_path`,
+    /// preserving a pre-swap recovery copy and automatically rolling back on any failure.
+    pub fn replace_database_atomically(
+        &self,
+        staged_db_path: &Path,
+        recovery_prefix: &str,
+    ) -> AppResult<Option<PathBuf>> {
+        if !staged_db_path.exists() {
+            return Err(AppError::NotFound(format!(
+                "Staged database file not found at {}",
+                staged_db_path.display()
+            )));
+        }
+
+        let mut guard = self
+            .writer
+            .lock()
+            .map_err(|_| AppError::Internal("Database writer mutex poisoned".to_string()))?;
+
+        if let Some(conn) = guard.take() {
+            let _ = conn.execute_batch("PRAGMA wal_checkpoint(TRUNCATE);");
+            drop(conn);
+        }
+
+        let db_path = &self.paths.db_path;
+        let wal_path = sidecar_path(db_path, "-wal");
+        let shm_path = sidecar_path(db_path, "-shm");
+        let rollback_path = sidecar_path(db_path, ".rollback");
+
+        let recovery_path = if db_path.exists() {
+            let ts = Utc::now().format("%Y%m%d_%H%M%S_%3f");
+            let safe_prefix: String = recovery_prefix
+                .chars()
+                .map(|c| {
+                    if c.is_ascii_alphanumeric() || c == '_' || c == '-' {
+                        c
+                    } else {
+                        '_'
+                    }
+                })
+                .collect();
+            let rec_path = self
+                .paths
+                .recovery_backups_dir
+                .join(format!("{safe_prefix}_{ts}.db"));
+            fs::copy(db_path, &rec_path)?;
+            Some(rec_path)
+        } else {
+            None
+        };
+
+        remove_if_exists(&wal_path)?;
+        remove_if_exists(&shm_path)?;
+        remove_if_exists(&rollback_path)?;
+
+        let had_existing = if db_path.exists() {
+            fs::rename(db_path, &rollback_path)?;
+            true
+        } else {
+            false
+        };
+
+        let swap_attempt = (|| -> AppResult<Connection> {
+            fs::copy(staged_db_path, db_path)?;
+            let mut new_conn = Self::open_configured_connection(db_path, &self.key_hex, false)?;
+            Self::verify_cipher_active(&new_conn)?;
+            Self::verify_quick_check(&new_conn)?;
+            migrations::run_migrations(&mut new_conn)?;
+            Ok(new_conn)
+        })();
+
+        match swap_attempt {
+            Ok(new_conn) => {
+                let _ = remove_if_exists(&rollback_path);
+                *guard = Some(new_conn);
+                Ok(recovery_path)
+            }
+            Err(err) => {
+                let _ = remove_if_exists(db_path);
+                let _ = remove_if_exists(&wal_path);
+                let _ = remove_if_exists(&shm_path);
+                if had_existing && rollback_path.exists() {
+                    let _ = fs::rename(&rollback_path, db_path);
+                    if let Ok(orig_conn) =
+                        Self::open_configured_connection(db_path, &self.key_hex, false)
+                    {
+                        *guard = Some(orig_conn);
+                    }
+                }
+                Err(err)
+            }
+        }
+    }
+}
+
+fn sidecar_path(base: &Path, suffix: &str) -> PathBuf {
+    let mut s = base.as_os_str().to_os_string();
+    s.push(suffix);
+    PathBuf::from(s)
+}
+
+fn remove_if_exists(path: &Path) -> AppResult<()> {
+    match fs::remove_file(path) {
+        Ok(()) => Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(AppError::Io(e)),
     }
 }
