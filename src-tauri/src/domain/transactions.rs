@@ -689,6 +689,18 @@ pub fn create_transaction(
     conn: &mut Connection,
     input: CreateTransactionInput,
 ) -> AppResult<TransactionRecord> {
+    let tx = conn.transaction()?;
+    let tx_id = create_transaction_in_tx(&tx, input)?;
+    tx.commit()?;
+    get_transaction(conn, &tx_id)
+}
+
+/// Insert and post an income/expense transaction inside an caller-managed SQL transaction.
+/// Reused by atomic batch importers so 1,000+ rows commit in one transaction.
+pub(crate) fn create_transaction_in_tx(
+    tx: &SqlTx<'_>,
+    input: CreateTransactionInput,
+) -> AppResult<String> {
     if !matches!(input.transaction_type.as_str(), "income" | "expense") {
         return Err(AppError::validation_field(
             "transaction_type",
@@ -712,8 +724,6 @@ pub fn create_transaction(
 
     let occurred_on = NaiveDate::parse_from_str(input.occurred_on.trim(), "%Y-%m-%d")
         .map_err(|_| AppError::validation_field("occurred_on", "Expected YYYY-MM-DD date"))?;
-
-    let tx = conn.transaction()?;
 
     let acc_row: Option<(String, String, String, i64)> = tx
         .query_row(
@@ -743,7 +753,7 @@ pub fn create_transaction(
             ),
         ));
     }
-    let minor_unit = get_currency_minor_unit(&tx, &currency)?;
+    let minor_unit = get_currency_minor_unit(tx, &currency)?;
     let parsed_total = parse_money(&input.amount, &currency, minor_unit)?;
     if parsed_total.amount_minor <= 0 {
         return Err(AppError::validation_field(
@@ -773,7 +783,7 @@ pub fn create_transaction(
         let mut split_sum: i64 = 0;
         for sp in splits {
             let cat_name =
-                resolve_and_validate_category(&tx, &sp.category_id, &input.transaction_type)?;
+                resolve_and_validate_category(tx, &sp.category_id, &input.transaction_type)?;
             let sp_money = parse_money(&sp.amount, &currency, minor_unit)?;
             if sp_money.amount_minor <= 0 {
                 return Err(AppError::validation_field(
@@ -801,7 +811,7 @@ pub fn create_transaction(
         let cat_id = input.category_id.as_deref().ok_or_else(|| {
             AppError::validation_field("category_id", "Transaction requires a category")
         })?;
-        let cat_name = resolve_and_validate_category(&tx, cat_id, &input.transaction_type)?;
+        let cat_name = resolve_and_validate_category(tx, cat_id, &input.transaction_type)?;
         single_category_id = Some(cat_id.to_string());
         cat_allocs.push((cat_id.to_string(), cat_name, total_minor, String::new()));
     }
@@ -812,7 +822,7 @@ pub fn create_transaction(
 
     let je_id = if status == "completed" {
         Some(post_income_or_expense_entry(
-            &tx,
+            tx,
             PostIncomeExpenseArgs {
                 tx_id: &tx_id,
                 tx_type: &input.transaction_type,
@@ -875,7 +885,7 @@ pub fn create_transaction(
     }
 
     if let Some(ref tags) = input.tags {
-        attach_tags_in_tx(&tx, &tx_id, tags)?;
+        attach_tags_in_tx(tx, &tx_id, tags)?;
     }
 
     let after_json = serde_json::json!({
@@ -899,8 +909,7 @@ pub fn create_transaction(
         ],
     )?;
 
-    tx.commit()?;
-    get_transaction(conn, &tx_id)
+    Ok(tx_id)
 }
 
 /// Update an existing income/expense transaction with optimistic locking and immutable audit trail.
