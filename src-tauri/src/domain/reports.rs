@@ -139,42 +139,36 @@ pub(crate) fn compute_report_reconciliation(
     let start_s = start.format("%Y-%m-%d").to_string();
     let end_s = end.format("%Y-%m-%d").to_string();
 
-    // 1. Ledger Income & Expense postings grouped by currency.
-    let mut ledger_inc_stmt = conn.prepare(
-        "SELECT p.currency_code, COALESCE(SUM(-p.amount_minor), 0)
+    // 1. Ledger Income & Expense postings grouped by kind + currency in a single scan.
+    let mut ledger_stmt = conn.prepare(
+        "SELECT la.kind, p.currency_code,
+                COALESCE(SUM(CASE WHEN la.kind = 'income' THEN -p.amount_minor ELSE p.amount_minor END), 0)
          FROM posting p
          JOIN journal_entry je ON je.id = p.journal_entry_id
          JOIN ledger_account la ON la.id = p.ledger_account_id
-         WHERE la.kind = 'income'
+         WHERE la.kind IN ('income', 'expense')
            AND je.status IN ('posted', 'reversed')
            AND je.effective_date >= ?1
            AND je.effective_date <= ?2
-         GROUP BY p.currency_code;",
+         GROUP BY la.kind, p.currency_code;",
     )?;
-    let ledger_inc_rows = ledger_inc_stmt
-        .query_map(params![start_s, end_s], |r| {
-            Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?))
-        })?
-        .collect::<Result<Vec<_>, _>>()?;
-    drop(ledger_inc_stmt);
-
-    let mut ledger_exp_stmt = conn.prepare(
-        "SELECT p.currency_code, COALESCE(SUM(p.amount_minor), 0)
-         FROM posting p
-         JOIN journal_entry je ON je.id = p.journal_entry_id
-         JOIN ledger_account la ON la.id = p.ledger_account_id
-         WHERE la.kind = 'expense'
-           AND je.status IN ('posted', 'reversed')
-           AND je.effective_date >= ?1
-           AND je.effective_date <= ?2
-         GROUP BY p.currency_code;",
-    )?;
-    let ledger_exp_rows = ledger_exp_stmt
-        .query_map(params![start_s, end_s], |r| {
-            Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?))
-        })?
-        .collect::<Result<Vec<_>, _>>()?;
-    drop(ledger_exp_stmt);
+    let mut ledger_inc_rows = Vec::new();
+    let mut ledger_exp_rows = Vec::new();
+    for row in ledger_stmt.query_map(params![start_s, end_s], |r| {
+        Ok((
+            r.get::<_, String>(0)?,
+            r.get::<_, String>(1)?,
+            r.get::<_, i64>(2)?,
+        ))
+    })? {
+        let (kind, curr, amt) = row?;
+        if kind == "income" {
+            ledger_inc_rows.push((curr, amt));
+        } else {
+            ledger_exp_rows.push((curr, amt));
+        }
+    }
+    drop(ledger_stmt);
 
     let ledger_income_minor = convert_grouped_rows(
         conn,
@@ -193,41 +187,34 @@ pub(crate) fn compute_report_reconciliation(
         conversion_unavailable,
     )?;
 
-    // 2. Reported Income (completed non-archived income txns).
-    let mut rep_inc_stmt = conn.prepare(
-        "SELECT currency_code, COALESCE(SUM(amount_minor), 0)
+    // 2. Reported Income & Expense (single covering scan across completed active txns).
+    let mut rep_stmt = conn.prepare(
+        "SELECT transaction_type, currency_code, COALESCE(SUM(amount_minor), 0)
          FROM txn_transaction
          WHERE is_archived = 0
            AND status = 'completed'
-           AND transaction_type = 'income'
+           AND transaction_type IN ('income', 'expense')
            AND occurred_on >= ?1
            AND occurred_on <= ?2
-         GROUP BY currency_code;",
+         GROUP BY transaction_type, currency_code;",
     )?;
-    let rep_inc_rows = rep_inc_stmt
-        .query_map(params![start_s, end_s], |r| {
-            Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?))
-        })?
-        .collect::<Result<Vec<_>, _>>()?;
-    drop(rep_inc_stmt);
-
-    // 3. Reported Expense (expense txns + transfer fees + debt repayment interest/fees + accrued debt interest).
-    let mut rep_exp_stmt = conn.prepare(
-        "SELECT currency_code, COALESCE(SUM(amount_minor), 0)
-         FROM txn_transaction
-         WHERE is_archived = 0
-           AND status = 'completed'
-           AND transaction_type = 'expense'
-           AND occurred_on >= ?1
-           AND occurred_on <= ?2
-         GROUP BY currency_code;",
-    )?;
-    let mut rep_exp_rows = rep_exp_stmt
-        .query_map(params![start_s, end_s], |r| {
-            Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?))
-        })?
-        .collect::<Result<Vec<_>, _>>()?;
-    drop(rep_exp_stmt);
+    let mut rep_inc_rows = Vec::new();
+    let mut rep_exp_rows = Vec::new();
+    for row in rep_stmt.query_map(params![start_s, end_s], |r| {
+        Ok((
+            r.get::<_, String>(0)?,
+            r.get::<_, String>(1)?,
+            r.get::<_, i64>(2)?,
+        ))
+    })? {
+        let (tx_type, curr, amt) = row?;
+        if tx_type == "income" {
+            rep_inc_rows.push((curr, amt));
+        } else {
+            rep_exp_rows.push((curr, amt));
+        }
+    }
+    drop(rep_stmt);
 
     // Include transfer fees posted to expense categories.
     let mut tf_fee_stmt = conn.prepare(
@@ -331,6 +318,7 @@ fn build_tx_kind_report(
     conn: &Connection,
     params: &ReportParams,
     tx_kind: &str,
+    include_reconciliation: bool,
 ) -> AppResult<ReportResponse> {
     let (start, end, target_currency, target_mu) = resolve_report_bounds(conn, params)?;
     let start_s = start.format("%Y-%m-%d").to_string();
@@ -493,14 +481,26 @@ fn build_tx_kind_report(
     totals.insert("average".to_string(), format_money(avg_minor, target_mu));
     totals.insert("transaction_count".to_string(), tx_count.to_string());
 
-    let reconciliation = compute_report_reconciliation(
-        conn,
-        start,
-        end,
-        &target_currency,
-        &mut rates_map,
-        &mut conversion_unavailable,
-    )?;
+    let reconciliation = if include_reconciliation {
+        compute_report_reconciliation(
+            conn,
+            start,
+            end,
+            &target_currency,
+            &mut rates_map,
+            &mut conversion_unavailable,
+        )?
+    } else {
+        ReportReconciliation {
+            ledger_income: format_money(0, target_mu),
+            reported_income: format_money(0, target_mu),
+            difference: format_money(0, target_mu),
+            ledger_expense: format_money(0, target_mu),
+            reported_expense: format_money(0, target_mu),
+            expense_difference: format_money(0, target_mu),
+            checked_at: Utc::now().to_rfc3339(),
+        }
+    };
 
     Ok(ReportResponse {
         report_type: tx_kind.to_string(),
@@ -521,14 +521,22 @@ fn build_tx_kind_report(
 }
 
 pub fn get_income_report(conn: &Connection, params: &ReportParams) -> AppResult<ReportResponse> {
-    build_tx_kind_report(conn, params, "income")
+    build_tx_kind_report(conn, params, "income", true)
 }
 
 pub fn get_expense_report(conn: &Connection, params: &ReportParams) -> AppResult<ReportResponse> {
-    build_tx_kind_report(conn, params, "expense")
+    build_tx_kind_report(conn, params, "expense", true)
 }
 
 pub fn get_category_report(conn: &Connection, params: &ReportParams) -> AppResult<ReportResponse> {
+    get_category_report_with_options(conn, params, true)
+}
+
+pub(crate) fn get_category_report_with_options(
+    conn: &Connection,
+    params: &ReportParams,
+    include_reconciliation: bool,
+) -> AppResult<ReportResponse> {
     let kind = params.kind.as_deref().unwrap_or("expense");
     if !matches!(kind, "expense" | "income") {
         return Err(AppError::validation_field(
@@ -536,12 +544,20 @@ pub fn get_category_report(conn: &Connection, params: &ReportParams) -> AppResul
             "Category report kind must be 'expense' or 'income'",
         ));
     }
-    let mut rep = build_tx_kind_report(conn, params, kind)?;
+    let mut rep = build_tx_kind_report(conn, params, kind, include_reconciliation)?;
     rep.report_type = "categories".to_string();
     Ok(rep)
 }
 
 pub fn get_cash_flow_report(conn: &Connection, params: &ReportParams) -> AppResult<ReportResponse> {
+    get_cash_flow_report_with_options(conn, params, true)
+}
+
+pub(crate) fn get_cash_flow_report_with_options(
+    conn: &Connection,
+    params: &ReportParams,
+    include_reconciliation: bool,
+) -> AppResult<ReportResponse> {
     let (start, end, target_currency, target_mu) = resolve_report_bounds(conn, params)?;
     let start_s = start.format("%Y-%m-%d").to_string();
     let end_s = end.format("%Y-%m-%d").to_string();
@@ -641,14 +657,26 @@ pub fn get_cash_flow_report(conn: &Connection, params: &ReportParams) -> AppResu
     );
     totals.insert("savings_rate".to_string(), savings_rate);
 
-    let reconciliation = compute_report_reconciliation(
-        conn,
-        start,
-        end,
-        &target_currency,
-        &mut rates_map,
-        &mut conversion_unavailable,
-    )?;
+    let reconciliation = if include_reconciliation {
+        compute_report_reconciliation(
+            conn,
+            start,
+            end,
+            &target_currency,
+            &mut rates_map,
+            &mut conversion_unavailable,
+        )?
+    } else {
+        ReportReconciliation {
+            ledger_income: format_money(0, target_mu),
+            reported_income: format_money(0, target_mu),
+            difference: format_money(0, target_mu),
+            ledger_expense: format_money(0, target_mu),
+            reported_expense: format_money(0, target_mu),
+            expense_difference: format_money(0, target_mu),
+            checked_at: Utc::now().to_rfc3339(),
+        }
+    };
 
     Ok(ReportResponse {
         report_type: "cashflow".to_string(),

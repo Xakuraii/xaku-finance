@@ -964,6 +964,132 @@ pub fn get_net_worth(
     };
     let as_of_str = as_of_date.format("%Y-%m-%d").to_string();
 
+    // Fast path: check snapshot cache validity (both `ledger_seq` AND FX `rate_set_hash`)
+    // BEFORE scanning ledger postings when `ledger_seq` matches.
+    let cached: Option<(String, i64, i64, i64, i64, i64, String)> = conn
+        .query_row(
+            "SELECT rate_set_hash, ledger_seq, assets_minor, liabilities_minor, net_worth_minor, fx_effect_minor, breakdown
+             FROM net_worth_snapshot
+             WHERE as_of_date = ?1 AND reporting_currency_code = ?2;",
+            params![as_of_str, target_currency],
+            |r| {
+                Ok((
+                    r.get(0)?,
+                    r.get(1)?,
+                    r.get(2)?,
+                    r.get(3)?,
+                    r.get(4)?,
+                    r.get(5)?,
+                    r.get(6)?,
+                ))
+            },
+        )
+        .optional()?;
+
+    if let Some((
+        ref cached_hash,
+        cached_seq,
+        cached_assets,
+        cached_liab,
+        cached_nw,
+        cached_fx,
+        ref cached_bd_json,
+    )) = cached
+    {
+        if cached_seq == ws.ledger_seq {
+            let mut curr_stmt = conn.prepare(
+                "SELECT DISTINCT currency_code FROM account WHERE is_archived = 0
+                 UNION
+                 SELECT DISTINCT currency_code FROM liability WHERE is_archived = 0 AND status <> 'paid_off';",
+            )?;
+            let currencies = curr_stmt
+                .query_map([], |r| r.get::<_, String>(0))?
+                .collect::<Result<Vec<_>, _>>()?;
+            drop(curr_stmt);
+
+            let mut quick_rates: BTreeMap<(String, String), (String, String)> = BTreeMap::new();
+            let mut missing_rate = false;
+            for curr in currencies {
+                if curr == target_currency {
+                    continue;
+                }
+                match get_exchange_rate(conn, &curr, &target_currency, as_of_date)? {
+                    Some((rate, eff_date)) => {
+                        quick_rates.insert(
+                            (curr, target_currency.clone()),
+                            (
+                                rate.normalize().to_string(),
+                                eff_date.format("%Y-%m-%d").to_string(),
+                            ),
+                        );
+                    }
+                    None => {
+                        missing_rate = true;
+                        break;
+                    }
+                }
+            }
+
+            if !missing_rate && &compute_rate_set_hash(&quick_rates) == cached_hash {
+                if let Ok(breakdown) = serde_json::from_str::<NetWorthBreakdown>(cached_bd_json) {
+                    let prev_snap: Option<(i64, String)> = conn
+                        .query_row(
+                            "SELECT net_worth_minor, as_of_date
+                             FROM net_worth_snapshot
+                             WHERE reporting_currency_code = ?1 AND as_of_date < ?2
+                             ORDER BY as_of_date DESC LIMIT 1;",
+                            params![target_currency, as_of_str],
+                            |r| Ok((r.get(0)?, r.get(1)?)),
+                        )
+                        .optional()?;
+                    let change = prev_snap.map(|(prev_nw, prev_date)| {
+                        let diff = cached_nw - prev_nw;
+                        let direction = if diff > 0 {
+                            "up"
+                        } else if diff < 0 {
+                            "down"
+                        } else {
+                            "flat"
+                        };
+                        NetWorthChange {
+                            amount: format_money(diff, target_mu),
+                            since: prev_date,
+                            direction: direction.to_string(),
+                        }
+                    });
+                    let rates_used: Vec<NetWorthRateUsed> = quick_rates
+                        .iter()
+                        .map(|((b, q), (rate, date))| NetWorthRateUsed {
+                            pair: format!("{b}/{q}"),
+                            rate: rate.clone(),
+                            date: date.clone(),
+                        })
+                        .collect();
+
+                    return Ok(NetWorthResponse {
+                        as_of: as_of_str,
+                        currency: target_currency,
+                        assets: format_money(cached_assets, target_mu),
+                        assets_minor: cached_assets,
+                        liabilities: format_money(cached_liab, target_mu),
+                        liabilities_minor: cached_liab,
+                        net_worth: format_money(cached_nw, target_mu),
+                        net_worth_minor: cached_nw,
+                        change,
+                        breakdown,
+                        fx_effect: format_money(cached_fx, target_mu),
+                        fx_effect_minor: cached_fx,
+                        rate_policy: "period_end".to_string(),
+                        rates_used,
+                        ledger_seq: ws.ledger_seq,
+                        computed_from: "snapshot".to_string(),
+                        conversion_unavailable: false,
+                    });
+                }
+            }
+        }
+    }
+
     let NetWorthComputed {
         assets_minor,
         liabilities_minor,
@@ -975,19 +1101,8 @@ pub fn get_net_worth(
     } = compute_net_worth_snapshot_data(conn, &target_currency, as_of_date)?;
     let net_worth_minor = assets_minor - liabilities_minor;
 
-    // Check snapshot cache validity against BOTH `ledger_seq` AND `rate_set_hash` (Fixes Defect #15).
-    let cached: Option<(String, i64, i64, String)> = conn
-        .query_row(
-            "SELECT rate_set_hash, ledger_seq, net_worth_minor, breakdown
-             FROM net_worth_snapshot
-             WHERE as_of_date = ?1 AND reporting_currency_code = ?2;",
-            params![as_of_str, target_currency],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
-        )
-        .optional()?;
-
     let computed_from = match cached {
-        Some((cached_hash, cached_seq, _, _))
+        Some((cached_hash, cached_seq, _, _, _, _, _))
             if cached_hash == rate_hash
                 && cached_seq == ws.ledger_seq
                 && !conversion_unavailable =>

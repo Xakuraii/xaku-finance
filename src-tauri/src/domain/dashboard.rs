@@ -14,7 +14,9 @@ use crate::domain::currency::get_currency_minor_unit;
 use crate::domain::insights::{get_insights, FinancialInsight};
 use crate::domain::money::format_money;
 use crate::domain::periods::{resolve_period, PeriodKind};
-use crate::domain::reports::{get_cash_flow_report, get_category_report, ReportParams};
+use crate::domain::reports::{
+    get_cash_flow_report_with_options, get_category_report_with_options, ReportParams,
+};
 use crate::domain::savings::list_savings_goals;
 use crate::domain::settings::{get_workspace_context, today_in_timezone};
 use crate::errors::{AppError, AppResult};
@@ -472,7 +474,7 @@ pub fn get_dashboard(
         kind: Some("expense".to_string()),
         granularity: None,
     };
-    let cf = get_cash_flow_report(conn, &rep_params)?;
+    let cf = get_cash_flow_report_with_options(conn, &rep_params, false)?;
     let inflows = cf
         .totals
         .get("inflows")
@@ -628,7 +630,7 @@ pub fn get_dashboard(
     };
 
     // 9. Spending by Category
-    let cat_rep = get_category_report(conn, &rep_params)?;
+    let cat_rep = get_category_report_with_options(conn, &rep_params, false)?;
     let mut cat_items = Vec::new();
     for row in &cat_rep.table {
         if let Some(obj) = row.as_object() {
