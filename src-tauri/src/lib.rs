@@ -1,6 +1,7 @@
 pub mod commands;
 pub mod config;
 pub mod database;
+pub mod domain;
 pub mod errors;
 pub mod security;
 
@@ -58,6 +59,38 @@ pub fn run() {
             commands::system::get_app_info,
             commands::system::health_check,
             commands::system::initialize_workspace,
+            commands::currency::list_currencies,
+            commands::currency::upsert_currency,
+            commands::currency::list_exchange_rates,
+            commands::currency::upsert_exchange_rate,
+            commands::accounts::list_accounts,
+            commands::accounts::get_account,
+            commands::accounts::create_account,
+            commands::accounts::update_account,
+            commands::accounts::archive_account,
+            commands::accounts::restore_account,
+            commands::accounts::set_opening_balance,
+            commands::categories::list_categories,
+            commands::categories::create_category,
+            commands::categories::update_category,
+            commands::categories::archive_category,
+            commands::tags::list_tags,
+            commands::tags::create_tag,
+            commands::tags::update_tag,
+            commands::tags::delete_tag,
+            commands::tags::get_tag_analytics,
+            commands::transactions::list_transactions,
+            commands::transactions::get_transaction,
+            commands::transactions::create_transaction,
+            commands::transactions::update_transaction,
+            commands::transactions::archive_transaction,
+            commands::transactions::restore_transaction,
+            commands::transactions::get_transaction_audit,
+            commands::transactions::reconcile_ledger,
+            commands::transfers::list_transfers,
+            commands::transfers::get_transfer,
+            commands::transfers::create_transfer,
+            commands::transfers::archive_transfer,
         ])
         .run(tauri::generate_context!())
         .expect("error while running XakuFinance desktop application");
