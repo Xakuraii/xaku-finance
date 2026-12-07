@@ -10,6 +10,7 @@ use tracing_subscriber::EnvFilter;
 
 use crate::config::paths::AppPaths;
 use crate::database::connection::DatabaseManager;
+use crate::security::applock::AppLockState;
 use crate::security::keystore::KeyStore;
 
 fn init_logging() {
@@ -52,6 +53,8 @@ pub fn run() {
                 "XakuFinance SQLCipher database initialized"
             );
 
+            let app_lock_state = AppLockState::load(&db_manager)?;
+            app.manage(app_lock_state);
             app.manage(db_manager);
             Ok(())
         })
@@ -91,6 +94,83 @@ pub fn run() {
             commands::transfers::get_transfer,
             commands::transfers::create_transfer,
             commands::transfers::archive_transfer,
+            commands::budgets::list_financial_periods,
+            commands::budgets::create_financial_period,
+            commands::budgets::list_budgets,
+            commands::budgets::create_budget,
+            commands::budgets::update_budget,
+            commands::budgets::archive_budget,
+            commands::budgets::list_budget_periods,
+            commands::budgets::close_budget_period,
+            commands::budgets::get_budget_overview,
+            commands::savings::list_savings_goals,
+            commands::savings::create_savings_goal,
+            commands::savings::update_savings_goal,
+            commands::savings::archive_savings_goal,
+            commands::savings::restore_savings_goal,
+            commands::savings::list_savings_contributions,
+            commands::savings::record_savings_contribution,
+            commands::savings::get_savings_projection,
+            commands::debts::list_liabilities,
+            commands::debts::create_liability,
+            commands::debts::update_liability,
+            commands::debts::archive_liability,
+            commands::debts::restore_liability,
+            commands::debts::list_debt_repayments,
+            commands::debts::record_debt_repayment,
+            commands::debts::list_debt_interest,
+            commands::debts::record_accrued_interest,
+            commands::debts::get_debt_projection,
+            commands::analytics::list_recurring_obligations,
+            commands::analytics::create_recurring_obligation,
+            commands::analytics::update_recurring_obligation,
+            commands::analytics::delete_recurring_obligation,
+            commands::analytics::get_net_worth,
+            commands::analytics::get_net_worth_history,
+            commands::analytics::get_safe_to_spend,
+            commands::analytics::get_daily_allowance,
+            commands::analytics::get_emergency_fund_status,
+            commands::analytics::update_emergency_fund_config,
+            commands::analytics::get_emergency_fund_projection,
+            commands::reports::get_income_report,
+            commands::reports::get_expense_report,
+            commands::reports::get_category_report,
+            commands::reports::get_cash_flow_report,
+            commands::reports::get_trends_report,
+            commands::reports::get_budget_report,
+            commands::reports::get_savings_report,
+            commands::reports::get_debt_report,
+            commands::insights::get_insights,
+            commands::dashboard::get_dashboard,
+            commands::dashboard::get_dashboard_layout,
+            commands::dashboard::save_dashboard_layout,
+            commands::dashboard::reset_dashboard_layout,
+            commands::notifications::list_notifications,
+            commands::notifications::get_unread_count,
+            commands::notifications::mark_notification_read,
+            commands::notifications::mark_all_notifications_read,
+            commands::notifications::get_notification_preferences,
+            commands::notifications::update_notification_preferences,
+            commands::notifications::evaluate_notifications,
+            commands::settings::get_workspace_settings,
+            commands::settings::update_workspace_settings,
+            commands::settings::get_workspace_summary,
+            commands::settings::get_storage_diagnostics,
+            commands::settings::reset_local_data,
+            commands::settings::get_app_lock_status,
+            commands::settings::set_app_lock,
+            commands::settings::unlock_app,
+            commands::settings::lock_app_now,
+            commands::settings::disable_app_lock,
+            commands::imports::preview_import_file,
+            commands::imports::stage_import,
+            commands::imports::list_import_jobs,
+            commands::imports::list_import_records,
+            commands::imports::resolve_import_duplicate,
+            commands::imports::commit_import_job,
+            commands::imports::cancel_import_job,
+            commands::exports::export_data,
+            commands::exports::list_exports,
         ])
         .run(tauri::generate_context!())
         .expect("error while running XakuFinance desktop application");

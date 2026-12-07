@@ -1,6 +1,17 @@
 pub mod accounts;
+pub mod analytics;
+pub mod budgets;
 pub mod categories;
 pub mod currency;
+pub mod dashboard;
+pub mod debts;
+pub mod exports;
+pub mod imports;
+pub mod insights;
+pub mod notifications;
+pub mod reports;
+pub mod savings;
+pub mod settings;
 pub mod system;
 pub mod tags;
 pub mod transactions;

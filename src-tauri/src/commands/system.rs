@@ -3,6 +3,7 @@ use tauri::State;
 
 use crate::database::connection::{DatabaseManager, HealthReport, WorkspaceBootstrap};
 use crate::errors::AppResult;
+use crate::security::applock::AppLockState;
 
 #[derive(Debug, Clone, Serialize)]
 pub struct AppInfoResponse {
@@ -28,7 +29,10 @@ pub struct InitializeWorkspaceInput {
 }
 
 #[tauri::command]
-pub async fn get_app_info(db: State<'_, DatabaseManager>) -> AppResult<AppInfoResponse> {
+pub async fn get_app_info(
+    db: State<'_, DatabaseManager>,
+    app_lock: State<'_, AppLockState>,
+) -> AppResult<AppInfoResponse> {
     let bootstrap = db.get_bootstrap_workspace()?;
     let schema_version = db.schema_version()?;
     Ok(AppInfoResponse {
@@ -38,7 +42,7 @@ pub async fn get_app_info(db: State<'_, DatabaseManager>) -> AppResult<AppInfoRe
         cipher_version: db.cipher_version().to_string(),
         data_dir: db.paths().root.display().to_string(),
         is_initialized: bootstrap.is_some(),
-        is_locked: false,
+        is_locked: app_lock.is_locked(),
         platform: std::env::consts::OS.to_string(),
         workspace: bootstrap,
     })
