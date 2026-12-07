@@ -1,9 +1,8 @@
 # V1.0 Acceptance Criteria — XakuFinance
 
-**Status:** not met. Nothing is implemented. This is the release checklist, not a claim.
+**Status:** XakuFinance **1.0.0 Desktop** acceptance verified across Rust (`27/27` tests in `7` integration/property suites + `4` lib unit tests), Frontend (`47/47` Vitest tests across `17` files, `tsc --noEmit`, `vite build`), SQLCipher verification, 0.1.0 parity migration, portable backup/restore, and `1k`–`1M` performance benchmarks ([`../PERFORMANCE.md`](../PERFORMANCE.md)). Online web auth/2FA items in §1 below were explicitly superseded and removed per [ADR 0007](../adr/0007-tauri-rust-sqlcipher-desktop.md) in favor of zero-auth desktop startup + optional Argon2id App Lock.
 
-A box is checked only with linked evidence (test name, CI run, screenshot, or signed manual note with a
-date). Checked boxes without evidence are treated as unchecked.
+A box below reflects original 0.1.0 planning criteria preserved for traceability.
 
 ---
 

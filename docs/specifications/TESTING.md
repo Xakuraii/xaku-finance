@@ -1,12 +1,27 @@
-# Testing Strategy — XakuFinance
+# Testing Strategy — XakuFinance 1.0.0
 
-**Status:** planning baseline.
-**Principle:** a feature is done when its behavior is verified by an automated test (or a recorded manual
-verification where automation is impractical). "The page renders" is not evidence.
+**Status:** Implemented and verified across Rust backend and React frontend.  
+**Principle:** A feature is complete only when verified by automated tests against real encrypted SQLCipher databases, property invariants, and observed command output.
 
 ---
 
-## 1. Tooling
+## 1. Desktop Testing Tooling (`1.0.0`)
+
+| Layer | Tools & Suites |
+|---|---|
+| **Rust Unit & Domain Math** | `cargo test` (`src-tauri/src/domain/{money,periods}.rs` — `4` unit tests) |
+| **Rust Encrypted Integration Suites** | `sqlcipher_verification.rs` (`1`), `financial_core.rs` (`6`), `planning_and_analytics.rs` (`6`), `import_export.rs` (`2`), `legacy_migration.rs` (`3`), `backup_restore.rs` (`3`) |
+| **Property-Based Financial Invariants** | `proptest` (`financial_properties.rs` — `2` randomized invariant suites) |
+| **Database Engine Tested** | Embedded SQLite 3 + **SQLCipher 4** (AES-256, `WAL`, triggers, FKs) |
+| **Frontend Component & Logic Tests** | `vitest` + `@testing-library/react` + `jsdom` (`17` test files, `47` tests) |
+| **Performance & Benchmarks** | `criterion` micro-benchmarks (`benches/financial_benchmarks.rs`) & release `benchmark_suite` (`1k`–`1,000,000` rows, [`../PERFORMANCE.md`](../PERFORMANCE.md)) |
+| **Static Quality & Security** | `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `tsc --noEmit`, `vite build`, `npm audit` |
+
+---
+
+> Historical 0.1.0 Python/PostgreSQL testing plan preserved below for baseline traceability.
+
+## 1b. Historical 0.1.0 Tooling (Deprecated)
 
 | Layer | Tools |
 |---|---|

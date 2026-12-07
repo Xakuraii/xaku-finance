@@ -1,42 +1,38 @@
 # XakuFinance Documentation
 
-Welcome to the XakuFinance documentation repository. The documentation is organized into domain-focused directories:
+Documentation for **XakuFinance 1.0.0** (Tauri 2 + Rust + Embedded SQLCipher + React 19 local-first desktop personal finance application).
 
 ## Documentation Structure
 
-### 1. [API](api/)
-API specifications and machine-readable schema contracts:
-- [`API_SPECIFICATION.md`](api/API_SPECIFICATION.md) — Endpoints, payloads, errors, pagination, authentication, and idempotency contracts.
-- [`openapi.yaml`](api/openapi.yaml) — OpenAPI 3.1 schema specification.
+### 1. API & IPC Contracts ([`api/`](api/))
+- [`IPC_SPECIFICATION.md`](api/IPC_SPECIFICATION.md) — Complete specification of all 112 Tauri 2 IPC commands and `AppError` envelopes.
+- [`API_SPECIFICATION.md`](api/API_SPECIFICATION.md) & [`openapi.yaml`](api/openapi.yaml) — Historical 0.1.0 REST specification preserved for legacy reference.
 
-### 2. [Architecture](architecture/)
-System architecture, domain models, and core invariants:
-- [`ARCHITECTURE.md`](architecture/ARCHITECTURE.md) — System, ledger, reporting, auth, background, backup, and deployment architecture.
-- [`ACCOUNTING_RULES.md`](architecture/ACCOUNTING_RULES.md) — Immutable double-entry ledger rules, posting recipes, money rules, reconciliation.
-- [`DATABASE.md`](architecture/DATABASE.md) — Entity specification, check constraints, indexes, and ERD diagrams.
-- [`DESIGN_SYSTEM.md`](architecture/DESIGN_SYSTEM.md) — Obsidian and gold design tokens, typography, chart palettes, accessible components.
-- [`REPOSITORY_STRUCTURE.md`](architecture/REPOSITORY_STRUCTURE.md) — Codebase organization and layout conventions.
-- [`SECURITY.md`](architecture/SECURITY.md) — Threat model, security controls, privacy, deletion, and backups.
-- [`adr/`](adr/) — Architecture Decision Records (ADRs).
+### 2. Architecture & Security ([`architecture/`](architecture/))
+- [`ARCHITECTURE.md`](architecture/ARCHITECTURE.md) — Desktop modular monolith, Tauri plugins, IPC bridge, and domain layers.
+- [`DATABASE.md`](architecture/DATABASE.md) — SQLite 3 + SQLCipher AES-256 schema (v1–v2), PRAGMAs, triggers, and covering indexes.
+- [`ACCOUNTING_RULES.md`](architecture/ACCOUNTING_RULES.md) — Immutable double-entry ledger rules, integer minor units (`i64`), `rust_decimal` rounding, and reconciliation.
+- [`SECURITY.md`](architecture/SECURITY.md) — SQLCipher + Windows Credential Manager keystore, Argon2id App Lock, portable `.zip` KDF, offline CSP, and dependency audits.
+- [`DESIGN_SYSTEM.md`](architecture/DESIGN_SYSTEM.md) — Obsidian (`#0B0E11`) and Binance Gold (`#F0B90B`) design tokens with bundled `@fontsource/*` typography.
+- [`REPOSITORY_STRUCTURE.md`](architecture/REPOSITORY_STRUCTURE.md) — Repository layout and module boundaries.
+- [`adr/`](adr/) — Architecture Decision Records (`0001`–`0007`, including [`0007-tauri-rust-sqlcipher-desktop.md`](adr/0007-tauri-rust-sqlcipher-desktop.md)).
 
-### 3. [Specifications](specifications/)
-Product requirements, testing standards, and risk management:
-- [`SRS.md`](specifications/SRS.md) — Software Requirements Specification (functional & non-functional requirements).
-- [`ACCEPTANCE_CRITERIA.md`](specifications/ACCEPTANCE_CRITERIA.md) — V1.0 release acceptance checklist.
-- [`FEATURE_MATRIX.md`](specifications/FEATURE_MATRIX.md) — Feature matrix (V1 required, optional, deferred).
-- [`PLANNING_REVIEW.md`](specifications/PLANNING_REVIEW.md) — Consistency, arithmetic, double-counting, and feasibility review.
-- [`RISKS.md`](specifications/RISKS.md) — Risk assessment, dependencies, and mitigation strategies.
-- [`TESTING.md`](specifications/TESTING.md) — Test pyramid, financial-integrity test suite, and quality gates.
+### 3. Operations, Migration, Backup & Performance
+- [`MIGRATION_GUIDE.md`](MIGRATION_GUIDE.md) — Migrating 0.1.0 PostgreSQL data via `xakufinance-legacy-export-v1` with checksum & ledger parity checks.
+- [`BACKUP_AND_RESTORE.md`](BACKUP_AND_RESTORE.md) — Cross-device portable encrypted `.zip` backups (`xakufinance-backup-v1`), retention, and atomic restore.
+- [`PRIVACY.md`](PRIVACY.md) — Zero-cloud ownership, strict CSP, export sanitization, and local data reset.
+- [`PERFORMANCE.md`](PERFORMANCE.md) — 1.0.0 release benchmarks (`1k` to `1,000,000` transactions), optimizations, and `EXPLAIN QUERY PLAN` evidence.
+- [`PERFORMANCE_BASELINE_0.1.0.md`](PERFORMANCE_BASELINE_0.1.0.md) — Historical 0.1.0 Django + PostgreSQL baseline measurements.
+- [`RELEASE_GUIDE.md`](RELEASE_GUIDE.md) — Building, verifying, and packaging Windows NSIS/MSI installers.
+- [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md) — Build toolchain, SQLCipher key store, backup/migration checks, and FX notes.
 
-### 4. [Reports](reports/)
-Milestone and phase completion reports with verification evidence:
-- [`PHASE_1_REPORT.md`](reports/PHASE_1_REPORT.md) — Foundation & Identity verification report.
-- [`PHASE_2_REPORT.md`](reports/PHASE_2_REPORT.md) — Core Financial Management verification report.
-- [`PHASE_3_REPORT.md`](reports/PHASE_3_REPORT.md) — Financial Planning verification report.
-- [`PHASE_4_REPORT.md`](reports/PHASE_4_REPORT.md) — Financial Intelligence verification report.
-- [`PHASE_5_REPORT.md`](reports/PHASE_5_REPORT.md) — User Experience verification report.
+### 4. Specifications & Parity ([`specifications/`](specifications/))
+- [`../FEATURE_PARITY.md`](FEATURE_PARITY.md) — Complete 0.1.0 → 1.0.0 feature matrix and 21 resolved legacy defects register.
+- [`SRS.md`](specifications/SRS.md), [`FEATURE_MATRIX.md`](specifications/FEATURE_MATRIX.md), [`PLANNING_REVIEW.md`](specifications/PLANNING_REVIEW.md), [`RISKS.md`](specifications/RISKS.md)
+- [`TESTING.md`](specifications/TESTING.md) — Financial-integrity test pyramid (`cargo test`, `proptest`, `vitest`, `criterion`).
+- [`ACCEPTANCE_CRITERIA.md`](specifications/ACCEPTANCE_CRITERIA.md) — V1.0 desktop release checklist.
 
-### 5. Project Roadmap & History
-- [`ROADMAP.md`](ROADMAP.md) — Multi-phase delivery roadmap, milestones, dependencies, and exit criteria.
-- [`CHANGELOG.md`](CHANGELOG.md) — Chronological history of user-facing changes, features, and fixes.
-- [`superpowers/plans/`](superpowers/plans/) — Historical implementation execution plans.
+### 5. Roadmap, Changelog & Historical Reports
+- [`ROADMAP.md`](ROADMAP.md) — Project milestones and v1.0.0 completion record.
+- [`CHANGELOG.md`](CHANGELOG.md) — Chronological release log.
+- [`reports/`](reports/) — Historical 0.1.0 phase reports.

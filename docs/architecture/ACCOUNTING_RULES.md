@@ -1,14 +1,14 @@
 # Accounting Rules — XakuFinance
 
-**Status:** normative. These rules are release-blocking. Every backend service must be traceable to a
-rule here, and every rule needs a test in `docs/TESTING.md`.
+**Status:** normative and verified across [`src-tauri/src/domain/`](../../src-tauri/src/domain/) and [`src-tauri/tests/`](../../src-tauri/tests/).
+**Companions:** [`DATABASE.md`](DATABASE.md), [`../specifications/TESTING.md`](../specifications/TESTING.md).
 
 ---
 
 ## 1. The model in one page
 
 XakuFinance keeps a **double-entry ledger**. Users never see journal entries; they see transactions,
-transfers, goals, and debts. The server translates each event into balanced postings.
+transfers, goals, and debts. The Rust financial engine translates each event into balanced postings.
 
 ```
 LedgerAccount (kind: asset | liability | equity | income | expense)
@@ -43,12 +43,11 @@ KHR directly.
 
 ### 1.2 Amounts, currencies, precision
 
-- Amounts are integer **minor units**: `amount_minor BIGINT`, `currency_code CHAR(3)`.
-- Currency metadata (`minor_unit`, symbol) lives in `Currency`.
-- Rates are `NUMERIC(20,10)` — never float.
-- Python uses `Decimal` with explicit quantization. TypeScript never does money arithmetic.
-- Rounding is **ROUND_HALF_UP** at the single point where a value changes currency or is quantized to a
-  display precision. Intermediate arithmetic stays exact.
+- Amounts are signed 64-bit integer **minor units**: `amount_minor BIGINT` (`i64`), `currency_code CHAR(3)`.
+- Currency metadata (`minor_unit`, symbol) lives in `ref_currency` (`0..=4` minor digits).
+- Rates are decimal strings in SQLite parsed into `rust_decimal::Decimal` — never floating-point.
+- Rust uses `i64` minor units and `rust_decimal` with explicit `RoundingStrategy::MidpointAwayFromZero` (**ROUND_HALF_UP**). TypeScript never performs floating-point money arithmetic.
+- Missing FX pairs never silently default to `1:1`; unconverted balances are surfaced explicitly to the UI.
 - A converted value always carries the rate, its date, its source, and the rounding mode used.
 
 ### 1.3 Posting recipes

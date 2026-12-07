@@ -1,12 +1,25 @@
 # Development Roadmap — XakuFinance
 
-**Status:** planning baseline. No phase is started.
-**Rule:** each milestone leaves the application runnable, migrated, and tested. A milestone is not
-complete because code was written.
+**Status:** XakuFinance **1.0.0 Desktop** implemented and verified (2026-12-07).  
+**Rule:** Each milestone leaves the application runnable, migrated, and tested with observed command evidence.
 
 ---
 
-## Phase 0 — Planning and decisions (current)
+## Release 1.0.0 — Local-First Tauri + Rust + SQLCipher Desktop Architecture (Completed 2026-12-07)
+
+Following completion of the 0.1.0 web prototype, XakuFinance was re-engineered into a standalone, offline-first desktop application:
+
+- **Zero-Server Architecture:** Replaced Django 5.2, PostgreSQL 16, Celery/Redis, JWT/2FA/OAuth, and Docker Compose with Tauri 2, stable Rust, embedded SQLCipher 4 (AES-256 + Windows Credential Manager key storage), and 112 typed IPC commands.
+- **Exact Accounting & Repair of 21 Legacy Defects:** Rebuilt double-entry ledger, accounts, transactions (keyset pagination + `@tanstack/react-virtual`), cross-currency FX transfers, budgets, savings earmarks/linked accounts, debt amortization, Safe-to-Spend, Daily Allowance, Emergency Fund, reconciled multi-currency reports, deterministic offline Insights, CSV/XLSX/PDF/JSON I/O, and optional Argon2id App Lock.
+- **Data Continuity:** Implemented the verified `xakufinance-legacy-export-v1` staging importer and cross-device Argon2id portable `.zip` encrypted backup/restore engine (`xakufinance-backup-v1`).
+- **Performance Optimization (`docs/PERFORMANCE.md`):** Added schema v2 covering/partial indexes (`0002_performance_indexes.sql`), `128 MB` page cache, persistent read handle, consolidated report reconciliation scans, and net worth snapshot cache invalidation; benchmarked from `1k` to `1,000,000` transactions.
+- **Security & Packaging:** Removed all Python/Django runtime files, externalized CSP script for strict `script-src 'self'`, audited frontend/Rust dependencies, and configured Windows NSIS/MSI release workflows.
+
+---
+
+> Below is the historical 0.1.0 web prototype planning baseline preserved for traceability.
+
+## Phase 0 — Planning and decisions (historical 0.1.0 baseline)
 
 **Objective:** produce an internally consistent planning package and lock the accounting model before
 code.

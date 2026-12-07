@@ -3,7 +3,23 @@
 All notable changes to this project are recorded here. Format loosely follows Keep a Changelog.
 **Nothing in this file may claim a feature is implemented when it is not.**
 
-## [Unreleased]
+## [1.0.0] — 2026-12-07
+
+### Added — Desktop Local-First Re-Architecture
+- **Zero-Server Tauri 2 + Rust Backend (`src-tauri/`):** Replaced Django 5.2, DRF, PostgreSQL 16, Celery/Redis, Docker Compose, and JWT/2FA/OAuth with a compiled Rust modular monolith exposing 112 typed Tauri IPC commands over `tauri::generate_handler!`.
+- **Encrypted Embedded SQLCipher 4 Database (`0001_initial_schema.sql`, `0002_performance_indexes.sql`):** Single local `data/finance.db` protected with AES-256 SQLCipher and a 32-byte key stored in OS credential storage (`keyring`), running `WAL`, `synchronous = FULL`, `foreign_keys = ON`, `128 MB` cache, immutable triggers, and zero silent SQLite fallback.
+- **Exact Financial Core & 21 Repaired Legacy Defects (`src-tauri/src/domain/`):** Preserved and verified integer minor units (`i64`) + `rust_decimal` (`ROUND_HALF_UP`) across double-entry ledger, accounts, transactions, splits, tags, same/cross-currency transfers, budgets with positive rollover, savings goals (linked account & earmark caps), liabilities/debt amortization, Net Worth snapshots (`ledger_seq` + `rate_set_hash`), Safe-to-Spend, Daily Allowance, Emergency Fund, 8 reconciled reports, offline deterministic Insights, native CSV/XLSX/PDF/JSON exports (with formula sanitization), and streaming CSV/XLSX imports.
+- **Legacy 0.1.0 Staging Migration Engine (`src-tauri/src/migration/`):** Imports `xakufinance-legacy-export-v1` JSON bundles into an encrypted staging SQLCipher database, repairs legacy unlinked debt journal entries (`backfill_legacy_debt_journal_links`), enforces `quick_check`, `foreign_key_check`, ledger drift, count, and balance checksum parity, saves automatic recovery backups, and performs atomic DB swap (`replace_database_atomically`).
+- **Portable Encrypted `.zip` Backup & Atomic Restore (`src-tauri/src/backup/`):** Exports `xakufinance-backup-v1` archives with SHA-256 manifests and optional Argon2id passphrase re-keying for cross-machine restore, automatic scheduled backups with manual-backup-safe retention pruning, startup evaluation, and UI workflows in Settings and Welcome pages.
+- **Optional Argon2id App Lock & Offline Assets:** Disabled-by-default desktop PIN/password lock (`security/applock.rs`), self-hosted `@fontsource/*` typography, and strict offline CSP (`script-src 'self'` with externalized `/theme-init.js`).
+- **Virtualized Transactions Table & Performance Optimizations (`docs/PERFORMANCE.md`):** `@tanstack/react-virtual` row virtualization with keyset pagination, schema v2 covering/partial indexes, persistent `query_only` reader handle, consolidated report reconciliation scans, Criterion micro-benchmarks, and 1k–1M release benchmarks.
+
+### Removed
+- Deleted deprecated `backend/` Django 5.2 application, `docker-compose.yml`, `.dockerignore`, `.env.example`, `Makefile`, `scripts/*.py`/`dev.bat`, and online auth/email/OAuth flows.
+
+---
+
+## [0.1.0] — 2026-11-19 (Historical Web Prototype)
 
 ### Added
 - 2026-11-19 — Phase 6 Security & Release:

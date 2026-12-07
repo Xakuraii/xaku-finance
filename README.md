@@ -1,136 +1,105 @@
 # XakuFinance
 
-Personal finance management for people who want their numbers to be *right*.
+**Track your money. Control your spending. Build your savings. Own your financial data.**
 
-Track your money. Control your spending. Build your savings. Understand your financial future.
+XakuFinance **1.0.0** is a fast, privacy-first, offline-capable desktop personal finance application built with **Tauri 2**, **Rust**, **embedded SQLCipher (SQLite)**, and **React 19 + TypeScript**.
 
-> **Status: Phase 1 in progress.** The backend scaffold, money and period primitives, identity
-> models, atomic registration, rotating refresh sessions, email verification, password reset, and
-> Google sign-in exist and are tested. Accounts, transactions, and reports are not implemented yet.
-> Nothing in this repository should be read as a shipped feature until its acceptance criteria are
-> met.
+> Zero servers · Zero accounts · Zero hosting cost · AES-256 encrypted local database
 
 ---
 
-## What XakuFinance is
+## Core Capabilities
 
-A single-user, private financial workspace for individuals. It combines:
+- **Immutable Double-Entry Ledger:** Every account balance, transfer, savings contribution, debt repayment, and financial report derives from balanced postings (`SUM(amount_minor) == 0` per currency) guarded by SQLite triggers and exact integer minor units (`i64` + `rust_decimal` `ROUND_HALF_UP`).
+- **Multi-Currency First (USD, KHR & Custom Currencies):** Supports arbitrary configurable currencies (`0..=4` minor digits), persisted historical FX rates, explicit transfer spreads, and strict no-silent-1:1 conversion guarantees.
+- **Complete Personal Finance Suite:**
+  - Accounts & liability opening balances with statement reconciliation
+  - Keyset-paginated, virtualized Transactions ledger (`@tanstack/react-virtual`) with multi-category splits, tags, necessity levels (`essential`, `important`, `lifestyle`, `unplanned`), optimistic locking, and append-only audit history
+  - Same-currency and cross-currency internal transfers
+  - Category budgets with custom financial periods & positive-only rollover
+  - Savings goals (`linked_account` & `earmark` modes with spendable balance capacity enforcement)
+  - Debt & liability tracking with simple/compound payoff projections
+  - Customizable 9-widget Financial Dashboard (`#0B0E11` obsidian & `#F0B90B` gold)
+  - Net Worth history (`fx_effect_minor`), Safe-to-Spend, Daily Allowance, Emergency Fund planner, 8 reconciled reports, and deterministic offline Financial Insights
+  - Multi-step CSV & Excel (`.xlsx`/`.xls`) import with duplicate review, plus CSV, Excel, PDF, and JSON export (formula-injection protected)
+- **Built-In Portable Encrypted Backups (`xakufinance-backup-v1`):** Passphrase-protected Argon2id-rekeyed `.zip` archives for cross-device recovery, SHA-256 verification, atomic restore, and scheduled auto-backups.
+- **Legacy 0.1.0 Migration (`xakufinance-legacy-export-v1`):** Built-in verified staging importer for migrating existing XakuFinance 0.1.0 PostgreSQL data cleanly into 1.0.0 SQLCipher.
+- **Optional App Lock:** Disabled-by-default local Argon2id PIN/password session lock stored separately from OS Credential Manager SQLCipher key management.
 
-- A double-entry ledger that every balance and report derives from.
-- Multi-account, multi-currency tracking (USD and KHR first).
-- Income/expense transactions with splits, tags, and audited edits.
-- Internal transfers, including explicit cross-currency transfers.
-- Category budgets with positive-only rollover and custom financial periods.
-- Savings goals backed by real money movements, not virtual wishlists.
-- Debt tracking that separates principal from interest.
-- Historical net worth, Safe-to-Spend, daily allowance, and an emergency fund planner.
-- Reports, on-demand insights, notifications, imports/exports, backups, and privacy controls.
+---
 
-It is **not** an expense tracker with a dashboard bolted on, and it is **not** a multi-tenant
-accounting suite. One user, one workspace, one ledger.
+## Technology Stack
 
-## Stack
-
-| Layer | Choice |
+| Layer | Technology |
 |---|---|
-| Frontend | React 19 + TypeScript + Vite, Tailwind CSS v4, Radix primitives, TanStack Query, React Router, React Hook Form + Zod, Recharts |
-| Backend | Python 3.12+, Django 5.2 LTS, Django REST Framework, drf-spectacular |
-| Database | PostgreSQL 16+ |
-| Auth | JWT (SimpleJWT) with rotating refresh tokens, Argon2id, optional TOTP 2FA |
-| Async | Celery + Redis (only for work that must not block a request) |
-| Infra | Docker Compose, GitHub Actions, S3-compatible object storage for exports/backups |
+| **Desktop Shell** | Tauri 2 (`single-instance`, `window-state`, `dialog`, `notification`, `opener`, `process`) |
+| **Backend** | Stable Rust (`xakufinance_lib`), 112 typed IPC commands |
+| **Database & Crypto** | Embedded SQLite 3 + SQLCipher 4 (`rusqlite`), OS keyring (`keyring`), Argon2id (`argon2`), SHA-256 (`sha2`), `zip` |
+| **Financial Math** | Signed 64-bit minor units (`i64`) + `rust_decimal` (`ROUND_HALF_UP`), `chrono`, `chrono-tz` |
+| **Frontend** | React 19, TypeScript, Vite, Tailwind CSS v4, TanStack Query, TanStack Virtual, React Hook Form + Zod, `@fontsource/*` |
+| **Import / Export** | `csv`, `calamine` (`.xlsx`/`.xls`), `rust_xlsxwriter`, `pdf-writer`, `serde_json` |
 
-Rationale and rejected alternatives: `docs/adr/`.
+---
 
-## Documentation map
+## Documentation Map
 
-The full documentation index is available at [`docs/README.md`](docs/README.md).
+Full index: [`docs/README.md`](docs/README.md)
 
-| Document | Contents |
+| Document | Topic |
 |---|---|
-| [`docs/specifications/SRS.md`](docs/specifications/SRS.md) | Software Requirements Specification, requirement IDs, assumptions, gaps |
-| [`docs/specifications/FEATURE_MATRIX.md`](docs/specifications/FEATURE_MATRIX.md) | V1 required / V1 optional / deferred, with complexity and risk |
-| [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md) | System, ledger, reporting, auth, background, backup, deployment architecture + Mermaid |
-| [`docs/architecture/DATABASE.md`](docs/architecture/DATABASE.md) | Entity specification, constraints, indexes, ERD |
-| [`docs/architecture/ACCOUNTING_RULES.md`](docs/architecture/ACCOUNTING_RULES.md) | Ledger model, posting recipes, money rules, reconciliation |
-| [`docs/api/API_SPECIFICATION.md`](docs/api/API_SPECIFICATION.md) | Endpoints, payloads, errors, pagination, idempotency |
-| [`docs/architecture/SECURITY.md`](docs/architecture/SECURITY.md) | Threat model, controls, privacy, deletion, backups |
-| [`docs/specifications/TESTING.md`](docs/specifications/TESTING.md) | Test pyramid, financial-integrity suite, gates |
-| [`docs/ROADMAP.md`](docs/ROADMAP.md) | Delivery roadmap, milestones, dependencies, exit criteria |
-| [`docs/specifications/RISKS.md`](docs/specifications/RISKS.md) | Risks, dependencies, mitigations |
-| [`docs/specifications/ACCEPTANCE_CRITERIA.md`](docs/specifications/ACCEPTANCE_CRITERIA.md) | V1.0 release checklist |
-| [`docs/specifications/PLANNING_REVIEW.md`](docs/specifications/PLANNING_REVIEW.md) | Consistency, arithmetic, double-counting, and feasibility review |
-| [`docs/architecture/DESIGN_SYSTEM.md`](docs/architecture/DESIGN_SYSTEM.md) | Golden brand system, tokens, typography, charts, motion |
-| [`docs/architecture/REPOSITORY_STRUCTURE.md`](docs/architecture/REPOSITORY_STRUCTURE.md) | Full planned tree and ownership boundaries |
-| [`docs/CHANGELOG.md`](docs/CHANGELOG.md) | Dated record of real changes |
-| [`docs/adr/`](docs/adr/) | Architecture Decision Records |
-| [`docs/reports/`](docs/reports/) | Milestone and verification reports |
-| [`GLOSSARY.md`](GLOSSARY.md) | Canonical domain vocabulary |
-| [`.AGENT.md`](.AGENT.md) | Operating instructions for coding agents |
-| [`.agent/`](.agent/) | Agent context, standards, workflows, checklists |
+| [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md) | Desktop modular monolith & Tauri IPC bridge |
+| [`docs/architecture/DATABASE.md`](docs/architecture/DATABASE.md) | SQLite + SQLCipher schema v1–v2, PRAGMAs, triggers & indexes |
+| [`docs/architecture/ACCOUNTING_RULES.md`](docs/architecture/ACCOUNTING_RULES.md) | Double-entry invariants, minor units & FX rules |
+| [`docs/api/IPC_SPECIFICATION.md`](docs/api/IPC_SPECIFICATION.md) | Complete specification of all 112 Tauri IPC commands |
+| [`docs/architecture/SECURITY.md`](docs/architecture/SECURITY.md) | Encryption, OS keystore, App Lock, CSP & dependency audit |
+| [`docs/BACKUP_AND_RESTORE.md`](docs/BACKUP_AND_RESTORE.md) | Portable `.zip` backups, SHA-256 checks & atomic restore |
+| [`docs/MIGRATION_GUIDE.md`](docs/MIGRATION_GUIDE.md) | Migrating 0.1.0 JSON exports safely into 1.0.0 |
+| [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md) | Benchmark methodology & measured results (`1k`–`1M` rows) |
+| [`docs/FEATURE_PARITY.md`](docs/FEATURE_PARITY.md) | 0.1.0 → 1.0.0 parity matrix & 21 repaired defects |
+| [`docs/PRIVACY.md`](docs/PRIVACY.md) | Local storage guarantees & offline data ownership |
+| [`docs/RELEASE_GUIDE.md`](docs/RELEASE_GUIDE.md) | Developer setup, quality gates & Windows packaging |
+| [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) | Windows build env & recovery troubleshooting |
 
-Phase 1 implementation plan:
-[`docs/superpowers/plans/2026-11-17-phase-1-foundation.md`](docs/superpowers/plans/2026-11-17-phase-1-foundation.md)
+---
 
-## Local setup
+## Development Setup (Windows x64)
 
-Phase 1 backend work is runnable now. The frontend is not built yet.
+Prerequisites: Rust `>= 1.77` (`x86_64-pc-windows-msvc`), Visual Studio C++ Build Tools, Node.js `>= 20`, and Perl (for bundled SQLCipher/OpenSSL compilation).
 
-```bash
-cp .env.example .env
-docker compose up -d postgres redis
-cd backend
-python -m venv .venv
-# Windows: .venv\Scripts\python -m pip install -e ".[dev]"
-python -m pip install -e ".[dev]"
-python manage.py migrate
-pytest
+```powershell
+# 1. Install frontend and root Tauri CLI dependencies
+npm install
+npm --prefix frontend install
+
+# 2. Configure Perl/OpenSSL environment in PowerShell for bundled SQLCipher
+$env:PATH = "C:\xampp\perl\bin;" + $env:PATH
+$env:PERL = "C:\xampp\perl\bin\perl.exe"
+$env:OPENSSL_NO_ASM = "1"
+
+# 3. Launch XakuFinance Desktop in development mode
+npm run dev
 ```
 
-On Windows the venv executables live in `.venv\Scripts\`. The database is exposed on host port
-**55432** to avoid colliding with a locally installed PostgreSQL. CI uses PostgreSQL 16; the schema
-targets 16+.
+### Verification Commands
 
-Email uses Django's console backend locally, so verification and reset links are printed to the
-API log. To read them in a browser, start Mailpit (`docker compose up -d mailpit`), set
-`EMAIL_BACKEND`, `EMAIL_HOST`, and `EMAIL_PORT` as shown in `.env.example`, then open
-`http://localhost:56381`.
+```powershell
+npm run frontend:typecheck
+npm run frontend:test
+npm run frontend:build
 
-Backend checks:
-
-```bash
-cd backend
-python -m ruff check .
-python -m mypy apps
-pytest
-python manage.py spectacular --file ../docs/openapi.yaml --validate
+cargo fmt --manifest-path src-tauri/Cargo.toml --check
+cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
-Frontend checks (once the SPA lands):
+### Release Build
 
-```bash
-cd frontend
-npm ci
-npm run typecheck
-npm run lint
-npm run test
+```powershell
 npm run build
-npx playwright test
 ```
 
-## Non-negotiable invariants
-
-1. Money is never a float. Integer minor units in the database, `Decimal` in Python, strings in JSON.
-2. Every balance derives from ledger postings. No mutable `balance` column is authoritative.
-3. Every journal entry balances to zero per currency.
-4. Completed ≠ pending ≠ cancelled. Only completed entries affect balances.
-5. Transfers, opening balances, and savings earmarks are never income or expense.
-6. Financial writes are atomic (`ATOMIC_REQUESTS` + `select_for_update` on affected accounts).
-7. Every row is workspace-scoped; every query is workspace-scoped.
-8. Financial history is append-only: edits create audit rows, corrections create reversing entries.
-9. AI never computes or invents a number. It explains server-computed summaries.
-10. A feature is not done because a page renders. See `docs/ACCEPTANCE_CRITERIA.md`.
+---
 
 ## License
 
-Proprietary. All rights reserved unless a `LICENSE` file says otherwise.
+Preserved under the open-source [MIT License](LICENSE).
