@@ -62,7 +62,20 @@ Full index: [`docs/README.md`](docs/README.md)
 
 ---
 
-## Development Setup (Windows x64)
+## Quick Launch & Scripts (Windows x64)
+
+Convenience scripts under [`scripts/`](scripts/) configure the Windows Perl/OpenSSL environment automatically:
+
+| Action | Double-Click / Batch | PowerShell |
+|---|---|---|
+| **Run built desktop app** (`xakufinance.exe`) | [`scripts/run.bat`](scripts/run.bat) | `.\scripts\run.ps1` |
+| **Start hot-reload dev mode** | [`scripts/dev.bat`](scripts/dev.bat) | `.\scripts\dev.ps1` |
+| **Run all frontend + Rust checks & tests** | [`scripts/test.bat`](scripts/test.bat) | `.\scripts\test.ps1` |
+| **Build release `.exe` + NSIS/MSI installers** | [`scripts/build.bat`](scripts/build.bat) | `.\scripts\build.ps1` |
+
+---
+
+## Development Setup (Manual)
 
 Prerequisites: Rust `>= 1.77` (`x86_64-pc-windows-msvc`), Visual Studio C++ Build Tools, Node.js `>= 20`, and Perl (for bundled SQLCipher/OpenSSL compilation).
 
