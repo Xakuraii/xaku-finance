@@ -46,7 +46,7 @@ fn migrations_are_idempotent_and_immutability_triggers_block_tampering() {
 
     db.with_writer(|conn| {
         let ver = migrations::run_migrations(conn)?;
-        assert_eq!(ver, 1);
+        assert_eq!(ver, 2);
 
         let acc = create_account(
             conn,

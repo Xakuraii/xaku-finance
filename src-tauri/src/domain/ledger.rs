@@ -407,15 +407,30 @@ pub fn postings_balance(
             |r| r.get(0),
         )?
     } else {
-        conn.query_row(
-            "SELECT COALESCE(SUM(p.amount_minor), 0)
-             FROM posting p
-             JOIN journal_entry je ON je.id = p.journal_entry_id
-             WHERE p.ledger_account_id = ?1
-               AND je.status IN ('posted', 'reversed');",
-            params![ledger_account_id],
+        let has_non_posted: bool = conn.query_row(
+            "SELECT EXISTS(SELECT 1 FROM journal_entry WHERE status IN ('pending', 'cancelled'));",
+            [],
             |r| r.get(0),
-        )?
+        )?;
+        if !has_non_posted {
+            conn.query_row(
+                "SELECT COALESCE(SUM(amount_minor), 0)
+                 FROM posting
+                 WHERE ledger_account_id = ?1;",
+                params![ledger_account_id],
+                |r| r.get(0),
+            )?
+        } else {
+            conn.query_row(
+                "SELECT COALESCE(SUM(p.amount_minor), 0)
+                 FROM posting p
+                 JOIN journal_entry je ON je.id = p.journal_entry_id
+                 WHERE p.ledger_account_id = ?1
+                   AND je.status IN ('posted', 'reversed');",
+                params![ledger_account_id],
+                |r| r.get(0),
+            )?
+        }
     };
     Ok(total)
 }

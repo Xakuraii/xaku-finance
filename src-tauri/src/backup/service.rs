@@ -21,7 +21,7 @@ use crate::errors::{AppError, AppResult};
 
 const BACKUP_FORMAT_V1: &str = "xakufinance-backup-v1";
 const BACKUP_SETTINGS_KEY: &str = "backup_settings";
-const SUPPORTED_SCHEMA_VERSION: i64 = 1;
+const SUPPORTED_SCHEMA_VERSION: i64 = 2;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct KdfMetadata {

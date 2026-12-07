@@ -9,11 +9,18 @@ struct Migration {
     sql: &'static str,
 }
 
-const MIGRATIONS: &[Migration] = &[Migration {
-    version: 1,
-    name: "0001_initial_schema",
-    sql: include_str!("../../migrations/0001_initial_schema.sql"),
-}];
+const MIGRATIONS: &[Migration] = &[
+    Migration {
+        version: 1,
+        name: "0001_initial_schema",
+        sql: include_str!("../../migrations/0001_initial_schema.sql"),
+    },
+    Migration {
+        version: 2,
+        name: "0002_performance_indexes",
+        sql: include_str!("../../migrations/0002_performance_indexes.sql"),
+    },
+];
 
 /// Ensure the migration tracking table exists and apply any pending migrations atomically.
 pub fn run_migrations(conn: &mut Connection) -> AppResult<i64> {

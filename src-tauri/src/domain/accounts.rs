@@ -90,7 +90,30 @@ fn default_nature_for_type(account_type: &str) -> &'static str {
 
 /// Batched account query deriving every balance strictly from ledger postings (zero N+1 queries).
 pub fn list_accounts(conn: &Connection, include_archived: bool) -> AppResult<Vec<AccountRecord>> {
-    let sql = "
+    let has_non_posted: bool = conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM journal_entry WHERE status IN ('pending', 'cancelled'));",
+        [],
+        |r| r.get(0),
+    )?;
+    let sql = if !has_non_posted {
+        "
+        SELECT
+            a.id, a.name, a.account_type, a.currency_code, a.nature, a.description,
+            a.is_spendable, a.allows_negative_balance, a.display_order, a.opened_on,
+            a.is_archived, a.archived_at, a.archive_reason, a.created_at, a.updated_at,
+            c.minor_unit,
+            COALESCE((
+                SELECT SUM(p.amount_minor)
+                FROM posting p
+                WHERE p.ledger_account_id = la.id
+            ), 0) AS raw_balance_minor
+        FROM account a
+        JOIN ref_currency c ON c.code = a.currency_code
+        LEFT JOIN ledger_account la ON la.owner_type = 'account' AND la.owner_id = a.id
+        WHERE (?1 = 1 OR a.is_archived = 0)
+        ORDER BY a.display_order ASC, a.name ASC;"
+    } else {
+        "
         SELECT
             a.id, a.name, a.account_type, a.currency_code, a.nature, a.description,
             a.is_spendable, a.allows_negative_balance, a.display_order, a.opened_on,
@@ -107,7 +130,8 @@ pub fn list_accounts(conn: &Connection, include_archived: bool) -> AppResult<Vec
         JOIN ref_currency c ON c.code = a.currency_code
         LEFT JOIN ledger_account la ON la.owner_type = 'account' AND la.owner_id = a.id
         WHERE (?1 = 1 OR a.is_archived = 0)
-        ORDER BY a.display_order ASC, a.name ASC;";
+        ORDER BY a.display_order ASC, a.name ASC;"
+    };
 
     let mut stmt = conn.prepare(sql)?;
     let rows = stmt
@@ -141,7 +165,29 @@ pub fn list_accounts(conn: &Connection, include_archived: bool) -> AppResult<Vec
 }
 
 pub fn get_account(conn: &Connection, account_id: &str) -> AppResult<AccountRecord> {
-    let sql = "
+    let has_non_posted: bool = conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM journal_entry WHERE status IN ('pending', 'cancelled'));",
+        [],
+        |r| r.get(0),
+    )?;
+    let sql = if !has_non_posted {
+        "
+        SELECT
+            a.id, a.name, a.account_type, a.currency_code, a.nature, a.description,
+            a.is_spendable, a.allows_negative_balance, a.display_order, a.opened_on,
+            a.is_archived, a.archived_at, a.archive_reason, a.created_at, a.updated_at,
+            c.minor_unit,
+            COALESCE((
+                SELECT SUM(p.amount_minor)
+                FROM posting p
+                WHERE p.ledger_account_id = la.id
+            ), 0) AS raw_balance_minor
+        FROM account a
+        JOIN ref_currency c ON c.code = a.currency_code
+        LEFT JOIN ledger_account la ON la.owner_type = 'account' AND la.owner_id = a.id
+        WHERE a.id = ?1;"
+    } else {
+        "
         SELECT
             a.id, a.name, a.account_type, a.currency_code, a.nature, a.description,
             a.is_spendable, a.allows_negative_balance, a.display_order, a.opened_on,
@@ -157,7 +203,8 @@ pub fn get_account(conn: &Connection, account_id: &str) -> AppResult<AccountReco
         FROM account a
         JOIN ref_currency c ON c.code = a.currency_code
         LEFT JOIN ledger_account la ON la.owner_type = 'account' AND la.owner_id = a.id
-        WHERE a.id = ?1;";
+        WHERE a.id = ?1;"
+    };
 
     conn.query_row(sql, params![account_id], |r| {
         let minor_unit = u8::try_from(r.get::<_, i64>(15)?).unwrap_or(2);

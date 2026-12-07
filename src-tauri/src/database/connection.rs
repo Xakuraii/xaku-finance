@@ -41,6 +41,7 @@ pub struct DatabaseManager {
     paths: AppPaths,
     key_hex: String,
     writer: Mutex<Option<Connection>>,
+    reader: Mutex<Option<Connection>>,
     cipher_version: String,
 }
 
@@ -59,6 +60,7 @@ impl DatabaseManager {
             paths,
             key_hex,
             writer: Mutex::new(Some(conn)),
+            reader: Mutex::new(None),
             cipher_version,
         })
     }
@@ -103,7 +105,9 @@ impl DatabaseManager {
         conn.execute_batch(
             "PRAGMA cipher_compatibility = 4;
              PRAGMA busy_timeout = 5000;
-             PRAGMA foreign_keys = ON;",
+             PRAGMA foreign_keys = ON;
+             PRAGMA cache_size = -131072;
+             PRAGMA temp_store = MEMORY;",
         )
         .map_err(|e| AppError::Encryption(format!("Failed to configure database PRAGMAs: {e}")))?;
 
@@ -185,13 +189,22 @@ impl DatabaseManager {
         Self::open_configured_connection(&self.paths.db_path, &self.key_hex, true)
     }
 
-    /// Execute a read-only query closure on a dedicated read connection.
+    /// Execute a read-only query closure on the cached persistent read connection.
     pub fn with_reader<F, T>(&self, f: F) -> AppResult<T>
     where
         F: FnOnce(&Connection) -> AppResult<T>,
     {
-        let conn = self.open_read_connection()?;
-        f(&conn)
+        let mut guard = self
+            .reader
+            .lock()
+            .map_err(|_| AppError::Internal("Database reader mutex poisoned".to_string()))?;
+        if guard.is_none() {
+            *guard = Some(self.open_read_connection()?);
+        }
+        let conn = guard.as_ref().ok_or_else(|| {
+            AppError::Database("Database read connection is unavailable".to_string())
+        })?;
+        f(conn)
     }
 
     pub fn health_check(&self) -> AppResult<HealthReport> {
@@ -449,13 +462,18 @@ impl DatabaseManager {
             .ok_or_else(|| AppError::Internal("Failed to read initialized workspace".to_string()))
     }
 
-    /// Close the writer connection cleanly (used prior to atomic database file replacement).
+    /// Close writer and cached reader connections cleanly (used prior to atomic database file replacement).
     pub fn close_for_swap(&self) -> AppResult<()> {
-        let mut guard = self
+        let mut writer_guard = self
             .writer
             .lock()
             .map_err(|_| AppError::Internal("Database writer mutex poisoned".to_string()))?;
-        if let Some(conn) = guard.take() {
+        let mut reader_guard = self
+            .reader
+            .lock()
+            .map_err(|_| AppError::Internal("Database reader mutex poisoned".to_string()))?;
+        drop(reader_guard.take());
+        if let Some(conn) = writer_guard.take() {
             let _ = conn.execute_batch("PRAGMA wal_checkpoint(TRUNCATE);");
             drop(conn);
         }
@@ -480,7 +498,12 @@ impl DatabaseManager {
             .writer
             .lock()
             .map_err(|_| AppError::Internal("Database writer mutex poisoned".to_string()))?;
+        let mut reader_guard = self
+            .reader
+            .lock()
+            .map_err(|_| AppError::Internal("Database reader mutex poisoned".to_string()))?;
 
+        drop(reader_guard.take());
         if let Some(conn) = guard.take() {
             let _ = conn.execute_batch("PRAGMA wal_checkpoint(TRUNCATE);");
             drop(conn);
