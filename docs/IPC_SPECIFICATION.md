@@ -82,6 +82,6 @@ Defined in [`src-tauri/src/lib.rs`](../../src-tauri/src/lib.rs):
 
 ### Import, Export, Migration & Backup (`commands::imports`, `commands::exports`, `commands::migration`, `commands::backup`)
 - `preview_import_file`, `stage_import`, `list_import_jobs`, `list_import_records`, `resolve_import_duplicate`, `commit_import_job`, `cancel_import_job`
-- `export_data`, `list_exports`
+- `export_data`, `list_exports`. Exports can accept `input.transaction_filters` with the same filters as `list_transactions`. The export starts at the first matching row and includes every page. Existing `start` and `end` dates apply when their corresponding transaction date filters are omitted.
 - `preview_legacy_migration`, `execute_legacy_migration`
 - `create_backup`, `verify_backup`, `restore_backup`, `list_backups`, `delete_backup`, `get_backup_settings`, `update_backup_settings`, `run_scheduled_backup_if_due`

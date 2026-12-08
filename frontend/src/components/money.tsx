@@ -28,11 +28,7 @@ export const MoneyDisplay: React.FC<MoneyProps> = ({
   const isPositive = amountMinor > 0;
   const isNegative = amountMinor < 0;
 
-  let signStr = "";
-  if (showSign) {
-    if (isPositive) signStr = "+";
-    else if (isNegative) signStr = "-";
-  }
+  const signStr = isNegative ? "-" : showSign && isPositive ? "+" : "";
 
   const absAmount = Math.abs(amountMinor);
   const formatted = formatAmountOnly(absAmount, "en-US", minorUnit);
@@ -43,12 +39,15 @@ export const MoneyDisplay: React.FC<MoneyProps> = ({
     else if (isNegative) colorClass = "text-negative";
   }
 
-  const majorSigned = amountMinor / 10 ** minorUnit;
-  const { usd, khr } = convertMajorToUsdAndKhr(Math.abs(majorSigned), currency, usdToKhrRate);
+  const code = currency.toUpperCase();
+  const supportsConversion = isProviderMounted && (code === "USD" || code === "KHR");
+  const { usd, khr } = supportsConversion
+    ? convertMajorToUsdAndKhr(absAmount / 10 ** minorUnit, code, usdToKhrRate)
+    : { usd: 0, khr: 0 };
   const usdStr = `${signStr}${formatUsd(usd)}`;
   const khrStr = `${signStr}${formatKhr(khr)}`;
 
-  if (isProviderMounted) {
+  if (supportsConversion) {
     if (mode === "KHR") {
       return (
         <span className={`font-tabular inline-flex flex-wrap items-center gap-1.5 ${colorClass} ${className}`}>
@@ -81,7 +80,7 @@ export const MoneyDisplay: React.FC<MoneyProps> = ({
         </span>
         <span className="text-muted text-xs tracking-wider font-normal">{currency}</span>
       </span>
-      {isProviderMounted && mode === "USD" && currency.toUpperCase() === "KHR" && (
+      {supportsConversion && mode === "USD" && code === "KHR" && (
         <span className="text-[11px] font-mono font-normal px-1.5 py-0.5 rounded bg-[var(--surface-raised)] border border-[var(--border)] text-[var(--text-muted)]">
           ≈ {usdStr}
         </span>

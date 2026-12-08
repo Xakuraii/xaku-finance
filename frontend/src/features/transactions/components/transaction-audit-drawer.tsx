@@ -202,6 +202,7 @@ export const TransactionAuditDrawer: React.FC<TransactionAuditDrawerProps> = ({
               <MoneyDisplay
                 amountMinor={transaction.amount_minor}
                 currency={transaction.currency}
+                minorUnit={transaction.minor_unit}
                 className="font-bold text-sm shrink-0"
               />
             </div>
