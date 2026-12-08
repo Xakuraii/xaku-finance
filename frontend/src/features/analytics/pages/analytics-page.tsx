@@ -43,14 +43,14 @@ export const AnalyticsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-[var(--border)] pb-4">
+      <div className="workspace-page-header">
         <div>
-          <h1 className="font-display text-2xl font-semibold text-main tracking-tight flex items-center gap-2">
+          <h1 className="workspace-page-title">
             <BarChart3 className="w-6 h-6 text-gold" />
-            Financial Intelligence
+            Analytics
           </h1>
           <p className="text-xs text-muted mt-1">
-            Historical net worth, Safe-to-Spend pacing, financial statements, and spending analytics.
+            Review net worth, spending, and cash flow over time.
           </p>
         </div>
 

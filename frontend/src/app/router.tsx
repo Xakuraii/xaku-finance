@@ -1,6 +1,6 @@
 import React, { Suspense, lazy } from "react";
-import { createBrowserRouter, Navigate } from "react-router-dom";
-import { AppShellLayout } from "./app-shell-layout";
+import { createBrowserRouter, Link, Navigate } from "react-router-dom";
+import { BrandLogo } from "@/components/brand-logo";
 import { isTauriRuntime } from "@/lib/ipc/client";
 
 const LandingPage = lazy(() =>
@@ -8,6 +8,27 @@ const LandingPage = lazy(() =>
     default: m.LandingPage,
   }))
 );
+
+const AppShellLayout = lazy(() =>
+  import("./app-shell-layout").then((m) => ({ default: m.AppShellLayout }))
+);
+
+const DesktopEntry = () =>
+  isTauriRuntime() ? withSuspense(<AppShellLayout />) : (
+    <main className="grid min-h-dvh place-items-center px-5">
+      <div className="w-full max-w-md rounded-2xl border border-subtle bg-surface p-7 sm:p-9">
+        <Link to="/" aria-label="XakuFinance home"><BrandLogo /></Link>
+        <h1 className="mt-6 font-display text-2xl font-bold">Open your desktop workspace</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted">
+          Your accounts and transactions are stored on your device. Install or open XakuFinance to manage them.
+        </p>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Link to="/download#download" className="rounded-lg bg-gold px-4 py-2.5 text-sm font-semibold">Download XakuFinance</Link>
+          <Link to="/" className="rounded-lg border border-subtle px-4 py-2.5 text-sm font-medium">View product demo</Link>
+        </div>
+      </div>
+    </main>
+  );
 
 const DashboardPage = lazy(() =>
   import("@/features/dashboard/pages/dashboard-page").then((m) => ({
@@ -48,7 +69,7 @@ const SettingsPage = lazy(() =>
 );
 
 const PageLoader: React.FC = () => (
-  <div className="min-h-[40vh] flex items-center justify-center text-xs text-[var(--text-muted)]">
+  <div role="status" className="min-h-[40vh] flex items-center justify-center text-xs text-[var(--text-muted)]">
     <div className="flex items-center gap-2.5">
       <div className="w-4 h-4 rounded-full border-2 border-[var(--accent)] border-t-transparent animate-spin" />
       <span>Loading view...</span>
@@ -86,7 +107,7 @@ export const router = createBrowserRouter([
   },
   {
     path: "/app",
-    element: <AppShellLayout />,
+    element: <DesktopEntry />,
     children: [
       {
         index: true,

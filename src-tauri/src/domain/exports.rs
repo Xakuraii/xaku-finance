@@ -23,6 +23,7 @@ pub struct ExportDataInput {
     pub destination_path: String,
     pub start: Option<String>,
     pub end: Option<String>,
+    pub transaction_filters: Option<TransactionFilters>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -132,26 +133,20 @@ pub fn export_data(conn: &mut Connection, input: ExportDataInput) -> AppResult<D
     let goals = list_savings_goals(conn, false)?;
     let liabilities = list_liabilities(conn, false)?;
 
-    // Collect full transaction history in scope (page loop with keyset cursor).
+    // Match register filters while collecting every page, regardless of the UI pagination.
+    let mut filters = input.transaction_filters.unwrap_or_default();
+    filters.from = filters.from.or_else(|| input.start.clone());
+    filters.to = filters.to.or_else(|| input.end.clone());
+    filters.cursor = None;
+    filters.limit = Some(500);
     let mut transactions = Vec::new();
-    let mut cursor: Option<String> = None;
     loop {
-        let page = list_transactions(
-            conn,
-            &TransactionFilters {
-                from: input.start.clone(),
-                to: input.end.clone(),
-                include_archived: Some(false),
-                cursor: cursor.clone(),
-                limit: Some(500),
-                ..Default::default()
-            },
-        )?;
+        let page = list_transactions(conn, &filters)?;
         transactions.extend(page.results);
         if !page.has_more || page.next_cursor.is_none() {
             break;
         }
-        cursor = page.next_cursor;
+        filters.cursor = page.next_cursor;
     }
 
     let cashflow_report = get_cash_flow_report(

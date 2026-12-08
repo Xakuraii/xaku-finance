@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Archive, RotateCcw, ShieldCheck, Wallet, ArrowRightLeft, UploadCloud, Pencil, Calendar, History } from "lucide-react";
 import { getAccounts, restoreAccount } from "../api";
@@ -15,17 +16,10 @@ import { ImportWizardDialog } from "@/features/imports/components/import-wizard-
 import { MoneyDisplay } from "@/components/money";
 import { formatAccountType } from "@/lib/format";
 import { queryKeys } from "@/lib/query-keys";
-import {
-  convertMajorToUsdAndKhr,
-  formatKhr,
-  formatUsd,
-  resolveModeReadout,
-  useCurrency,
-} from "@/lib/currency-context";
 
 export const StatementSheet: React.FC = () => {
   const queryClient = useQueryClient();
-  const { mode, usdToKhrRate } = useCurrency();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [includeArchived, setIncludeArchived] = useState(false);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isTransferOpen, setIsTransferOpen] = useState(false);
@@ -35,10 +29,18 @@ export const StatementSheet: React.FC = () => {
   const [accountToEdit, setAccountToEdit] = useState<Account | null>(null);
   const [accountForOpening, setAccountForOpening] = useState<Account | null>(null);
 
-  const { data: accounts = [], isLoading } = useQuery({
+  const { data: accounts = [], isLoading, error, refetch } = useQuery({
     queryKey: queryKeys.accounts.list(includeArchived),
     queryFn: () => getAccounts(includeArchived),
   });
+  const closeCreate = () => {
+    setIsCreateOpen(false);
+    if (searchParams.get("action") === "new") {
+      const next = new URLSearchParams(searchParams);
+      next.delete("action");
+      setSearchParams(next, { replace: true });
+    }
+  };
 
   const restoreMutation = useMutation({
     mutationFn: restoreAccount,
@@ -47,39 +49,16 @@ export const StatementSheet: React.FC = () => {
     },
   });
 
-  // Calculate totals by currency, combined dual-currency portfolio, and spendable liquidity
-  const totalsByCurrency: Record<string, number> = {};
-  let combinedUsd = 0;
-  let combinedKhr = 0;
-  let spendableUsd = 0;
-  let spendableKhr = 0;
-
-  accounts.forEach((acc) => {
-    if (!acc.is_archived) {
-      totalsByCurrency[acc.currency] = (totalsByCurrency[acc.currency] || 0) + acc.balance_minor;
-      const converted = convertMajorToUsdAndKhr(acc.balance_minor / 100, acc.currency, usdToKhrRate);
-      combinedUsd += converted.usd;
-      combinedKhr += converted.khr;
-      if (acc.is_spendable) {
-        spendableUsd += converted.usd;
-        spendableKhr += converted.khr;
-      }
-    }
-  });
-
-  const portfolioReadout = resolveModeReadout(combinedUsd, combinedKhr, mode);
-  const spendableReadout = resolveModeReadout(spendableUsd, spendableKhr, mode);
-
   return (
     <div className="space-y-6">
       {/* Action header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-[var(--border)] pb-4">
+      <div className="workspace-page-header">
         <div>
-          <h1 className="font-display text-2xl font-semibold text-main tracking-tight">
-            Accounts Register
+          <h1 className="workspace-page-title">
+            Accounts
           </h1>
           <p className="text-xs text-muted mt-1">
-            Authoritative financial balances calculated directly from the double-entry ledger.
+            Track balances and move money between your accounts.
           </p>
         </div>
 
@@ -97,10 +76,10 @@ export const StatementSheet: React.FC = () => {
           <button
             onClick={() => setIsImportOpen(true)}
             className="flex items-center gap-1.5 rounded border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] px-3 py-2 text-xs font-medium text-main cursor-pointer shadow-xs transition-colors"
-            title="Import bank statement CSV"
+            title="Import a CSV or spreadsheet statement"
           >
             <UploadCloud className="w-3.5 h-3.5 text-gold" />
-            Import CSV
+            Import statement
           </button>
 
           <button
@@ -130,87 +109,16 @@ export const StatementSheet: React.FC = () => {
         </div>
       </div>
 
-      {/* Dual-Currency & Combined Portfolio Summary */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] p-4 relative overflow-hidden">
-          <div className="absolute left-0 top-0 bottom-0 w-0.5 bg-[var(--accent)]" />
-          <div className="flex items-center justify-between text-xs text-muted">
-            <span>
-              {mode === "BOTH"
-                ? "Combined Portfolio (USD + KHR)"
-                : mode === "KHR"
-                ? "Total Portfolio (KHR)"
-                : "Total Portfolio (USD)"}
-            </span>
-            <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[var(--surface-raised)] border border-[var(--border)]">
-              {mode === "BOTH" ? "$ + ៛ BOTH" : mode === "KHR" ? "៛ KHR" : "$ USD"}
-            </span>
-          </div>
-          <div className="mt-1.5 font-mono text-2xl font-bold text-gold">
-            {portfolioReadout.primary}
-          </div>
-          {portfolioReadout.secondary ? (
-            <div className="text-xs text-muted mt-0.5 font-mono">
-              {portfolioReadout.secondary}
-            </div>
-          ) : (
-            <div className="text-[11px] text-faint mt-1 font-mono">
-              Rate: 1 USD = {usdToKhrRate.toLocaleString()} ៛
-            </div>
-          )}
+      {accounts.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
+          <span>{accounts.length} {accounts.length === 1 ? "account" : "accounts"}</span>
+          <Link to="/app/dashboard" className="text-xs font-semibold text-gold hover:underline">View balance overview</Link>
         </div>
-
-        <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] p-4 relative overflow-hidden">
-          <div className="absolute left-0 top-0 bottom-0 w-0.5 bg-[var(--positive)]" />
-          <div className="flex items-center justify-between text-xs text-muted">
-            <span>Spendable Liquidity</span>
-            <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[var(--surface-raised)] border border-[var(--border)]">
-              Liquid
-            </span>
-          </div>
-          <div className="mt-1.5 font-mono text-2xl font-bold text-[var(--positive)]">
-            {spendableReadout.primary}
-          </div>
-          {spendableReadout.secondary ? (
-            <div className="text-xs text-muted mt-0.5 font-mono">
-              {spendableReadout.secondary}
-            </div>
-          ) : (
-            <div className="text-[11px] text-faint mt-1 font-mono">
-              {formatKhr(spendableKhr)} / {formatUsd(spendableUsd)}
-            </div>
-          )}
-        </div>
-
-        <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] p-4">
-          <div className="text-xs text-muted mb-2">Native Ledger Balances</div>
-          {Object.entries(totalsByCurrency).length > 0 ? (
-            <div className="space-y-1.5">
-              {Object.entries(totalsByCurrency).map(([curr, amountMinor]) => (
-                <div
-                  key={curr}
-                  className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] text-xs"
-                >
-                  <span className="font-mono font-semibold text-main">{curr}</span>
-                  <MoneyDisplay
-                    amountMinor={amountMinor}
-                    currency={curr}
-                    className="text-sm font-semibold text-main"
-                  />
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="text-xs text-faint py-2">
-              No active balances. Create an account to begin tracking.
-            </div>
-          )}
-        </div>
-      </div>
+      )}
 
       {/* Statement Table */}
       <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] overflow-hidden shadow-xs">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Account table">
           <table className="w-full text-left text-sm min-w-[620px]">
             <thead className="border-b border-[var(--border)] bg-[var(--surface-raised)] text-xs font-medium text-[var(--text-muted)]">
               <tr>
@@ -228,13 +136,20 @@ export const StatementSheet: React.FC = () => {
                     Loading accounts...
                   </td>
                 </tr>
+              ) : error && accounts.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-10 text-center text-sm">
+                    <p role="alert" className="text-negative">Could not load accounts. {error.message}</p>
+                    <button type="button" onClick={() => void refetch()} className="mt-2 cursor-pointer font-semibold text-gold">Try again</button>
+                  </td>
+                </tr>
               ) : accounts.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="py-12 text-center text-muted">
                     <Wallet className="w-8 h-8 mx-auto text-faint mb-2" />
                     <p className="text-sm font-medium text-main">No accounts found</p>
                     <p className="text-xs text-faint mt-1">
-                      Add a checking account, cash wallet, or savings goal to get started.
+                      Add a checking account, cash wallet, or savings account to get started.
                     </p>
                   </td>
                 </tr>
@@ -276,6 +191,7 @@ export const StatementSheet: React.FC = () => {
                       <MoneyDisplay
                         amountMinor={acc.balance_minor}
                         currency={acc.currency}
+                        minorUnit={acc.minor_unit}
                         className="font-medium text-sm"
                       />
                     </td>
@@ -326,8 +242,8 @@ export const StatementSheet: React.FC = () => {
       </div>
 
       <CreateAccountDialog
-        isOpen={isCreateOpen}
-        onClose={() => setIsCreateOpen(false)}
+        isOpen={isCreateOpen || searchParams.get("action") === "new"}
+        onClose={closeCreate}
       />
 
       <TransferDialog

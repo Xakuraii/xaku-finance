@@ -30,6 +30,7 @@ export interface Transaction {
   amount_minor: number;
   amount_display: string;
   currency: string;
+  minor_unit?: number;
   occurred_on: string;
   title: string;
   description?: string;

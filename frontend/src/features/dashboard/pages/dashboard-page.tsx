@@ -26,9 +26,7 @@ import {
 import { DashboardLayoutDialog } from "../components/dashboard-layout-dialog";
 import { CreateTransactionDrawer } from "@/features/transactions/components/create-transaction-drawer";
 import {
-  convertMajorToUsdAndKhr,
   formatDualAmount,
-  resolveModeReadout,
   useCurrency,
 } from "@/lib/currency-context";
 
@@ -114,7 +112,7 @@ export const DashboardPage: React.FC = () => {
     );
   };
 
-  const { data: dashboard, isLoading, error } = useQuery<DashboardResponse>({
+  const { data: dashboard, isLoading, error, refetch } = useQuery<DashboardResponse>({
     queryKey: selectedPeriod ? ["dashboard-data", selectedPeriod] : ["dashboard-data"],
     queryFn: () =>
       selectedPeriod ? fetchDashboard({ period: selectedPeriod }) : fetchDashboard(),
@@ -158,10 +156,11 @@ export const DashboardPage: React.FC = () => {
     );
   }
 
-  if (error || !dashboard) {
+  if (!dashboard) {
     return (
-      <div className="p-4 bg-[var(--negative-bg)] border border-[var(--negative-border)] rounded-xl text-[var(--negative)] text-sm">
-        Failed to load dashboard data. Please try refreshing the page.
+      <div role="alert" className="rounded-xl border border-subtle bg-surface p-5 text-sm">
+        <p className="text-negative">{error?.message || "Could not load the dashboard."}</p>
+        <button type="button" onClick={() => void refetch()} className="mt-3 cursor-pointer font-semibold text-gold">Try again</button>
       </div>
     );
   }
@@ -171,49 +170,22 @@ export const DashboardPage: React.FC = () => {
   const renderWidget = (key: string) => {
     switch (key) {
       case "total_balance": {
-        const balanceDual = (() => {
-          if (dashboard.balances && dashboard.balances.length > 0) {
-            const totals = dashboard.balances.reduce(
-              (acc, b) => {
-                const conv = convertMajorToUsdAndKhr(
-                  parseNumericAmount(b.total),
-                  b.currency,
-                  usdToKhrRate
-                );
-                return { usd: acc.usd + conv.usd, khr: acc.khr + conv.khr };
-              },
-              { usd: 0, khr: 0 }
-            );
-            return resolveModeReadout(totals.usd, totals.khr, mode);
-          }
-          return getDualSummary(
-            dashboard.converted_total?.amount,
-            dashboard.converted_total?.currency || dashboard.currency
-          );
-        })();
-
+        const total = dashboard.converted_total;
         return (
-          <WidgetCard key="total_balance" accentColor="var(--accent)">
-            <div className="flex items-center justify-between mb-3">
+          <WidgetCard key="total_balance" className="workspace-start" accentColor="var(--accent)">
+            <div className="mb-3 flex items-center justify-between gap-2">
               <WidgetLabel>Account Balances</WidgetLabel>
-              <div className="w-7 h-7 rounded-lg bg-[var(--accent)]/12 flex items-center justify-center">
-                <Wallet className="w-3.5 h-3.5 text-gold" />
-              </div>
+              <Wallet className="size-4 shrink-0 text-gold" aria-hidden="true" />
             </div>
-            <WidgetValue>
-              {isProviderMounted ? (
-                balanceDual.primary
-              ) : (
-                <>
-                  {dashboard.converted_total?.amount || "0.00"}
-                  <span className="text-sm font-normal text-[var(--text-muted)] ml-1.5">
-                    {dashboard.converted_total?.currency || dashboard.currency}
-                  </span>
-                </>
-              )}
-            </WidgetValue>
-            {renderSecondaryReadout(balanceDual.secondary)}
-            <p className="text-[11px] text-[var(--text-faint)] mt-1">Consolidated available</p>
+            {total && !total.conversion_unavailable ? (
+              <WidgetValue className="break-words">
+                {total.amount} <span className="text-sm font-medium text-muted">{total.currency}</span>
+              </WidgetValue>
+            ) : (
+              <p className="text-sm text-muted">
+                {total?.conversion_unavailable ? "Add exchange rates to calculate a total." : "Balance total unavailable."}
+              </p>
+            )}
             {dashboard.balances && dashboard.balances.length > 0 && (
               <div className="pt-3 mt-2 border-t border-[var(--border)] flex flex-wrap gap-1.5">
                 {dashboard.balances.map((b) => (
@@ -231,10 +203,7 @@ export const DashboardPage: React.FC = () => {
       }
 
       case "net_worth": {
-        const netWorthDual = getDualSummary(
-          dashboard.net_worth?.amount,
-          dashboard.net_worth?.currency || dashboard.currency
-        );
+        const netWorth = dashboard.net_worth;
         return (
           <WidgetCard key="net_worth" accentColor="var(--positive)">
             <div className="flex items-center justify-between mb-3">
@@ -243,24 +212,21 @@ export const DashboardPage: React.FC = () => {
                 <TrendingUp className="w-3.5 h-3.5 text-[var(--positive)]" />
               </div>
             </div>
-            <WidgetValue color="var(--positive)">
-              {isProviderMounted ? (
-                netWorthDual.primary
-              ) : (
-                <>
-                  {dashboard.net_worth?.amount || "0.00"}
-                  <span className="text-sm font-normal text-[var(--text-muted)] ml-1.5">
-                    {dashboard.net_worth?.currency || dashboard.currency}
-                  </span>
-                </>
-              )}
-            </WidgetValue>
-            {renderSecondaryReadout(netWorthDual.secondary)}
-            <div className="flex items-center justify-between mt-2">
-              <p className="text-[11px] text-[var(--text-faint)]">
-                Assets {dashboard.net_worth?.assets || "0.00"} · Liabilities{" "}
-                {dashboard.net_worth?.liabilities || "0.00"}
+            {netWorth && !netWorth.conversion_unavailable ? (
+              <WidgetValue color="var(--positive)" className="break-words">
+                {netWorth.amount} <span className="text-sm font-medium text-muted">{netWorth.currency}</span>
+              </WidgetValue>
+            ) : (
+              <p className="text-sm text-muted">
+                {netWorth?.conversion_unavailable ? "Add exchange rates to calculate net worth." : "Net worth unavailable."}
               </p>
+            )}
+            <div className="mt-2 flex items-center justify-between gap-2">
+              {netWorth && !netWorth.conversion_unavailable && (
+                <p className="text-[11px] text-faint">
+                  Assets {netWorth.assets} · Liabilities {netWorth.liabilities}
+                </p>
+              )}
               <Link
                 to="/app/analytics"
                 className="text-[11px] text-gold hover:underline font-medium"
@@ -715,9 +681,9 @@ export const DashboardPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div className="workspace-page-header">
         <div>
-          <h1 className="font-display text-2xl font-bold text-[var(--text)] tracking-tight">
+          <h1 className="workspace-page-title">
             Financial Dashboard
           </h1>
           <p className="text-xs text-[var(--text-muted)] mt-1">
@@ -740,6 +706,7 @@ export const DashboardPage: React.FC = () => {
                   key={pill.label}
                   type="button"
                   onClick={() => setSelectedPeriod(pill.value)}
+                  aria-pressed={isActive}
                   className={`px-2.5 py-1 rounded font-medium transition-colors cursor-pointer ${
                     isActive
                       ? "bg-gold shadow-xs font-semibold"
@@ -755,7 +722,8 @@ export const DashboardPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setCreateTxOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-gold shadow-xs cursor-pointer"
+            disabled={dashboard.balances?.length === 0}
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg bg-gold cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Plus className="w-3.5 h-3.5" />
             Record Transaction
@@ -771,6 +739,25 @@ export const DashboardPage: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {dashboard.balances?.length === 0 && (
+        <section aria-labelledby="get-started-title" className="workspace-start flex flex-wrap items-center justify-between gap-6 rounded-2xl border border-subtle p-5 sm:p-7">
+          <div className="flex max-w-xl items-start gap-4">
+            <span className="grid size-11 shrink-0 place-items-center rounded-xl border border-subtle bg-surface text-gold">
+              <Wallet className="size-5" aria-hidden="true" />
+            </span>
+            <div>
+              <h2 id="get-started-title" className="font-display text-lg font-bold">Start with an account</h2>
+              <p className="mt-1 text-sm leading-relaxed text-muted">
+                Add a bank account or cash wallet with its starting balance. Then you can record income and expenses.
+              </p>
+            </div>
+          </div>
+          <Link to="/app/accounts?action=new" className="inline-flex items-center gap-2 rounded-lg bg-gold px-4 py-2.5 text-sm font-semibold">
+            Add an account <ArrowUpRight className="size-4" aria-hidden="true" />
+          </Link>
+        </section>
+      )}
 
       {/* Primary KPI Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

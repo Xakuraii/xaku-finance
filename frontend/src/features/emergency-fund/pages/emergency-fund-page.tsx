@@ -14,7 +14,8 @@ export const EmergencyFundPage: React.FC = () => {
   const {
     data: status,
     isLoading: isStatusLoading,
-    isError: isStatusError,
+    error: statusError,
+    refetch,
   } = useQuery({
     queryKey: ["emergency-fund-status"],
     queryFn: getEmergencyFundStatus,
@@ -38,31 +39,34 @@ export const EmergencyFundPage: React.FC = () => {
     );
   }
 
-  if (isStatusError || !status) {
+  if (!status) {
     return (
-      <div className="p-8 text-center space-y-3">
+      <div role="alert" className="rounded-xl border border-subtle bg-surface p-8 text-center space-y-3">
         <Shield className="w-10 h-10 text-[var(--negative)] mx-auto" />
         <h2 className="text-lg font-bold text-main">
           Unable to Load Emergency Fund
         </h2>
         <p className="text-sm text-[var(--text-muted)]">
-          There was an error retrieving your emergency fund data.
+          {statusError?.message || "Could not load your emergency fund."}
         </p>
+        <button type="button" onClick={() => void refetch()} className="cursor-pointer font-semibold text-gold">Try again</button>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto p-4 md:p-6 animate-fade-in">
+    <div className="space-y-6">
       {/* Top Banner & Header */}
-      <div>
-        <h1 className="font-display text-2xl font-bold tracking-tight text-main flex items-center gap-2">
-          <Shield className="w-6 h-6 text-gold" />
-          Emergency Fund Planner
-        </h1>
-        <p className="text-sm text-[var(--text-muted)] mt-1">
-          Maintain an airtight financial safety net calibrated to your essential living expenses.
-        </p>
+      <div className="workspace-page-header">
+        <div>
+          <h1 className="workspace-page-title">
+            <Shield className="w-6 h-6 text-gold" />
+            Emergency Fund Planner
+          </h1>
+          <p className="text-sm text-[var(--text-muted)] mt-1">
+            Set a savings target based on your essential expenses.
+          </p>
+        </div>
       </div>
 
       {/* Main Status Card */}

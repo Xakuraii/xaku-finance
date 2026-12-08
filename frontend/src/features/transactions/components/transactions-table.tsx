@@ -8,6 +8,7 @@ import { History, Split } from "lucide-react";
 interface TransactionsTableProps {
   transactions: Transaction[];
   isLoading: boolean;
+  hasFilters?: boolean;
   onSelectTransaction: (tx: Transaction) => void;
 }
 
@@ -16,6 +17,7 @@ const ROW_HEIGHT_PX = 56;
 export const TransactionsTable: React.FC<TransactionsTableProps> = ({
   transactions,
   isLoading,
+  hasFilters = false,
   onSelectTransaction,
 }) => {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -54,7 +56,7 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
 
   return (
     <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] overflow-hidden shadow-xs">
-      <div ref={scrollContainerRef} className="overflow-auto max-h-[620px]">
+      <div ref={scrollContainerRef} className="overflow-auto max-h-[620px]" tabIndex={0} role="region" aria-label="Transaction table">
         <table className="w-full text-left text-sm min-w-[650px]">
           <thead className="sticky top-0 z-10 border-b border-[var(--border)] bg-[var(--surface-raised)] text-xs font-medium text-[var(--text-muted)]">
             <tr>
@@ -77,9 +79,9 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
             ) : transactions.length === 0 ? (
               <tr>
                 <td colSpan={7} className="py-12 text-center text-muted">
-                  <p className="text-sm font-medium text-main">No transactions recorded yet</p>
+                  <p className="text-sm font-medium text-main">{hasFilters ? "No matching transactions" : "No transactions recorded yet"}</p>
                   <p className="text-xs text-faint mt-1">
-                    Add income or expenses to begin tracking your cash flow.
+                    {hasFilters ? "Try changing or clearing your filters." : "Add income or expenses to begin tracking your cash flow."}
                   </p>
                 </td>
               </tr>
@@ -158,6 +160,7 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
                         <MoneyDisplay
                           amountMinor={tx.amount_minor}
                           currency={tx.currency}
+                          minorUnit={tx.minor_unit}
                           showSign={isIncome || isExpense}
                           colored
                           className="font-medium text-sm"

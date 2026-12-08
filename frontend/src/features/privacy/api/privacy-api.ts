@@ -1,4 +1,5 @@
 import { ipcInvoke } from "@/lib/ipc/client";
+import type { TransactionFilters } from "@/features/transactions/api";
 
 export type ExportScope = "all" | "transactions" | "accounts" | "budgets" | "reports";
 export type ExportFormat = "csv" | "xlsx" | "pdf" | "json";
@@ -76,6 +77,7 @@ export async function createExport(payload: {
   destination_path: string;
   start?: string;
   end?: string;
+  transaction_filters?: Omit<TransactionFilters, "cursor" | "limit">;
 }): Promise<DataExportItem> {
   return ipcInvoke<DataExportItem>("export_data", { input: payload });
 }

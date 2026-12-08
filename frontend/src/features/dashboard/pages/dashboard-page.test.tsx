@@ -133,6 +133,47 @@ const mockLayoutData = {
 };
 
 describe("DashboardPage", () => {
+  it("shows native balances when exchange rates are missing", async () => {
+    vi.spyOn(dashboardApi, "fetchDashboard").mockResolvedValue({
+      ...mockDashboardData,
+      balances: [{ currency: "EUR", total: "250.00" }],
+      converted_total: { ...mockDashboardData.converted_total!, conversion_unavailable: true },
+    });
+    vi.spyOn(dashboardApi, "fetchDashboardLayout").mockResolvedValue(mockLayoutData);
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <DashboardPage />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    expect(await screen.findByText("Add exchange rates to calculate a total.")).toBeInTheDocument();
+    expect(screen.getByText("250.00 EUR")).toBeInTheDocument();
+  });
+
+  it("directs a workspace with no active accounts to account setup", async () => {
+    vi.spyOn(dashboardApi, "fetchDashboard").mockResolvedValue({
+      ...mockDashboardData,
+      balances: [],
+    });
+    vi.spyOn(dashboardApi, "fetchDashboardLayout").mockResolvedValue(mockLayoutData);
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <DashboardPage />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    expect(await screen.findByRole("link", { name: "Add an account" }))
+      .toHaveAttribute("href", "/app/accounts?action=new");
+  });
+
   it("renders financial dashboard and active widgets", async () => {
     vi.spyOn(dashboardApi, "fetchDashboard").mockResolvedValue(mockDashboardData);
     vi.spyOn(dashboardApi, "fetchDashboardLayout").mockResolvedValue(mockLayoutData);

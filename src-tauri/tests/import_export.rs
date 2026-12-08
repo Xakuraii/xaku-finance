@@ -212,11 +212,30 @@ fn xlsx_roundtrip_import_and_four_format_exports_with_formula_protection() {
                 destination_path: csv_out.to_string_lossy().to_string(),
                 start: None,
                 end: None,
+                transaction_filters: None,
             },
         )?;
         assert_eq!(csv_job.status, "completed");
         let csv_contents = fs::read_to_string(&csv_out)?;
         assert!(csv_contents.contains("'=CMD|'/C calc'!A0"));
+
+        let filtered_out = tmp.path().join("filtered.csv");
+        let filtered_input: ExportDataInput = serde_json::from_value(serde_json::json!({
+            "scope": "transactions",
+            "format": "csv",
+            "destination_path": filtered_out,
+            "transaction_filters": { "status": "pending", "q": "calc" }
+        }))
+        .expect("parse transaction export request");
+        export_data(conn, filtered_input)?;
+        assert_eq!(
+            csv::Reader::from_path(filtered_out)
+                .unwrap()
+                .records()
+                .count(),
+            0,
+            "completed transactions must be omitted from a pending-only export"
+        );
 
         // 2. PDF export (pure Rust pdf-writer)
         let pdf_out = tmp.path().join("report.pdf");
@@ -228,6 +247,7 @@ fn xlsx_roundtrip_import_and_four_format_exports_with_formula_protection() {
                 destination_path: pdf_out.to_string_lossy().to_string(),
                 start: None,
                 end: None,
+                transaction_filters: None,
             },
         )?;
         assert_eq!(pdf_job.status, "completed");
@@ -245,6 +265,7 @@ fn xlsx_roundtrip_import_and_four_format_exports_with_formula_protection() {
                 destination_path: json_out.to_string_lossy().to_string(),
                 start: None,
                 end: None,
+                transaction_filters: None,
             },
         )?;
         let json_val: serde_json::Value =
@@ -261,6 +282,7 @@ fn xlsx_roundtrip_import_and_four_format_exports_with_formula_protection() {
                 destination_path: xlsx_out.to_string_lossy().to_string(),
                 start: None,
                 end: None,
+                transaction_filters: None,
             },
         )?;
         let mut wb = open_workbook_auto(&xlsx_out).expect("open xlsx with calamine");
@@ -328,7 +350,7 @@ fn xlsx_roundtrip_import_and_four_format_exports_with_formula_protection() {
             .any(|t| t.title == "Coffee Beans" && t.amount == "15.75"));
 
         let exports = list_exports(conn)?;
-        assert_eq!(exports.len(), 4);
+        assert_eq!(exports.len(), 5);
         Ok(())
     })
     .unwrap();

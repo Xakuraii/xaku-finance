@@ -14,7 +14,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 import {
   BENCHMARK_HIGHLIGHTS,
   CAPABILITY_PANELS,
@@ -85,9 +85,9 @@ export const LandingPage: React.FC = () => {
   };
 
   return (
-    <div id="top" className="min-h-screen bg-[var(--bg)] text-[var(--text)] antialiased">
+    <div id="top" className="landing-page min-h-screen bg-[var(--bg)] text-[var(--text)] antialiased">
       {/* Top navigation */}
-      <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--bg)]/90 backdrop-blur-md">
+      <header className="landing-header sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <a href="#top" className="focus-visible:outline-none">
             <BrandLogo iconClassName="w-9 h-9" />
@@ -95,7 +95,7 @@ export const LandingPage: React.FC = () => {
 
           <nav
             aria-label="Primary"
-            className="hidden md:flex items-center gap-6 text-sm text-[var(--text-muted)]"
+            className="landing-nav hidden lg:flex items-center gap-1 text-sm text-[var(--text-muted)]"
           >
             <a href="#story" className="hover:text-[var(--text)] transition-colors">
               Why XakuFinance
@@ -121,7 +121,7 @@ export const LandingPage: React.FC = () => {
           </nav>
 
           <div className="flex items-center gap-2.5">
-            <ThemeToggle className="hidden sm:inline-flex" />
+            <AnimatedThemeToggler variant="circle" />
             <a
               href="#download"
               className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] text-sm font-semibold transition-colors"
@@ -135,7 +135,7 @@ export const LandingPage: React.FC = () => {
 
       <main>
         {/* Asymmetric Split Hero + Interactive Desktop Workspace Preview */}
-        <section className="relative overflow-hidden">
+        <section className="landing-hero relative overflow-hidden">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-12 pb-16 lg:pt-20 lg:pb-24">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
               <div className="lg:col-span-6 space-y-6">
@@ -144,7 +144,7 @@ export const LandingPage: React.FC = () => {
                   <span>Release v1.0.0 for Windows x64 — MIT open source</span>
                 </div>
 
-                <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-[-0.03em] leading-[1.08] text-[var(--text)] max-w-xl">
+                <h1 className="font-display text-4xl sm:text-5xl xl:text-6xl font-bold tracking-[-0.045em] leading-[1.06] text-[var(--text)] max-w-xl">
                   Take full control of your monthly money flow.
                 </h1>
 
@@ -196,12 +196,12 @@ export const LandingPage: React.FC = () => {
                   className="pointer-events-none absolute -inset-4 rounded-3xl bg-[radial-gradient(circle_at_top_right,rgba(240,185,11,0.14),transparent_62%)]"
                 />
 
-                <div className="relative rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden shadow-2xl">
+                <div className="landing-preview relative rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden shadow-2xl">
                   {/* Window Top Bar */}
                   <div className="px-4 py-3 border-b border-[var(--border)] bg-[var(--surface-raised)] flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <img
-                        src="/XakuFinance.svg"
+                        src="/XakuFinance.png"
                         alt=""
                         className="w-5 h-5 object-contain shrink-0"
                       />
