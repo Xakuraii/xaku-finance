@@ -11,6 +11,34 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+.workspace-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  padding-bottom: 1.125rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.workspace-page-title {
+  display: flex;
+  align-items: center;
+  gap: .625rem;
+  font-family: var(--font-serif);
+  font-size: clamp(1.625rem, 1.3rem + 1vw, 2.25rem);
+  font-weight: 750;
+  letter-spacing: -.035em;
+  line-height: 1.14;
+}
+
+.workspace-start {
+  background: linear-gradient(115deg, color-mix(in srgb, var(--accent) 11%, var(--surface)), var(--surface) 70%);
+}
+
+:root { color-scheme: light; }
+html.dark { color-scheme: dark; }
+
 *:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;

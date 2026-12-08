@@ -4,6 +4,14 @@ All notable releases and verified engineering changes for XakuFinance are record
 
 ---
 
+## Unreleased
+
+- Added first-account setup from the dashboard and keyboard-accessible workspace navigation.
+- Added retry controls on planning pages and a clear desktop download path for browser visitors.
+- Dashboard totals use recorded exchange rates, and budget totals can be viewed by currency.
+- Exchange-rate edits keep the previous display rate if saving fails.
+- Transaction exports respect the register filters, and account and transaction amounts preserve negative signs and custom currency precision.
+
 ## [1.0.0] — 2026-12-07
 
 ### Added — Local-First Desktop Architecture
