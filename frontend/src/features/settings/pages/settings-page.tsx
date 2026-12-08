@@ -525,12 +525,14 @@ export const SettingsPage: React.FC = () => {
     <div className="space-y-6">
       {/* Page Title */}
       <div className="workspace-page-header">
+        <div>
         <h1 className="workspace-page-title">
           Settings & Preferences
         </h1>
         <p className="text-sm text-[var(--text-muted)] mt-1">
           Manage your local profile, workspace defaults, encryption status, and notifications.
         </p>
+        </div>
       </div>
 
       {/* Feedback Banner */}
@@ -562,7 +564,7 @@ export const SettingsPage: React.FC = () => {
       )}
 
       {/* Tabs */}
-      <div className="flex items-center gap-2 border-b border-[var(--border)] pb-3 overflow-x-auto max-w-full">
+      <div className="settings-nav flex items-center gap-1 overflow-x-auto max-w-full">
         <button
           type="button"
           onClick={() => setActiveTab("profile")}
@@ -644,7 +646,7 @@ export const SettingsPage: React.FC = () => {
 
       {/* TAB CONTENT: PROFILE */}
       {activeTab === "profile" && (
-        <form onSubmit={handleProfileSubmit} className="space-y-6 max-w-xl">
+        <form onSubmit={handleProfileSubmit} className="space-y-6 max-w-3xl">
           <div className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)] shadow-xs space-y-4">
             <h2 className="text-base font-semibold flex items-center gap-2">
               <User className="w-4 h-4 text-[var(--accent)]" /> Local Profile
@@ -726,7 +728,7 @@ export const SettingsPage: React.FC = () => {
       {/* TAB CONTENT: WORKSPACE */}
       {activeTab === "workspace" && (
         <div className="space-y-8 max-w-3xl">
-          <form onSubmit={handleWsSubmit} className="space-y-6 max-w-xl">
+          <form onSubmit={handleWsSubmit} className="space-y-6 max-w-3xl">
             <div className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)] shadow-xs space-y-4">
               <h2 className="text-base font-semibold flex items-center gap-2">
                 <Building className="w-4 h-4 text-[var(--accent)]" /> Workspace Configuration
@@ -998,7 +1000,7 @@ export const SettingsPage: React.FC = () => {
 
       {/* TAB CONTENT: SECURITY */}
       {activeTab === "security" && (
-        <div className="space-y-6 max-w-2xl">
+        <div className="space-y-6 max-w-3xl">
           <div className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)] shadow-xs space-y-4">
             <div className="flex items-start justify-between gap-4">
               <div>
@@ -1551,7 +1553,7 @@ export const SettingsPage: React.FC = () => {
 
       {/* TAB CONTENT: NOTIFICATIONS */}
       {activeTab === "notifications" && (
-        <form onSubmit={handlePrefsSubmit} className="space-y-6 max-w-2xl">
+        <form onSubmit={handlePrefsSubmit} className="space-y-6 max-w-3xl">
           <div className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)] shadow-xs space-y-4">
             <div className="flex items-center justify-between">
               <div>

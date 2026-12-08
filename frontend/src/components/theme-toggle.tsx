@@ -46,15 +46,39 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
   const handleSelect = (theme: ThemeMode) => {
     setSelected(theme);
     localStorage.setItem("theme", theme);
-    applyTheme(theme);
-    onChange?.(theme);
+    const root = document.documentElement;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const transition = document as Document & { startViewTransition?: (callback: () => void) => { finished: Promise<void>; ready: Promise<void> } };
+    const apply = () => {
+      applyTheme(theme);
+      onChange?.(theme);
+    };
+    if (!reduceMotion && transition.startViewTransition && root.dataset.magicuiThemeVt !== "active") {
+      root.dataset.magicuiThemeVt = "active";
+      const button = document.activeElement;
+      const rect = button instanceof HTMLElement ? button.getBoundingClientRect() : null;
+      const x = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
+      const y = rect ? rect.top + rect.height / 2 : window.innerHeight / 2;
+      const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+      root.style.setProperty("--magicui-theme-toggle-vt-duration", "450ms");
+      root.style.setProperty("--magicui-theme-vt-clip-from", `circle(0px at ${x}px ${y}px)`);
+      const view = transition.startViewTransition(apply);
+      void view.finished.finally(() => {
+        delete root.dataset.magicuiThemeVt;
+        root.style.removeProperty("--magicui-theme-toggle-vt-duration");
+        root.style.removeProperty("--magicui-theme-vt-clip-from");
+      }).catch(() => {});
+      void view.ready.then(() => root.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] }, { duration: 450, easing: "ease-in-out", pseudoElement: "::view-transition-new(root)" })).catch(() => {});
+    } else {
+      apply();
+    }
   };
 
   return (
     <div
       role="radiogroup"
       aria-label="Theme selection"
-      className={`inline-flex items-center p-1 rounded-xl bg-muted/60 border border-border ${className}`}
+      className={`inline-flex items-center p-1 rounded-xl bg-[var(--surface-raised)] border border-[var(--border)] ${className}`}
     >
       <button
         type="button"
@@ -63,8 +87,8 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
         onClick={() => handleSelect("light")}
         className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
           selected === "light"
-            ? "bg-card text-foreground shadow-xs border border-border"
-            : "text-muted-foreground hover:text-foreground"
+            ? "bg-[var(--surface)] text-[var(--text)] shadow-xs border border-[var(--border)]"
+            : "text-[var(--text-muted)] hover:text-[var(--text)]"
         }`}
       >
         <Sun className="w-3.5 h-3.5" />
@@ -78,8 +102,8 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
         onClick={() => handleSelect("dark")}
         className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
           selected === "dark"
-            ? "bg-card text-foreground shadow-xs border border-border"
-            : "text-muted-foreground hover:text-foreground"
+            ? "bg-[var(--surface)] text-[var(--text)] shadow-xs border border-[var(--border)]"
+            : "text-[var(--text-muted)] hover:text-[var(--text)]"
         }`}
       >
         <Moon className="w-3.5 h-3.5" />
@@ -93,8 +117,8 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
         onClick={() => handleSelect("system")}
         className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
           selected === "system"
-            ? "bg-card text-foreground shadow-xs border border-border"
-            : "text-muted-foreground hover:text-foreground"
+            ? "bg-[var(--surface)] text-[var(--text)] shadow-xs border border-[var(--border)]"
+            : "text-[var(--text-muted)] hover:text-[var(--text)]"
         }`}
       >
         <Laptop className="w-3.5 h-3.5" />

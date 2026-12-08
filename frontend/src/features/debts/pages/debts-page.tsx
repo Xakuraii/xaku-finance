@@ -78,7 +78,7 @@ export const DebtsPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto p-4 md:p-6 animate-fade-in">
+    <div className="space-y-6">
       {/* Top Header */}
       <div className="workspace-page-header">
         <div>

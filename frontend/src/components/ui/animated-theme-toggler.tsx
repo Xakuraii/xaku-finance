@@ -266,7 +266,7 @@ export const AnimatedThemeToggler: React.FC<AnimatedThemeTogglerProps> = ({
       };
     };
 
-    if (typeof docWithVT.startViewTransition !== "function") {
+    if (typeof docWithVT.startViewTransition !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       applyTheme();
       return;
     }
