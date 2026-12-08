@@ -101,6 +101,7 @@ export const ArchiveAccountDialog: React.FC<ArchiveAccountDialogProps> = ({
                 <MoneyDisplay
                   amountMinor={account.balance_minor}
                   currency={account.currency}
+                  minorUnit={account.minor_unit}
                   className="text-sm font-semibold"
                 />
               </div>

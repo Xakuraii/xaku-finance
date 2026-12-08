@@ -17,7 +17,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
 }) => (
   <span className={cn("inline-flex items-center gap-3 select-none", className)}>
     <img
-      src="/XakuFinance.svg"
+      src="/XakuFinance.png"
       alt="XakuFinance"
       width={1024}
       height={1024}

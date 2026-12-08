@@ -95,6 +95,7 @@ function mapTransaction(r: RustTransactionRecord): Transaction {
     amount_minor: signedMinor,
     amount_display: formatMoney(signedMinor, r.currency, "en-US", r.minor_unit ?? 2),
     currency: r.currency,
+    minor_unit: r.minor_unit,
     occurred_on: r.occurred_on,
     title: r.title,
     description: r.description ?? undefined,

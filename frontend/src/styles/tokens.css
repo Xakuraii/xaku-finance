@@ -9,7 +9,7 @@
   --border-strong: #c9c1af;
   --text: #14171c;
   --text-muted: #5b636e;
-  --text-faint: #848d99;
+  --text-faint: #616a77;
 
   /* Accent: signature gold button with dark text */
   --accent: #f0b90b;
@@ -19,19 +19,19 @@
   --accent-text: #b45309; /* Deep rich golden amber for text on light backgrounds */
   --on-accent: #0f172a;
 
-  --positive: #059669;
+  --positive: #087551;
   --positive-bg: #ecfdf5;
   --positive-border: #a7f3d0;
   --negative: #e11d48;
   --negative-bg: #fff1f2;
   --negative-border: #fecdd3;
-  --warning: #d97706;
+  --warning: #a24f05;
   --warning-bg: #fffbeb;
   --warning-border: #fde68a;
-  --info: #0284c7;
+  --info: #076b9b;
   --info-bg: #f0f9ff;
   --info-border: #bae6fd;
-  --focus: #f0b90b;
+  --focus: #965800;
 
   --font-serif: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -50,7 +50,7 @@ html.dark,
   --border-strong: #374150;
   --text: #f3f1eb;
   --text-muted: #9aa3af;
-  --text-faint: #6c7582;
+  --text-faint: #8d97a5;
 
   --accent: #f0b90b;
   --accent-hover: #ffd34e;

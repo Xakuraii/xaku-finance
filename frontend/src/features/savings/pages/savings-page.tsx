@@ -25,7 +25,7 @@ export const SavingsPage: React.FC = () => {
   const [projectionOpen, setProjectionOpen] = useState(false);
   const [editGoal, setEditGoal] = useState<SavingsGoal | null>(null);
 
-  const { data: goals = [], isLoading } = useQuery({
+  const { data: goals = [], isLoading, error: listError, refetch } = useQuery({
     queryKey: ["savings-goals", includeArchived],
     queryFn: () => fetchSavingsGoals(includeArchived),
   });
@@ -67,11 +67,11 @@ export const SavingsPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto p-4 md:p-6 animate-fade-in">
+    <div className="space-y-6">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="workspace-page-header">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-main flex items-center gap-2">
+          <h1 className="workspace-page-title">
             <Target className="w-6 h-6 text-gold" />
             Savings Goals
           </h1>
@@ -140,6 +140,11 @@ export const SavingsPage: React.FC = () => {
       {/* Goals Grid */}
       {isLoading ? (
         <div className="py-12 text-center text-muted">Loading savings goals...</div>
+      ) : listError && goals.length === 0 ? (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-subtle bg-surface p-4 text-sm">
+          <p className="text-negative">Could not load savings goals. {listError.message}</p>
+          <button type="button" onClick={() => void refetch()} className="cursor-pointer font-semibold text-gold">Try again</button>
+        </div>
       ) : goals.length === 0 ? (
         <div className="py-16 text-center border border-dashed border-[var(--border)] rounded-2xl p-8">
           <div className="p-3 w-fit mx-auto rounded-full bg-gold/10 text-gold mb-3">
