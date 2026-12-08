@@ -51,7 +51,30 @@ html.dark { color-scheme: dark; }
 .landing-nav a:hover::after, .landing-nav a:focus-visible::after { transform: scaleX(1); }
 .landing-hero { background: radial-gradient(ellipse at 78% 28%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 48%); }
 .landing-preview { box-shadow: 0 24px 70px -24px rgba(0, 0, 0, .5); }
-.settings-nav { padding: .35rem; border: 1px solid var(--border); border-radius: .9rem; background: var(--surface); }
+.settings-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+.settings-nav {
+  display: flex;
+  gap: .25rem;
+  overflow-x: auto;
+  padding: .5rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--surface);
+}
+.settings-nav button { flex-shrink: 0; text-align: left; }
+.settings-content { min-width: 0; }
+.settings-content form, .settings-content > div { max-width: none; }
+.settings-content h2 { font-family: var(--font-serif); font-size: 1.125rem; }
+@media (min-width: 1024px) {
+  .settings-layout { grid-template-columns: 15rem minmax(0, 1fr); gap: 2rem; }
+  .settings-nav { flex-direction: column; position: sticky; top: 5.5rem; }
+  .settings-nav button { width: 100%; padding: .8rem 1rem; }
+}
 .landing-page section[id] { scroll-margin-top: 5rem; }
 @media (prefers-reduced-motion: reduce) { .landing-nav a, .landing-nav a::after { transition: none; } }
 

@@ -201,7 +201,7 @@ export const LandingPage: React.FC = () => {
                   <div className="px-4 py-3 border-b border-[var(--border)] bg-[var(--surface-raised)] flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <img
-                        src="/XakuFinance.svg"
+                        src="/XakuFinance.png"
                         alt=""
                         className="w-5 h-5 object-contain shrink-0"
                       />

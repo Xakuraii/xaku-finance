@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { Sun, Moon, Laptop } from "lucide-react";
 
 export type ThemeMode = "light" | "dark" | "system";
@@ -43,32 +44,35 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
     }
   };
 
-  const handleSelect = (theme: ThemeMode) => {
-    setSelected(theme);
-    localStorage.setItem("theme", theme);
+  const handleSelect = (theme: ThemeMode, button: HTMLButtonElement) => {
     const root = document.documentElement;
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const transition = document as Document & { startViewTransition?: (callback: () => void) => { finished: Promise<void>; ready: Promise<void> } };
     const apply = () => {
+      setSelected(theme);
+      localStorage.setItem("theme", theme);
       applyTheme(theme);
       onChange?.(theme);
     };
     if (!reduceMotion && transition.startViewTransition && root.dataset.magicuiThemeVt !== "active") {
       root.dataset.magicuiThemeVt = "active";
-      const button = document.activeElement;
-      const rect = button instanceof HTMLElement ? button.getBoundingClientRect() : null;
-      const x = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
-      const y = rect ? rect.top + rect.height / 2 : window.innerHeight / 2;
+      const rect = button.getBoundingClientRect();
+      const x = rect.left + rect.width / 2;
+      const y = rect.top + rect.height / 2;
       const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
       root.style.setProperty("--magicui-theme-toggle-vt-duration", "450ms");
-      root.style.setProperty("--magicui-theme-vt-clip-from", `circle(0px at ${x}px ${y}px)`);
-      const view = transition.startViewTransition(apply);
+      const point = `${(x / window.innerWidth) * 100}% ${(y / window.innerHeight) * 100}%`;
+      const endRadius = (radius / (Math.hypot(window.innerWidth, window.innerHeight) / Math.SQRT2)) * 100;
+      const startClip = `circle(0% at ${point})`;
+      const endClip = `circle(${endRadius}% at ${point})`;
+      root.style.setProperty("--magicui-theme-vt-clip-from", startClip);
+      const view = transition.startViewTransition(() => flushSync(apply));
       void view.finished.finally(() => {
         delete root.dataset.magicuiThemeVt;
         root.style.removeProperty("--magicui-theme-toggle-vt-duration");
         root.style.removeProperty("--magicui-theme-vt-clip-from");
       }).catch(() => {});
-      void view.ready.then(() => root.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] }, { duration: 450, easing: "ease-in-out", pseudoElement: "::view-transition-new(root)" })).catch(() => {});
+      void view.ready.then(() => root.animate({ clipPath: [startClip, endClip] }, { duration: 450, easing: "ease-in-out", pseudoElement: "::view-transition-new(root)" })).catch(() => {});
     } else {
       apply();
     }
@@ -84,7 +88,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
         type="button"
         role="radio"
         aria-checked={selected === "light"}
-        onClick={() => handleSelect("light")}
+        onClick={(event) => handleSelect("light", event.currentTarget)}
         className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
           selected === "light"
             ? "bg-[var(--surface)] text-[var(--text)] shadow-xs border border-[var(--border)]"
@@ -99,7 +103,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
         type="button"
         role="radio"
         aria-checked={selected === "dark"}
-        onClick={() => handleSelect("dark")}
+        onClick={(event) => handleSelect("dark", event.currentTarget)}
         className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
           selected === "dark"
             ? "bg-[var(--surface)] text-[var(--text)] shadow-xs border border-[var(--border)]"
@@ -114,7 +118,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
         type="button"
         role="radio"
         aria-checked={selected === "system"}
-        onClick={() => handleSelect("system")}
+        onClick={(event) => handleSelect("system", event.currentTarget)}
         className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
           selected === "system"
             ? "bg-[var(--surface)] text-[var(--text)] shadow-xs border border-[var(--border)]"

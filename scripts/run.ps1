@@ -120,7 +120,13 @@ function Start-DesktopApp {
         return
     }
 
-    if ($Rebuild) {
+    $iconPath = Join-Path $RepoRoot "src-tauri\icons\icon.ico"
+    $logoPath = Join-Path $RepoRoot "frontend\public\XakuFinance.png"
+    $needsIconUpdate = (Test-Path $exePath) -and (
+        ((Get-Item $iconPath).LastWriteTimeUtc -gt (Get-Item $exePath).LastWriteTimeUtc) -or
+        ((Get-Item $logoPath).LastWriteTimeUtc -gt (Get-Item $exePath).LastWriteTimeUtc)
+    )
+    if ($Rebuild -or $needsIconUpdate) {
         Write-Host "[XakuFinance] Rebuilding XakuFinance 1.0.0 desktop binary..." -ForegroundColor Yellow
         Initialize-BuildEnv
         Ensure-NodeDependencies
@@ -145,7 +151,22 @@ function Start-WebLandingPage {
 
     Ensure-NodeDependencies
     Write-Host "[XakuFinance] Starting Web Landing Page at $url (Ctrl+C to stop web server)..." -ForegroundColor Green
-    npm --prefix frontend run dev -- --port $Port --strictPort --open
+    Start-Job -ScriptBlock {
+        param($TargetPort, $TargetUrl)
+        for ($i = 0; $i -lt 100; $i++) {
+            Start-Sleep -Milliseconds 300
+            $client = New-Object System.Net.Sockets.TcpClient
+            try {
+                $pending = $client.BeginConnect("127.0.0.1", $TargetPort, $null, $null)
+                if ($pending.AsyncWaitHandle.WaitOne(200, $false)) {
+                    $client.EndConnect($pending)
+                    Start-Process $TargetUrl
+                    return
+                }
+            } catch {} finally { $client.Dispose() }
+        }
+    } -ArgumentList $Port, $url | Out-Null
+    npm --prefix frontend run dev -- --port $Port --strictPort
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 

@@ -522,7 +522,7 @@ export const SettingsPage: React.FC = () => {
   });
 
   return (
-    <div className="space-y-6">
+    <div className="settings-page space-y-6">
       {/* Page Title */}
       <div className="workspace-page-header">
         <div>
@@ -564,10 +564,12 @@ export const SettingsPage: React.FC = () => {
       )}
 
       {/* Tabs */}
-      <div className="settings-nav flex items-center gap-1 overflow-x-auto max-w-full">
+      <div className="settings-layout">
+      <nav aria-label="Settings sections" className="settings-nav">
         <button
           type="button"
           onClick={() => setActiveTab("profile")}
+          aria-current={activeTab === "profile" ? "page" : undefined}
           className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
             activeTab === "profile"
               ? "bg-[var(--accent)] text-[var(--on-accent)] shadow-xs"
@@ -581,6 +583,7 @@ export const SettingsPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setActiveTab("workspace")}
+          aria-current={activeTab === "workspace" ? "page" : undefined}
           className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
             activeTab === "workspace"
               ? "bg-[var(--accent)] text-[var(--on-accent)] shadow-xs"
@@ -594,6 +597,7 @@ export const SettingsPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setActiveTab("security")}
+          aria-current={activeTab === "security" ? "page" : undefined}
           className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
             activeTab === "security"
               ? "bg-[var(--accent)] text-[var(--on-accent)] shadow-xs"
@@ -607,6 +611,7 @@ export const SettingsPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setActiveTab("backups")}
+          aria-current={activeTab === "backups" ? "page" : undefined}
           className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
             activeTab === "backups"
               ? "bg-[var(--accent)] text-[var(--on-accent)] shadow-xs"
@@ -620,6 +625,7 @@ export const SettingsPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setActiveTab("privacy")}
+          aria-current={activeTab === "privacy" ? "page" : undefined}
           className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
             activeTab === "privacy"
               ? "bg-[var(--accent)] text-[var(--on-accent)] shadow-xs"
@@ -633,6 +639,7 @@ export const SettingsPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setActiveTab("notifications")}
+          aria-current={activeTab === "notifications" ? "page" : undefined}
           className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
             activeTab === "notifications"
               ? "bg-[var(--accent)] text-[var(--on-accent)] shadow-xs"
@@ -642,11 +649,12 @@ export const SettingsPage: React.FC = () => {
           <Bell className="w-4 h-4" />
           <span>Notifications</span>
         </button>
-      </div>
+      </nav>
+      <div className="settings-content">
 
       {/* TAB CONTENT: PROFILE */}
       {activeTab === "profile" && (
-        <form onSubmit={handleProfileSubmit} className="space-y-6 max-w-3xl">
+        <form onSubmit={handleProfileSubmit} className="space-y-6">
           <div className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)] shadow-xs space-y-4">
             <h2 className="text-base font-semibold flex items-center gap-2">
               <User className="w-4 h-4 text-[var(--accent)]" /> Local Profile
@@ -727,8 +735,8 @@ export const SettingsPage: React.FC = () => {
 
       {/* TAB CONTENT: WORKSPACE */}
       {activeTab === "workspace" && (
-        <div className="space-y-8 max-w-3xl">
-          <form onSubmit={handleWsSubmit} className="space-y-6 max-w-3xl">
+        <div className="space-y-8">
+          <form onSubmit={handleWsSubmit} className="space-y-6">
             <div className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)] shadow-xs space-y-4">
               <h2 className="text-base font-semibold flex items-center gap-2">
                 <Building className="w-4 h-4 text-[var(--accent)]" /> Workspace Configuration
@@ -1000,7 +1008,7 @@ export const SettingsPage: React.FC = () => {
 
       {/* TAB CONTENT: SECURITY */}
       {activeTab === "security" && (
-        <div className="space-y-6 max-w-3xl">
+        <div className="space-y-6">
           <div className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)] shadow-xs space-y-4">
             <div className="flex items-start justify-between gap-4">
               <div>
@@ -1196,7 +1204,7 @@ export const SettingsPage: React.FC = () => {
 
       {/* TAB CONTENT: BACKUP & RESTORE */}
       {activeTab === "backups" && (
-        <div className="space-y-6 max-w-3xl">
+        <div className="space-y-6">
           <form
             onSubmit={handleCreatePortableBackup}
             className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)] shadow-xs space-y-4"
@@ -1404,7 +1412,7 @@ export const SettingsPage: React.FC = () => {
 
       {/* TAB CONTENT: PRIVACY & DATA */}
       {activeTab === "privacy" && (
-        <div className="space-y-6 max-w-3xl">
+        <div className="space-y-6">
           <div className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)] shadow-xs space-y-4">
             <div className="flex items-start justify-between gap-4">
               <div>
@@ -1553,7 +1561,7 @@ export const SettingsPage: React.FC = () => {
 
       {/* TAB CONTENT: NOTIFICATIONS */}
       {activeTab === "notifications" && (
-        <form onSubmit={handlePrefsSubmit} className="space-y-6 max-w-3xl">
+        <form onSubmit={handlePrefsSubmit} className="space-y-6">
           <div className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)] shadow-xs space-y-4">
             <div className="flex items-center justify-between">
               <div>
@@ -1668,6 +1676,9 @@ export const SettingsPage: React.FC = () => {
           </div>
         </form>
       )}
+
+      </div>
+      </div>
 
       <DataExportDialog
         isOpen={isExportOpen}
