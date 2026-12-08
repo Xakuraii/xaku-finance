@@ -120,13 +120,7 @@ function Start-DesktopApp {
         return
     }
 
-    $iconPath = Join-Path $RepoRoot "src-tauri\icons\icon.ico"
-    $logoPath = Join-Path $RepoRoot "frontend\public\XakuFinance.png"
-    $needsIconUpdate = (Test-Path $exePath) -and (
-        ((Get-Item $iconPath).LastWriteTimeUtc -gt (Get-Item $exePath).LastWriteTimeUtc) -or
-        ((Get-Item $logoPath).LastWriteTimeUtc -gt (Get-Item $exePath).LastWriteTimeUtc)
-    )
-    if ($Rebuild -or $needsIconUpdate) {
+    if ($Rebuild) {
         Write-Host "[XakuFinance] Rebuilding XakuFinance 1.0.0 desktop binary..." -ForegroundColor Yellow
         Initialize-BuildEnv
         Ensure-NodeDependencies
