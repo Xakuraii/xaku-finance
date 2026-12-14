@@ -1,12 +1,21 @@
 import React, { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Calendar, Percent, Pencil, X } from "lucide-react";
+import { Calendar, Percent, Pencil } from "lucide-react";
 import {
   fetchDebtInterest,
   Liability,
   recordAccruedInterest,
   updateLiability,
 } from "../api/debts-api";
+import {
+  Button,
+  DialogShell,
+  Field,
+  SelectInput,
+  Skeleton,
+  TextInput,
+  TextareaInput,
+} from "@/components/ui";
 
 interface EditLiabilityDialogProps {
   liability: Liability | null;
@@ -49,7 +58,10 @@ export const EditLiabilityDialog: React.FC<EditLiabilityDialogProps> = ({
       const trimmedName = name.trim();
       if (!trimmedName) throw new Error("Liability name is required");
       const parsedDueDay = dueDay.trim() ? Number.parseInt(dueDay.trim(), 10) : null;
-      if (parsedDueDay !== null && (Number.isNaN(parsedDueDay) || parsedDueDay < 1 || parsedDueDay > 31)) {
+      if (
+        parsedDueDay !== null &&
+        (Number.isNaN(parsedDueDay) || parsedDueDay < 1 || parsedDueDay > 31)
+      ) {
         throw new Error("Due day must be between 1 and 31");
       }
       return updateLiability(liability.id, {
@@ -74,155 +86,156 @@ export const EditLiabilityDialog: React.FC<EditLiabilityDialogProps> = ({
     },
   });
 
-  if (!open || !liability) return null;
+  if (!liability) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-      <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl w-full max-w-md shadow-2xl overflow-hidden animate-slide-up">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--border)]">
-          <div className="flex items-center gap-2">
-            <Pencil className="w-4 h-4 text-[var(--accent)]" />
-            <h2 className="font-semibold text-base text-[var(--text)]">Edit Liability</h2>
+    <DialogShell
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Edit Liability"
+      description={liability.name}
+      icon={<Pencil className="w-4 h-4" />}
+      size="md"
+    >
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          setError(null);
+          mutation.mutate();
+        }}
+        className="space-y-4"
+      >
+        {error && (
+          <div className="p-3 rounded-[var(--radius-md)] bg-[var(--negative-bg)] border border-[var(--negative-border)] text-[var(--negative)] text-xs">
+            {error}
           </div>
-          <button
-            type="button"
-            onClick={() => onOpenChange(false)}
-            className="text-muted hover:text-main p-1 rounded-lg hover:bg-[var(--surface-hover)] cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+        )}
 
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            setError(null);
-            mutation.mutate();
-          }}
-          className="p-5 space-y-4 text-sm"
-        >
-          {error && (
-            <div className="p-3 rounded-lg bg-[var(--negative-bg)] border border-[var(--negative-border)] text-[var(--negative)] text-xs">
-              {error}
-            </div>
-          )}
-
-          <div>
-            <label className="block text-xs font-medium text-muted mb-1">Liability Name</label>
-            <input
+        <Field label="Liability Name" required>
+          {({ id, describedBy, invalid }) => (
+            <TextInput
+              id={id}
+              aria-describedby={describedBy}
+              invalid={invalid}
               type="text"
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
             />
-          </div>
+          )}
+        </Field>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-medium text-muted mb-1">Lender</label>
-              <input
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Lender">
+            {({ id, describedBy }) => (
+              <TextInput
+                id={id}
+                aria-describedby={describedBy}
                 type="text"
                 value={lender}
                 onChange={(e) => setLender(e.target.value)}
                 placeholder="e.g., ABA Bank"
-                className="w-full px-3 py-2 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
               />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-muted mb-1">Status</label>
-              <select
+            )}
+          </Field>
+          <Field label="Status">
+            {({ id, describedBy }) => (
+              <SelectInput
+                id={id}
+                aria-describedby={describedBy}
                 value={status}
                 onChange={(e) => setStatus(e.target.value as "active" | "paid_off")}
-                className="w-full px-3 py-2 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
               >
                 <option value="active">Active</option>
                 <option value="paid_off">Paid Off</option>
-              </select>
-            </div>
-          </div>
+              </SelectInput>
+            )}
+          </Field>
+        </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-medium text-muted mb-1">APR (%)</label>
-              <input
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="APR (%)">
+            {({ id, describedBy }) => (
+              <TextInput
+                id={id}
+                aria-describedby={describedBy}
                 type="text"
                 inputMode="decimal"
                 value={interestRate}
                 onChange={(e) => setInterestRate(e.target.value)}
                 placeholder="e.g., 6.50"
-                className="w-full px-3 py-2 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] text-[var(--text)] font-mono focus:outline-none focus:border-[var(--accent)]"
+                className="font-mono"
               />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-muted mb-1">Interest Type</label>
-              <select
+            )}
+          </Field>
+          <Field label="Interest Type">
+            {({ id, describedBy }) => (
+              <SelectInput
+                id={id}
+                aria-describedby={describedBy}
                 value={interestType}
                 onChange={(e) => setInterestType(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
               >
                 <option value="fixed">Fixed</option>
                 <option value="variable">Variable</option>
                 <option value="simple">Simple</option>
                 <option value="compound">Compound</option>
-              </select>
-            </div>
-          </div>
+              </SelectInput>
+            )}
+          </Field>
+        </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-medium text-muted mb-1">Due Day (1-31)</label>
-              <input
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Due Day (1–31)">
+            {({ id, describedBy }) => (
+              <TextInput
+                id={id}
+                aria-describedby={describedBy}
                 type="number"
                 min={1}
                 max={31}
                 value={dueDay}
                 onChange={(e) => setDueDay(e.target.value)}
                 placeholder="15"
-                className="w-full px-3 py-2 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
               />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-muted mb-1">Next Due Date</label>
-              <input
+            )}
+          </Field>
+          <Field label="Next Due Date">
+            {({ id, describedBy }) => (
+              <TextInput
+                id={id}
+                aria-describedby={describedBy}
                 type="date"
                 value={nextDueDate}
                 onChange={(e) => setNextDueDate(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
               />
-            </div>
-          </div>
+            )}
+          </Field>
+        </div>
 
-          <div>
-            <label className="block text-xs font-medium text-muted mb-1">Notes</label>
-            <textarea
+        <Field label="Notes">
+          {({ id, describedBy }) => (
+            <TextareaInput
+              id={id}
+              aria-describedby={describedBy}
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Optional terms or account notes..."
-              className="w-full px-3 py-2 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] text-[var(--text)] focus:outline-none focus:border-[var(--accent)] resize-none"
             />
-          </div>
+          )}
+        </Field>
 
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={() => onOpenChange(false)}
-              className="px-4 py-2 rounded-lg border border-[var(--border)] text-muted hover:text-main cursor-pointer"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={mutation.isPending}
-              className="px-4 py-2 rounded-lg bg-gold font-semibold hover:brightness-110 disabled:opacity-50 cursor-pointer"
-            >
-              {mutation.isPending ? "Saving..." : "Save Changes"}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <div className="flex justify-end gap-2.5 pt-3 border-t border-[var(--border-subtle)]">
+          <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="primary" disabled={mutation.isPending}>
+            {mutation.isPending ? "Saving..." : "Save Changes"}
+          </Button>
+        </div>
+      </form>
+    </DialogShell>
   );
 };
 
@@ -284,150 +297,136 @@ export const AccruedInterestDialog: React.FC<AccruedInterestDialogProps> = ({
     },
   });
 
-  if (!open || !liability) return null;
+  if (!liability) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-      <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden animate-slide-up">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--border)]">
-          <div>
-            <h2 className="font-semibold text-base text-[var(--text)] flex items-center gap-2">
-              <Percent className="w-4 h-4 text-[var(--accent)]" />
-              Accrued Interest — {liability.name}
-            </h2>
-            <p className="text-[11px] text-muted mt-0.5">
-              APR: {liability.interest_rate ? `${liability.interest_rate}%` : "Manual"} ·{" "}
-              {liability.currency}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => onOpenChange(false)}
-            className="text-muted hover:text-main p-1 rounded-lg hover:bg-[var(--surface-hover)] cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+    <DialogShell
+      open={open}
+      onOpenChange={onOpenChange}
+      title={`Accrued Interest — ${liability.name}`}
+      description={`APR: ${liability.interest_rate ? `${liability.interest_rate}%` : "Manual"} · ${liability.currency}`}
+      icon={<Percent className="w-4 h-4" />}
+      size="lg"
+    >
+      <div className="space-y-5">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            setError(null);
+            accrueMutation.mutate();
+          }}
+          className="space-y-3 p-4 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)]"
+        >
+          <div className="text-xs font-semibold text-[var(--text)]">Post Interest Accrual</div>
+          {error && (
+            <div className="p-2.5 rounded-[var(--radius-md)] bg-[var(--negative-bg)] border border-[var(--negative-border)] text-[var(--negative)] text-xs">
+              {error}
+            </div>
+          )}
 
-        <div className="p-5 space-y-5 text-sm max-h-[80vh] overflow-y-auto">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              setError(null);
-              accrueMutation.mutate();
-            }}
-            className="space-y-3 p-4 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]"
-          >
-            <div className="text-xs font-semibold text-main">Post Interest Accrual</div>
-            {error && (
-              <div className="p-2.5 rounded-lg bg-[var(--negative-bg)] border border-[var(--negative-border)] text-[var(--negative)] text-xs">
-                {error}
-              </div>
-            )}
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[11px] font-medium text-muted mb-1">
-                  Period Start
-                </label>
-                <input
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Period Start" required>
+              {({ id, describedBy }) => (
+                <TextInput
+                  id={id}
+                  aria-describedby={describedBy}
                   type="date"
                   required
                   value={periodStart}
                   onChange={(e) => setPeriodStart(e.target.value)}
-                  className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--surface)] border border-[var(--border)] text-xs text-[var(--text)]"
                 />
-              </div>
-              <div>
-                <label className="block text-[11px] font-medium text-muted mb-1">
-                  Period End
-                </label>
-                <input
+              )}
+            </Field>
+            <Field label="Period End" required>
+              {({ id, describedBy }) => (
+                <TextInput
+                  id={id}
+                  aria-describedby={describedBy}
                   type="date"
                   required
                   value={periodEnd}
                   onChange={(e) => setPeriodEnd(e.target.value)}
-                  className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--surface)] border border-[var(--border)] text-xs text-[var(--text)]"
                 />
-              </div>
-            </div>
+              )}
+            </Field>
+          </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[11px] font-medium text-muted mb-1">
-                  Amount ({liability.currency}) — optional
-                </label>
-                <input
+          <div className="grid grid-cols-2 gap-3">
+            <Field label={`Amount (${liability.currency}) — optional`}>
+              {({ id, describedBy }) => (
+                <TextInput
+                  id={id}
+                  aria-describedby={describedBy}
                   type="text"
                   inputMode="decimal"
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
-                  placeholder="Leave blank to compute from APR"
-                  className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--surface)] border border-[var(--border)] text-xs font-mono text-[var(--text)]"
+                  placeholder="Blank computes from APR"
+                  className="font-mono"
                 />
-              </div>
-              <div>
-                <label className="block text-[11px] font-medium text-muted mb-1">Note</label>
-                <input
+              )}
+            </Field>
+            <Field label="Note">
+              {({ id, describedBy }) => (
+                <TextInput
+                  id={id}
+                  aria-describedby={describedBy}
                   type="text"
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                   placeholder="Monthly statement interest"
-                  className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--surface)] border border-[var(--border)] text-xs text-[var(--text)]"
                 />
-              </div>
-            </div>
+              )}
+            </Field>
+          </div>
 
-            <div className="flex justify-end">
-              <button
-                type="submit"
-                disabled={accrueMutation.isPending}
-                className="px-3.5 py-1.5 rounded-lg bg-gold text-xs font-semibold hover:brightness-110 disabled:opacity-50 cursor-pointer"
-              >
-                {accrueMutation.isPending ? "Posting..." : "Post Accrued Interest"}
-              </button>
-            </div>
-          </form>
+          <div className="flex justify-end">
+            <Button type="submit" variant="primary" size="sm" disabled={accrueMutation.isPending}>
+              {accrueMutation.isPending ? "Posting..." : "Post Accrued Interest"}
+            </Button>
+          </div>
+        </form>
 
-          <div className="space-y-2">
-            <div className="text-xs font-semibold text-muted uppercase tracking-wider">
-              Accrual History ({history.length})
+        <div className="space-y-2">
+          <div className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">
+            Accrual History ({history.length})
+          </div>
+          {historyLoading ? (
+            <Skeleton className="h-20" />
+          ) : history.length === 0 ? (
+            <div className="py-6 text-center text-xs text-[var(--text-muted)] border border-dashed border-[var(--border)] rounded-[var(--radius-md)]">
+              No interest accruals recorded yet for this liability.
             </div>
-            {historyLoading ? (
-              <div className="py-6 text-center text-xs text-muted">Loading interest history...</div>
-            ) : history.length === 0 ? (
-              <div className="py-6 text-center text-xs text-muted border border-dashed border-[var(--border)] rounded-xl">
-                No interest accruals recorded yet for this liability.
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {history.map((item) => (
-                  <div
-                    key={item.id}
-                    className="flex items-center justify-between p-3 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] text-xs"
-                  >
-                    <div>
-                      <div className="font-medium text-main flex items-center gap-1.5">
-                        <Calendar className="w-3.5 h-3.5 text-muted" />
-                        <span>
-                          {item.period_start} → {item.period_end}
-                        </span>
-                      </div>
-                      <div className="text-[11px] text-muted mt-0.5">
-                        {item.rate_used ? `${item.rate_used}% ${item.interest_type}` : item.interest_type}
-                        {item.note ? ` · ${item.note}` : ""}
-                      </div>
+          ) : (
+            <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+              {history.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex items-center justify-between p-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-raised)] text-xs"
+                >
+                  <div>
+                    <div className="font-medium text-[var(--text)] flex items-center gap-1.5 font-tabular">
+                      <Calendar className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+                      <span>
+                        {item.period_start} → {item.period_end}
+                      </span>
                     </div>
-                    <div className="font-mono font-semibold text-main">
-                      {item.amount} {liability.currency}
+                    <div className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                      {item.rate_used
+                        ? `${item.rate_used}% ${item.interest_type}`
+                        : item.interest_type}
+                      {item.note ? ` · ${item.note}` : ""}
                     </div>
                   </div>
-                ))}
-              </div>
-            )}
-          </div>
+                  <div className="font-tabular font-semibold text-[var(--text)]">
+                    {item.amount} {liability.currency}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
-    </div>
+    </DialogShell>
   );
 };

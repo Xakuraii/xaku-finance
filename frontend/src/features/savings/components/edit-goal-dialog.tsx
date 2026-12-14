@@ -1,7 +1,15 @@
 import React, { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Pencil, X } from "lucide-react";
+import { Pencil } from "lucide-react";
 import { SavingsGoal, updateSavingsGoal } from "../api/savings-api";
+import {
+  Button,
+  DialogShell,
+  Field,
+  SelectInput,
+  TextInput,
+  TextareaInput,
+} from "@/components/ui";
 
 interface EditGoalDialogProps {
   goal: SavingsGoal | null;
@@ -57,116 +65,110 @@ export const EditGoalDialog: React.FC<EditGoalDialogProps> = ({
     },
   });
 
-  if (!open || !goal) return null;
+  if (!goal) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-      <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl w-full max-w-md shadow-2xl overflow-hidden animate-slide-up">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--border)]">
-          <div className="flex items-center gap-2">
-            <Pencil className="w-4 h-4 text-[var(--accent)]" />
-            <h2 className="font-semibold text-base text-[var(--text)]">Edit Savings Goal</h2>
+    <DialogShell
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Edit Savings Goal"
+      description={`Adjust target details or status for ${goal.name}.`}
+      icon={<Pencil className="w-4 h-4" />}
+      size="md"
+    >
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          setError(null);
+          mutation.mutate();
+        }}
+        className="space-y-4"
+      >
+        {error && (
+          <div className="p-3 rounded-[var(--radius-md)] bg-[var(--negative-bg)] border border-[var(--negative-border)] text-[var(--negative)] text-xs">
+            {error}
           </div>
-          <button
-            type="button"
-            onClick={() => onOpenChange(false)}
-            className="text-muted hover:text-main p-1 rounded-lg hover:bg-[var(--surface-hover)] cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+        )}
 
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            setError(null);
-            mutation.mutate();
-          }}
-          className="p-5 space-y-4 text-sm"
-        >
-          {error && (
-            <div className="p-3 rounded-lg bg-[var(--negative-bg)] border border-[var(--negative-border)] text-[var(--negative)] text-xs">
-              {error}
-            </div>
-          )}
-
-          <div>
-            <label className="block text-xs font-medium text-muted mb-1">Goal Name</label>
-            <input
+        <Field label="Goal Name" required>
+          {({ id, describedBy, invalid }) => (
+            <TextInput
+              id={id}
+              aria-describedby={describedBy}
+              invalid={invalid}
               type="text"
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
             />
-          </div>
+          )}
+        </Field>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-medium text-muted mb-1">
-                Target ({goal.currency})
-              </label>
-              <input
+        <div className="grid grid-cols-2 gap-3">
+          <Field label={`Target (${goal.currency})`} required>
+            {({ id, describedBy, invalid }) => (
+              <TextInput
+                id={id}
+                aria-describedby={describedBy}
+                invalid={invalid}
                 type="text"
                 inputMode="decimal"
                 required
                 value={targetAmount}
                 onChange={(e) => setTargetAmount(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] text-[var(--text)] font-mono focus:outline-none focus:border-[var(--accent)]"
+                className="font-mono"
               />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-muted mb-1">Target Date</label>
-              <input
+            )}
+          </Field>
+          <Field label="Target Date">
+            {({ id, describedBy }) => (
+              <TextInput
+                id={id}
+                aria-describedby={describedBy}
                 type="date"
                 value={targetDate}
                 onChange={(e) => setTargetDate(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
               />
-            </div>
-          </div>
+            )}
+          </Field>
+        </div>
 
-          <div>
-            <label className="block text-xs font-medium text-muted mb-1">Status</label>
-            <select
+        <Field label="Status">
+          {({ id, describedBy }) => (
+            <SelectInput
+              id={id}
+              aria-describedby={describedBy}
               value={status}
               onChange={(e) => setStatus(e.target.value as "active" | "paused")}
-              className="w-full px-3 py-2 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
             >
               <option value="active">Active</option>
               <option value="paused">Paused</option>
-            </select>
-          </div>
+            </SelectInput>
+          )}
+        </Field>
 
-          <div>
-            <label className="block text-xs font-medium text-muted mb-1">Notes</label>
-            <textarea
+        <Field label="Notes">
+          {({ id, describedBy }) => (
+            <TextareaInput
+              id={id}
+              aria-describedby={describedBy}
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Optional target notes..."
-              className="w-full px-3 py-2 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] text-[var(--text)] focus:outline-none focus:border-[var(--accent)] resize-none"
             />
-          </div>
+          )}
+        </Field>
 
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={() => onOpenChange(false)}
-              className="px-4 py-2 rounded-lg border border-[var(--border)] text-muted hover:text-main cursor-pointer"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={mutation.isPending}
-              className="px-4 py-2 rounded-lg bg-gold font-semibold hover:brightness-110 disabled:opacity-50 cursor-pointer"
-            >
-              {mutation.isPending ? "Saving..." : "Save Goal"}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <div className="flex justify-end gap-2.5 pt-3 border-t border-[var(--border-subtle)]">
+          <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="primary" disabled={mutation.isPending}>
+            {mutation.isPending ? "Saving..." : "Save Goal"}
+          </Button>
+        </div>
+      </form>
+    </DialogShell>
   );
 };

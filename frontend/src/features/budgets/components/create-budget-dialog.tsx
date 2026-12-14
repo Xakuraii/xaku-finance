@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import * as Dialog from "@radix-ui/react-dialog";
-import { X, Sparkles, PlusCircle, Pencil, CalendarPlus } from "lucide-react";
+import { Sparkles, PlusCircle, Pencil, CalendarPlus } from "lucide-react";
 import {
   createBudget,
   createFinancialPeriod,
@@ -10,6 +9,14 @@ import {
 } from "../api/budgets-api";
 import { listCurrencies } from "@/features/settings/api/settings-api";
 import { Budget } from "../types";
+import {
+  Button,
+  CheckboxField,
+  DialogShell,
+  Field,
+  SelectInput,
+  TextInput,
+} from "@/components/ui";
 
 interface CreateBudgetDialogProps {
   open: boolean;
@@ -146,6 +153,7 @@ export const CreateBudgetDialog: React.FC<CreateBudgetDialogProps> = ({
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["budgets"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard-data"] });
+      queryClient.invalidateQueries({ queryKey: ["budget-overview"] });
       onOpenChange(false);
     },
     onError: (err: unknown) => {
@@ -178,61 +186,51 @@ export const CreateBudgetDialog: React.FC<CreateBudgetDialogProps> = ({
   };
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50" />
-        <Dialog.Content className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[calc(100%-2rem)] max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-2xl z-50 text-main max-h-[90vh] overflow-y-auto">
-          <div className="flex items-center justify-between pb-3 border-b border-[var(--border)]">
-            <div className="flex items-center gap-2">
-              {isEditing ? (
-                <Pencil className="w-5 h-5 text-gold" />
-              ) : (
-                <PlusCircle className="w-5 h-5 text-gold" />
-              )}
-              <Dialog.Title className="text-lg font-bold text-main">
-                {isEditing ? "Edit Budget" : "Create New Budget"}
-              </Dialog.Title>
-            </div>
-            <Dialog.Close asChild>
-              <button
-                type="button"
-                className="text-muted hover:text-main p-1 rounded-lg transition-colors cursor-pointer"
-                aria-label="Close"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </Dialog.Close>
+    <DialogShell
+      open={open}
+      onOpenChange={onOpenChange}
+      title={isEditing ? "Edit Budget" : "Create New Budget"}
+      description={
+        isEditing
+          ? "Update envelope allocation, rollover rules, or Safe-to-Spend inclusion."
+          : "Allocate a spending envelope for an expense category."
+      }
+      icon={isEditing ? <Pencil className="w-4 h-4" /> : <PlusCircle className="w-4 h-4" />}
+      size="md"
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {errorMessage && (
+          <div className="p-3 text-xs bg-[var(--negative-bg)] border border-[var(--negative-border)] text-[var(--negative)] rounded-[var(--radius-md)]">
+            {errorMessage}
           </div>
+        )}
 
-          <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-            {errorMessage && (
-              <div className="p-3 text-xs bg-[var(--negative-bg)] border border-[var(--negative-border)] text-[var(--negative)] rounded-lg">
-                {errorMessage}
-              </div>
-            )}
+        <Field label="Budget Name" required>
+          {({ id, describedBy, invalid }) => (
+            <TextInput
+              id={id}
+              aria-describedby={describedBy}
+              invalid={invalid}
+              type="text"
+              placeholder="e.g. Monthly Groceries"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+            />
+          )}
+        </Field>
 
-            <div>
-              <label className="block text-xs font-medium text-main mb-1">Budget Name</label>
-              <input
-                type="text"
-                placeholder="e.g. Monthly Groceries"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="w-full bg-[var(--surface-raised)] border border-[var(--border)] rounded-lg px-3 py-2 text-sm text-main focus:outline-none focus:border-[var(--accent)]"
-                required
-              />
-            </div>
-
-            {!isEditing && (
-              <div className="grid grid-cols-3 gap-3">
-                <div className="col-span-2">
-                  <label className="block text-xs font-medium text-main mb-1">
-                    Expense Category
-                  </label>
-                  <select
+        {!isEditing && (
+          <div className="grid grid-cols-3 gap-3">
+            <div className="col-span-2">
+              <Field label="Expense Category" required>
+                {({ id, describedBy, invalid }) => (
+                  <SelectInput
+                    id={id}
+                    aria-describedby={describedBy}
+                    invalid={invalid}
                     value={categoryId}
                     onChange={(e) => setCategoryId(e.target.value)}
-                    className="w-full bg-[var(--surface-raised)] border border-[var(--border)] rounded-lg px-3 py-2 text-sm text-main focus:outline-none focus:border-[var(--accent)]"
                     required
                   >
                     {expenseCategories.map((c) => (
@@ -240,193 +238,187 @@ export const CreateBudgetDialog: React.FC<CreateBudgetDialogProps> = ({
                         {c.name}
                       </option>
                     ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-main mb-1">Currency</label>
-                  <select
-                    value={currency}
-                    onChange={(e) => setCurrency(e.target.value)}
-                    className="w-full bg-[var(--surface-raised)] border border-[var(--border)] rounded-lg px-3 py-2 text-sm text-main focus:outline-none focus:border-[var(--accent)]"
-                  >
-                    {currencies.length > 0 ? (
-                      currencies.map((c) => (
-                        <option key={c.code} value={c.code}>
-                          {c.code}
-                        </option>
-                      ))
-                    ) : (
-                      <>
-                        <option value="USD">USD</option>
-                        <option value="KHR">KHR</option>
-                      </>
-                    )}
-                  </select>
-                </div>
-              </div>
-            )}
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-medium text-main mb-1">
-                  Budget Amount ({currency})
-                </label>
-                <input
-                  type="text"
-                  placeholder="250.00"
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  className="w-full bg-[var(--surface-raised)] border border-[var(--border)] rounded-lg px-3 py-2 text-sm text-main font-mono focus:outline-none focus:border-[var(--accent)]"
-                  required
-                />
-              </div>
-
-              {!isEditing && (
-                <div>
-                  <label className="block text-xs font-medium text-main mb-1">Period Type</label>
-                  <select
-                    value={periodType}
-                    onChange={(e) => setPeriodType(e.target.value as "monthly" | "weekly" | "custom")}
-                    className="w-full bg-[var(--surface-raised)] border border-[var(--border)] rounded-lg px-3 py-2 text-sm text-main focus:outline-none focus:border-[var(--accent)]"
-                  >
-                    <option value="monthly">Monthly</option>
-                    <option value="weekly">Weekly</option>
-                    <option value="custom">Custom Period</option>
-                  </select>
-                </div>
-              )}
-            </div>
-
-            {!isEditing && periodType === "custom" && (
-              <div className="p-3 rounded-xl bg-[var(--surface-raised)] border border-[var(--border)] space-y-2.5 text-xs">
-                <div className="flex items-center justify-between">
-                  <label className="font-medium text-main">Select Custom Period</label>
-                  <button
-                    type="button"
-                    onClick={() => setShowNewPeriod((v) => !v)}
-                    className="inline-flex items-center gap-1 text-gold hover:underline cursor-pointer"
-                  >
-                    <CalendarPlus className="w-3.5 h-3.5" />
-                    {showNewPeriod ? "Cancel" : "New Period"}
-                  </button>
-                </div>
-
-                {!showNewPeriod ? (
-                  <select
-                    value={customPeriodId}
-                    onChange={(e) => setCustomPeriodId(e.target.value)}
-                    className="w-full bg-[var(--surface)] border border-[var(--border)] rounded-lg px-2.5 py-1.5 text-xs text-main"
-                  >
-                    <option value="">Select period...</option>
-                    {periods.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name} ({p.start_date} → {p.end_date})
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <div className="space-y-2">
-                    <input
-                      type="text"
-                      placeholder="e.g. Q4 Sprint"
-                      value={newPeriodName}
-                      onChange={(e) => setNewPeriodName(e.target.value)}
-                      className="w-full bg-[var(--surface)] border border-[var(--border)] rounded-lg px-2.5 py-1.5 text-xs text-main"
-                    />
-                    <div className="grid grid-cols-2 gap-2">
-                      <input
-                        type="date"
-                        value={newPeriodStart}
-                        onChange={(e) => setNewPeriodStart(e.target.value)}
-                        className="bg-[var(--surface)] border border-[var(--border)] rounded-lg px-2 py-1 text-xs text-main"
-                      />
-                      <input
-                        type="date"
-                        value={newPeriodEnd}
-                        onChange={(e) => setNewPeriodEnd(e.target.value)}
-                        className="bg-[var(--surface)] border border-[var(--border)] rounded-lg px-2 py-1 text-xs text-main"
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      disabled={createPeriodMutation.isPending || !newPeriodName.trim()}
-                      onClick={() => createPeriodMutation.mutate()}
-                      className="w-full py-1.5 rounded-lg bg-gold text-xs font-semibold cursor-pointer disabled:opacity-50"
-                    >
-                      {createPeriodMutation.isPending ? "Saving..." : "Save Custom Period"}
-                    </button>
-                  </div>
+                  </SelectInput>
                 )}
-              </div>
-            )}
-
-            <div className="pt-2 border-t border-[var(--border)]/60 space-y-3">
-              <label className="flex items-center gap-2 text-xs text-main cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={rolloverEnabled}
-                  onChange={(e) => setRolloverEnabled(e.target.checked)}
-                  className="rounded border-[var(--border)] accent-[#F0B90B]"
-                />
-                <span className="flex items-center gap-1">
-                  <Sparkles className="w-3.5 h-3.5 text-gold" />
-                  Enable Positive Rollover
-                </span>
-              </label>
-
-              <label className="flex items-center gap-2 text-xs text-main cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={isFlexible}
-                  onChange={(e) => setIsFlexible(e.target.checked)}
-                  className="rounded border-[var(--border)] accent-[#F0B90B]"
-                />
-                <span>Flexible Budget (funds Safe-to-Spend &amp; Daily Allowance)</span>
-              </label>
-
-              {rolloverEnabled && (
-                <div>
-                  <label className="block text-xs text-muted mb-1">
-                    Rollover Cap (Optional max limit)
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. 50.00"
-                    value={rolloverCap}
-                    onChange={(e) => setRolloverCap(e.target.value)}
-                    className="w-full bg-[var(--surface-raised)] border border-[var(--border)] rounded-lg px-3 py-2 text-sm text-main font-mono focus:outline-none focus:border-[var(--accent)]"
-                  />
-                </div>
-              )}
+              </Field>
             </div>
 
-            <div className="pt-4 flex justify-end gap-3 border-t border-[var(--border)]">
-              <Dialog.Close asChild>
-                <button
-                  type="button"
-                  className="px-4 py-2 text-xs font-medium text-muted hover:text-main rounded-lg transition-colors cursor-pointer"
+            <Field label="Currency">
+              {({ id, describedBy }) => (
+                <SelectInput
+                  id={id}
+                  aria-describedby={describedBy}
+                  value={currency}
+                  onChange={(e) => setCurrency(e.target.value)}
                 >
-                  Cancel
-                </button>
-              </Dialog.Close>
+                  {currencies.length > 0 ? (
+                    currencies.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.code}
+                      </option>
+                    ))
+                  ) : (
+                    <>
+                      <option value="USD">USD</option>
+                      <option value="KHR">KHR</option>
+                    </>
+                  )}
+                </SelectInput>
+              )}
+            </Field>
+          </div>
+        )}
+
+        <div className="grid grid-cols-2 gap-3">
+          <Field label={`Budget Amount (${currency})`} required>
+            {({ id, describedBy, invalid }) => (
+              <TextInput
+                id={id}
+                aria-describedby={describedBy}
+                invalid={invalid}
+                type="text"
+                inputMode="decimal"
+                placeholder="250.00"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                className="font-mono"
+                required
+              />
+            )}
+          </Field>
+
+          {!isEditing && (
+            <Field label="Period Type">
+              {({ id, describedBy }) => (
+                <SelectInput
+                  id={id}
+                  aria-describedby={describedBy}
+                  value={periodType}
+                  onChange={(e) =>
+                    setPeriodType(e.target.value as "monthly" | "weekly" | "custom")
+                  }
+                >
+                  <option value="monthly">Monthly</option>
+                  <option value="weekly">Weekly</option>
+                  <option value="custom">Custom Period</option>
+                </SelectInput>
+              )}
+            </Field>
+          )}
+        </div>
+
+        {!isEditing && periodType === "custom" && (
+          <div className="p-3 rounded-[var(--radius-md)] bg-[var(--surface-raised)] border border-[var(--border)] space-y-2.5 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="font-medium text-[var(--text)]">Select Custom Period</span>
               <button
-                type="submit"
-                disabled={saveMutation.isPending}
-                className="px-4 py-2 text-xs font-semibold rounded-lg bg-[#F0B90B] text-black hover:bg-[#FCD535] transition-all disabled:opacity-50 cursor-pointer"
+                type="button"
+                onClick={() => setShowNewPeriod((v) => !v)}
+                className="inline-flex items-center gap-1 text-[var(--accent-text)] hover:underline cursor-pointer"
               >
-                {saveMutation.isPending
-                  ? isEditing
-                    ? "Saving..."
-                    : "Creating..."
-                  : isEditing
-                  ? "Save Budget"
-                  : "Create Budget"}
+                <CalendarPlus className="w-3.5 h-3.5" />
+                {showNewPeriod ? "Cancel" : "New Period"}
               </button>
             </div>
-          </form>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+
+            {!showNewPeriod ? (
+              <SelectInput
+                value={customPeriodId}
+                onChange={(e) => setCustomPeriodId(e.target.value)}
+              >
+                <option value="">Select period...</option>
+                {periods.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} ({p.start_date} → {p.end_date})
+                  </option>
+                ))}
+              </SelectInput>
+            ) : (
+              <div className="space-y-2">
+                <TextInput
+                  type="text"
+                  placeholder="e.g. Q4 Sprint"
+                  value={newPeriodName}
+                  onChange={(e) => setNewPeriodName(e.target.value)}
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <TextInput
+                    type="date"
+                    value={newPeriodStart}
+                    onChange={(e) => setNewPeriodStart(e.target.value)}
+                  />
+                  <TextInput
+                    type="date"
+                    value={newPeriodEnd}
+                    onChange={(e) => setNewPeriodEnd(e.target.value)}
+                  />
+                </div>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  className="w-full"
+                  disabled={createPeriodMutation.isPending || !newPeriodName.trim()}
+                  onClick={() => createPeriodMutation.mutate()}
+                >
+                  {createPeriodMutation.isPending ? "Saving..." : "Save Custom Period"}
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className="pt-3 border-t border-[var(--border-subtle)] space-y-3">
+          <CheckboxField
+            checked={rolloverEnabled}
+            onChange={(e) => setRolloverEnabled(e.target.checked)}
+            label={
+              <span className="inline-flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-[var(--accent-text)]" />
+                Enable Positive Rollover
+              </span>
+            }
+          />
+
+          <CheckboxField
+            checked={isFlexible}
+            onChange={(e) => setIsFlexible(e.target.checked)}
+            label="Flexible Budget (funds Safe-to-Spend & Daily Allowance)"
+          />
+
+          {rolloverEnabled && (
+            <Field label="Rollover Cap (Optional max limit)">
+              {({ id, describedBy }) => (
+                <TextInput
+                  id={id}
+                  aria-describedby={describedBy}
+                  type="text"
+                  inputMode="decimal"
+                  placeholder="e.g. 50.00"
+                  value={rolloverCap}
+                  onChange={(e) => setRolloverCap(e.target.value)}
+                  className="font-mono"
+                />
+              )}
+            </Field>
+          )}
+        </div>
+
+        <div className="pt-4 flex justify-end gap-2.5 border-t border-[var(--border-subtle)]">
+          <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="primary" disabled={saveMutation.isPending}>
+            {saveMutation.isPending
+              ? isEditing
+                ? "Saving..."
+                : "Creating..."
+              : isEditing
+              ? "Save Budget"
+              : "Create Budget"}
+          </Button>
+        </div>
+      </form>
+    </DialogShell>
   );
 };

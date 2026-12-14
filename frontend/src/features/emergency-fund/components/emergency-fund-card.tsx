@@ -1,7 +1,21 @@
 import React from "react";
-import { Shield, Settings, AlertTriangle, CheckCircle, Info } from "lucide-react";
+import {
+  Shield,
+  SlidersHorizontal,
+  AlertTriangle,
+  Landmark,
+  Target,
+  Activity,
+} from "lucide-react";
 import { EmergencyFundStatus } from "../api/emergency-fund-api";
-import { formatDualAmount, useCurrency } from "@/lib/currency-context";
+import {
+  Button,
+  Card,
+  CardContent,
+  ProgressIndicator,
+  ProgressTone,
+  StatusBadge,
+} from "@/components/ui";
 
 interface EmergencyFundCardProps {
   status: EmergencyFundStatus;
@@ -12,175 +26,162 @@ export const EmergencyFundCard: React.FC<EmergencyFundCardProps> = ({
   status,
   onConfigure,
 }) => {
-  const { mode, usdToKhrRate, isProviderMounted } = useCurrency();
-  const isFullyFunded = status.progress_percent >= 100;
-  const baseCurr = (status as { currency?: string }).currency || "USD";
-  const currentDual = formatDualAmount(status.current_savings, baseCurr, mode, usdToKhrRate);
-  const targetDual = formatDualAmount(status.target_amount, baseCurr, mode, usdToKhrRate);
-  const remainingDual = formatDualAmount(status.remaining_target, baseCurr, mode, usdToKhrRate);
-  const monthlyDual = formatDualAmount(status.monthly_essential_expense, baseCurr, mode, usdToKhrRate);
-  const computedDual = formatDualAmount(status.computed_monthly_expense, baseCurr, mode, usdToKhrRate);
+  const isFunded = status.progress_percent >= 100;
+  const tone: ProgressTone = isFunded
+    ? "positive"
+    : status.progress_percent >= 50
+    ? "accent"
+    : "warning";
+
+  const coverageMonths =
+    status.monthly_essential_expense_minor > 0
+      ? (status.current_savings_minor / status.monthly_essential_expense_minor).toFixed(1)
+      : "0.0";
+
+  const sourceLabel = status.designated_account_name
+    ? `Account: ${status.designated_account_name}`
+    : status.designated_goal_name
+    ? `Savings Goal: ${status.designated_goal_name}`
+    : "No backing account or goal designated";
 
   return (
-    <div
-      data-testid="emergency-fund-card"
-      className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-6 shadow-sm space-y-6"
-    >
-      {/* Top Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-[var(--accent)]/10 border border-[var(--accent)]/20 flex items-center justify-center">
-            <Shield className="w-5 h-5 text-[var(--accent)]" />
-          </div>
-          <div>
-            <h2 className="text-lg font-bold text-main">
-              Emergency Fund Safety Net
-            </h2>
-            <p className="text-xs text-[var(--text-muted)]">
-              {status.target_months} months essential expense coverage target
-            </p>
-          </div>
-        </div>
-        <button
-          onClick={onConfigure}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-muted hover:text-main bg-[var(--surface-raised)] hover:bg-[var(--surface-hover)] border border-[var(--border)] rounded-lg transition-colors"
-        >
-          <Settings className="w-3.5 h-3.5" />
-          <span>Configure</span>
-        </button>
-      </div>
-
-      {/* Conflict Warning Banner (FR-EMG-06) */}
-      {status.has_earmark_conflict && (
-        <div
-          data-testid="conflict-alert"
-          className="p-3.5 bg-[var(--warning-bg)] border border-[var(--warning-border)] rounded-lg flex items-start gap-2.5 text-sm text-[var(--warning)]"
-        >
-          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-          <div className="space-y-1">
-            <p className="font-semibold text-xs uppercase tracking-wider">
-              Earmark Allocation Conflict Detected
-            </p>
-            <p className="text-xs leading-relaxed text-[var(--warning)]">
-              {status.conflict_details}
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* Progress & Target Section */}
-      <div className="space-y-2">
-        <div className="flex items-baseline justify-between gap-2">
-          <div>
-            <div className="flex items-baseline gap-2 flex-wrap">
-              <span className="text-2xl font-bold font-mono text-main">
-                {isProviderMounted ? currentDual.primary : `$${status.current_savings}`}
-              </span>
-              <span className="text-sm text-[var(--text-muted)]">
-                of {isProviderMounted ? targetDual.primary : `$${status.target_amount}`} target
-              </span>
+    <Card>
+      <CardContent className="p-6 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-md)] border border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-text)]">
+              <Shield className="w-5 h-5" />
             </div>
-            {isProviderMounted && currentDual.secondary && (
-              <div className="text-[11px] font-mono text-[var(--text-muted)] mt-0.5">
-                {currentDual.secondary} / {targetDual.secondary}
+            <div>
+              <h2 className="text-lg font-bold text-[var(--text)]">
+                Emergency Fund Safety Net
+              </h2>
+              <div className="flex items-center gap-2 mt-1 flex-wrap">
+                <span
+                  data-testid="expense-source-badge"
+                  className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-raised)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]"
+                >
+                  <Activity className="w-3 h-3 text-[var(--accent-text)]" />
+                  {status.is_override ? "Manual Override" : "90-Day Lookback"}
+                </span>
+                <span className="text-xs text-[var(--text-muted)]">
+                  Target: {status.target_months} months essential living costs
+                </span>
               </div>
-            )}
+            </div>
           </div>
-          <div className="flex items-center gap-1 text-sm font-semibold">
-            {isFullyFunded ? (
-              <span className="text-[var(--positive)] flex items-center gap-1">
-                <CheckCircle className="w-4 h-4" /> Fully Funded
-              </span>
-            ) : (
-              <span className="text-muted">
-                {status.progress_percent.toFixed(1)}%
-              </span>
-            )}
+
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={onConfigure}
+            leftIcon={<SlidersHorizontal className="w-3.5 h-3.5" />}
+          >
+            Configure
+          </Button>
+        </div>
+
+        {status.has_earmark_conflict && (
+          <div
+            data-testid="conflict-alert"
+            className="rounded-[var(--radius-md)] border border-[var(--warning-border)] bg-[var(--warning-bg)] p-3.5 text-xs text-[var(--warning)] flex items-start gap-2.5"
+          >
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+            <div>
+              <div className="font-semibold">Shared Balance Overlap Detected</div>
+              <p className="mt-0.5 leading-relaxed opacity-90">
+                {status.conflict_details ||
+                  "The designated emergency account also carries earmarked savings goals. Verify available liquidity."}
+              </p>
+            </div>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-raised)] p-4">
+          <div>
+            <div className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
+              Current Reserve
+            </div>
+            <div className="mt-1 text-2xl font-bold font-tabular text-[var(--text)]">
+              ${status.current_savings}
+            </div>
+            <div className="text-xs text-[var(--text-muted)] font-tabular mt-0.5">
+              of ${status.target_amount} target
+            </div>
+          </div>
+
+          <div>
+            <div className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
+              Estimated Coverage
+            </div>
+            <div className="mt-1 text-2xl font-bold font-tabular text-[var(--accent-text)]">
+              {coverageMonths} mo
+            </div>
+            <div className="text-xs text-[var(--text-muted)] font-tabular mt-0.5">
+              Goal: {status.target_months} months
+            </div>
+          </div>
+
+          <div className="sm:text-right">
+            <div className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
+              Monthly Essentials
+            </div>
+            <div className="mt-1 text-lg font-semibold font-tabular text-[var(--text)]">
+              ${status.monthly_essential_expense}/mo
+            </div>
+            <div className="text-xs text-[var(--text-muted)] mt-0.5">
+              {status.is_override
+                ? `Computed: $${status.computed_monthly_expense}/mo`
+                : `Avg across last ${status.lookback_days} days`}
+            </div>
           </div>
         </div>
 
-        {/* Progress Bar */}
-        <div
-          data-testid="progress-bar"
-          className="w-full bg-[var(--surface-raised)] rounded-full h-3 overflow-hidden border border-[var(--border)]/50"
-        >
-          <div
-            className={`h-full transition-all duration-500 animate-xaku-bar ${
-              isFullyFunded ? "bg-[var(--positive)]" : "bg-[var(--accent)]"
-            }`}
-            style={{ width: `${Math.min(100, Math.max(0, status.progress_percent))}%` }}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-semibold font-tabular text-[var(--text)]">
+              {status.progress_percent.toFixed(1)}%
+            </span>
+            <span className="font-tabular text-[var(--text-muted)]">
+              Remaining needed: ${status.remaining_target}
+            </span>
+          </div>
+          <ProgressIndicator
+            value={status.progress_percent}
+            max={100}
+            tone={tone}
+            label="Emergency fund coverage progress"
+            height="lg"
           />
         </div>
 
-        <div className="flex justify-between items-center text-xs text-[var(--text-muted)] pt-1">
-          <span>
-            Remaining needed:{" "}
-            {isProviderMounted ? remainingDual.primary : `$${status.remaining_target}`}
-          </span>
-          <span>Coverage: {status.target_months} months</span>
-        </div>
-      </div>
-
-      {/* Metrics Breakdown Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-[var(--border)]/60">
-        <div className="p-3 bg-[var(--surface-raised)]/50 border border-[var(--border)]/40 rounded-lg">
-          <div className="text-xs text-[var(--text-muted)] mb-1">Monthly Essential Spend</div>
-          <div className="text-base font-semibold font-mono text-main">
-            {isProviderMounted ? monthlyDual.primary : `$${status.monthly_essential_expense}`}
-            <span className="text-xs font-normal font-sans text-[var(--text-muted)]"> / mo</span>
-          </div>
-          {isProviderMounted && monthlyDual.secondary && (
-            <div className="text-[11px] font-mono text-[var(--text-muted)] mt-0.5">
-              {monthlyDual.secondary} / mo
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[var(--border-subtle)] text-xs">
+          <div className="flex items-start gap-2">
+            <Landmark className="w-4 h-4 text-[var(--accent-text)] shrink-0 mt-0.5" />
+            <div>
+              <div className="font-semibold text-[var(--text)]">Backing Liquidity</div>
+              <div className="text-[var(--text-muted)] mt-0.5">{sourceLabel}</div>
             </div>
-          )}
-          <div className="mt-1.5 flex items-center gap-1">
-            <span
-              data-testid="expense-source-badge"
-              className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${
-                status.is_override
-                  ? "bg-amber-500/10 text-amber-500 border border-amber-500/20"
-                  : "bg-blue-500/10 text-blue-500 border border-blue-500/20"
-              }`}
-            >
-              {status.is_override ? "Manual Override" : "90-Day Lookback"}
-            </span>
           </div>
-        </div>
-
-        <div className="p-3 bg-[var(--surface-raised)]/50 border border-[var(--border)]/40 rounded-lg">
-          <div className="text-xs text-[var(--text-muted)] mb-1">Backing Account / Goal</div>
-          <div className="text-base font-semibold text-main truncate">
-            {status.designated_account_name ||
-              status.designated_goal_name ||
-              "Unassigned"}
-          </div>
-          <div className="mt-1.5 text-[10px] text-[var(--text-muted)]">
-            {status.designated_account_id
-              ? "Designated Bank Account"
-              : status.designated_goal_id
-              ? "Dedicated Savings Goal"
-              : "No specific account mapped"}
-          </div>
-        </div>
-
-        <div className="p-3 bg-[var(--surface-raised)]/50 border border-[var(--border)]/40 rounded-lg">
-          <div className="text-xs text-[var(--text-muted)] mb-1">Historical Analytics</div>
-          <div className="text-base font-semibold font-mono text-main">
-            {isProviderMounted ? computedDual.primary : `$${status.computed_monthly_expense}`}
-            <span className="text-xs font-normal font-sans text-[var(--text-muted)]"> / mo</span>
-          </div>
-          {isProviderMounted && computedDual.secondary && (
-            <div className="text-[11px] font-mono text-[var(--text-muted)] mt-0.5">
-              {computedDual.secondary} / mo
+          <div className="flex items-start gap-2">
+            <Target className="w-4 h-4 text-[var(--info)] shrink-0 mt-0.5" />
+            <div>
+              <div className="font-semibold text-[var(--text)]">Essential Baseline</div>
+              <div className="text-[var(--text-muted)] mt-0.5">
+                {status.is_override
+                  ? "Using your custom manual monthly essential expense override."
+                  : `Derived from essential spending transactions over the past ${status.lookback_days} days.`}
+              </div>
             </div>
-          )}
-          <div className="mt-1.5 flex items-center gap-1 text-[10px] text-[var(--text-muted)]">
-            <Info className="w-3 h-3" />
-            <span>Essential category filter ({status.lookback_days} days)</span>
           </div>
         </div>
-      </div>
-    </div>
+
+        {isFunded && (
+          <StatusBadge tone="positive">
+            Full {status.target_months}-month safety net funded
+          </StatusBadge>
+        )}
+      </CardContent>
+    </Card>
   );
 };

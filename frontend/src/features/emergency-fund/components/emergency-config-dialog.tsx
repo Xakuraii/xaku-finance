@@ -1,13 +1,20 @@
 import React, { useState, useEffect } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import * as Dialog from "@radix-ui/react-dialog";
-import { Shield, X, AlertCircle } from "lucide-react";
+import { Shield, AlertCircle } from "lucide-react";
 import { Account } from "@/features/accounts/types";
 import { SavingsGoal } from "@/features/savings/api/savings-api";
 import {
   EmergencyFundStatus,
   updateEmergencyFundConfig,
 } from "../api/emergency-fund-api";
+import {
+  Button,
+  DialogShell,
+  Field,
+  SegmentedControl,
+  SelectInput,
+  TextInput,
+} from "@/components/ui";
 
 interface EmergencyConfigDialogProps {
   open: boolean;
@@ -70,13 +77,12 @@ export const EmergencyConfigDialog: React.FC<EmergencyConfigDialogProps> = ({
     mutationFn: updateEmergencyFundConfig,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["emergency-fund-status"] });
+      queryClient.invalidateQueries({ queryKey: ["emergency-fund-projection"] });
       onOpenChange(false);
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       const msg =
-        err?.response?.data?.detail ||
-        err?.message ||
-        "Failed to update emergency fund settings.";
+        err instanceof Error ? err.message : "Failed to update emergency fund settings.";
       setErrorMessage(msg);
     },
   });
@@ -108,200 +114,152 @@ export const EmergencyConfigDialog: React.FC<EmergencyConfigDialogProps> = ({
   };
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 animate-fade-in" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg bg-[var(--surface)] border border-[var(--border)] rounded-xl shadow-2xl p-6 z-50 focus:outline-none">
-          <div className="flex items-center justify-between pb-4 border-b border-[var(--border)]">
-            <div className="flex items-center gap-2">
-              <Shield className="w-5 h-5 text-[var(--accent)]" />
-              <Dialog.Title className="text-lg font-semibold text-main">
-                Configure Emergency Fund
-              </Dialog.Title>
-            </div>
-            <Dialog.Close className="text-[var(--text-muted)] hover:text-main p-1 rounded-md">
-              <X className="w-5 h-5" />
-            </Dialog.Close>
+    <DialogShell
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Configure Emergency Fund"
+      description="Set target months of coverage, essential expense baseline, and backing account or goal."
+      icon={<Shield className="w-4 h-4" />}
+      size="lg"
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {errorMessage && (
+          <div className="p-3 bg-[var(--negative-bg)] border border-[var(--negative-border)] rounded-[var(--radius-md)] flex items-center gap-2 text-xs text-[var(--negative)]">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{errorMessage}</span>
           </div>
+        )}
 
-          <form onSubmit={handleSubmit} className="space-y-4 pt-4">
-            {errorMessage && (
-              <div className="p-3 bg-danger/10 border border-danger/30 rounded-lg flex items-center gap-2 text-sm text-[var(--negative)]">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>{errorMessage}</span>
-              </div>
-            )}
-
-            {/* Coverage Target in Months */}
-            <div>
-              <label className="block text-sm font-medium text-muted mb-1">
-                Target Coverage (Months)
-              </label>
-              <div className="flex gap-2 mb-2">
+        <Field label="Target Coverage (Months)">
+          {({ id, describedBy }) => (
+            <div className="space-y-2">
+              <div className="grid grid-cols-4 gap-2">
                 {[3, 6, 9, 12].map((m) => (
-                  <button
+                  <Button
                     key={m}
                     type="button"
+                    size="sm"
+                    variant={targetMonths === m ? "primary" : "secondary"}
                     onClick={() => setTargetMonths(m)}
-                    className={`flex-1 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
-                      targetMonths === m
-                        ? "bg-gold border-[var(--accent)]"
-                        : "bg-[var(--surface-raised)] text-muted border-[var(--border)] hover:border-text-muted"
-                    }`}
                   >
                     {m} Months
-                  </button>
+                  </Button>
                 ))}
               </div>
-              <input
+              <TextInput
+                id={id}
+                aria-describedby={describedBy}
                 type="number"
-                min="1"
-                max="60"
+                min={1}
+                max={60}
                 value={targetMonths}
-                onChange={(e) => setTargetMonths(parseInt(e.target.value) || 1)}
-                className="w-full px-3 py-2 bg-[var(--surface-raised)] border border-[var(--border)] rounded-lg text-sm text-main focus:outline-none focus:border-[var(--accent)]"
+                onChange={(e) => setTargetMonths(parseInt(e.target.value, 10) || 1)}
+                className="font-mono"
               />
             </div>
+          )}
+        </Field>
 
-            {/* Essential Expenses Calculation Source */}
-            <div className="p-3 bg-[var(--surface-raised)]/50 rounded-lg border border-[var(--border)]/60 space-y-2">
-              <label className="block text-sm font-medium text-main">
-                Monthly Essential Expenses Source
-              </label>
-              <div className="flex items-center gap-4 text-sm">
-                <label className="flex items-center gap-2 cursor-pointer text-muted">
-                  <input
-                    type="radio"
-                    name="expense-source"
-                    checked={!isOverride}
-                    onChange={() => setIsOverride(false)}
-                    className="accent-primary"
-                  />
-                  <span>
-                    Computed from 90-day history (${status.computed_monthly_expense}/mo)
-                  </span>
-                </label>
-              </div>
-              <div className="flex items-center gap-4 text-sm">
-                <label className="flex items-center gap-2 cursor-pointer text-muted">
-                  <input
-                    type="radio"
-                    name="expense-source"
-                    checked={isOverride}
-                    onChange={() => setIsOverride(true)}
-                    className="accent-primary"
-                  />
-                  <span>Manual Override</span>
-                </label>
-              </div>
+        <div className="p-3.5 bg-[var(--surface-raised)] rounded-[var(--radius-md)] border border-[var(--border)] space-y-2.5">
+          <div className="text-xs font-semibold text-[var(--text)]">
+            Monthly Essential Expenses Source
+          </div>
+          <label className="flex items-center gap-2 cursor-pointer text-xs text-[var(--text-secondary)]">
+            <input
+              type="radio"
+              name="expense-source"
+              checked={!isOverride}
+              onChange={() => setIsOverride(false)}
+              className="accent-[var(--accent)]"
+            />
+            <span>Computed from 90-day history (${status.computed_monthly_expense}/mo)</span>
+          </label>
+          <label className="flex items-center gap-2 cursor-pointer text-xs text-[var(--text-secondary)]">
+            <input
+              type="radio"
+              name="expense-source"
+              checked={isOverride}
+              onChange={() => setIsOverride(true)}
+              className="accent-[var(--accent)]"
+            />
+            <span>Manual Override</span>
+          </label>
 
-              {isOverride && (
-                <div className="pt-2">
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0.01"
-                    placeholder="e.g. 500.00"
-                    value={overrideAmount}
-                    onChange={(e) => setOverrideAmount(e.target.value)}
-                    className="w-full px-3 py-2 bg-[var(--surface)] border border-[var(--border)] rounded-lg text-sm text-main focus:outline-none focus:border-[var(--accent)]"
-                  />
-                  <p className="text-xs text-[var(--text-muted)] mt-1">
-                    Explicitly override computed essential spending with your own baseline.
-                  </p>
-                </div>
-              )}
+          {isOverride && (
+            <div className="pt-1">
+              <TextInput
+                type="number"
+                step="0.01"
+                min="0.01"
+                placeholder="e.g. 500.00"
+                value={overrideAmount}
+                onChange={(e) => setOverrideAmount(e.target.value)}
+                className="font-mono"
+              />
+              <p className="text-[11px] text-[var(--text-muted)] mt-1">
+                Explicitly override computed essential spending with your own baseline.
+              </p>
             </div>
+          )}
+        </div>
 
-            {/* Designated Source */}
-            <div>
-              <label className="block text-sm font-medium text-muted mb-1">
-                Backing Savings Source
-              </label>
-              <div className="grid grid-cols-3 gap-2 mb-2">
-                <button
-                  type="button"
-                  onClick={() => setSourceType("account")}
-                  className={`py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
-                    sourceType === "account"
-                      ? "bg-gold border-[var(--accent)]"
-                      : "bg-[var(--surface-raised)] text-muted border-[var(--border)]"
-                  }`}
-                >
-                  Bank Account
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSourceType("goal")}
-                  className={`py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
-                    sourceType === "goal"
-                      ? "bg-gold border-[var(--accent)]"
-                      : "bg-[var(--surface-raised)] text-muted border-[var(--border)]"
-                  }`}
-                >
-                  Savings Goal
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSourceType("none")}
-                  className={`py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
-                    sourceType === "none"
-                      ? "bg-gold border-[var(--accent)]"
-                      : "bg-[var(--surface-raised)] text-muted border-[var(--border)]"
-                  }`}
-                >
-                  None
-                </button>
-              </div>
+        <Field label="Backing Savings Source">
+          {({ id, describedBy }) => (
+            <div className="space-y-2.5">
+              <SegmentedControl
+                value={sourceType}
+                onChange={(val) => setSourceType(val as "account" | "goal" | "none")}
+                options={[
+                  { value: "account", label: "Bank Account" },
+                  { value: "goal", label: "Savings Goal" },
+                  { value: "none", label: "None" },
+                ]}
+                className="w-full"
+                ariaLabel="Backing savings source"
+              />
 
               {sourceType === "account" && (
-                <select
+                <SelectInput
+                  id={id}
+                  aria-describedby={describedBy}
                   value={designatedAccountId}
                   onChange={(e) => setDesignatedAccountId(e.target.value)}
-                  className="w-full px-3 py-2 bg-[var(--surface-raised)] border border-[var(--border)] rounded-lg text-sm text-main focus:outline-none focus:border-[var(--accent)]"
                 >
                   {activeAccounts.map((a) => (
                     <option key={a.id} value={a.id}>
                       {a.name} ({a.account_type})
                     </option>
                   ))}
-                </select>
+                </SelectInput>
               )}
 
               {sourceType === "goal" && (
-                <select
+                <SelectInput
+                  id={id}
+                  aria-describedby={describedBy}
                   value={designatedGoalId}
                   onChange={(e) => setDesignatedGoalId(e.target.value)}
-                  className="w-full px-3 py-2 bg-[var(--surface-raised)] border border-[var(--border)] rounded-lg text-sm text-main focus:outline-none focus:border-[var(--accent)]"
                 >
                   {activeGoals.map((g) => (
                     <option key={g.id} value={g.id}>
                       {g.name} (${g.current_amount} / ${g.target_amount})
                     </option>
                   ))}
-                </select>
+                </SelectInput>
               )}
             </div>
+          )}
+        </Field>
 
-            <div className="flex justify-end gap-2 pt-4 border-t border-[var(--border)]">
-              <button
-                type="button"
-                onClick={() => onOpenChange(false)}
-                className="px-4 py-2 text-sm text-muted hover:text-main transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={mutation.isPending}
-                className="px-4 py-2 text-sm bg-gold rounded-lg hover:bg-[var(--accent)]/90 transition-colors disabled:opacity-50"
-              >
-                {mutation.isPending ? "Saving..." : "Save Configuration"}
-              </button>
-            </div>
-          </form>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+        <div className="flex justify-end gap-2.5 pt-3 border-t border-[var(--border-subtle)]">
+          <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="primary" disabled={mutation.isPending}>
+            {mutation.isPending ? "Saving..." : "Save Configuration"}
+          </Button>
+        </div>
+      </form>
+    </DialogShell>
   );
 };

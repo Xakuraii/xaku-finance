@@ -1,173 +1,173 @@
 import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Plus, PiggyBank, TrendingDown, DollarSign, Wallet } from "lucide-react";
-import { fetchBudgetOverview, fetchBudgets } from "../api/budgets-api";
+import { Plus, PieChart, AlertCircle } from "lucide-react";
+import { fetchBudgets, fetchBudgetOverview } from "../api/budgets-api";
+import { fetchCategories } from "@/features/categories/api";
+import { Budget } from "../types";
 import { BudgetCard } from "./budget-card";
 import { CreateBudgetDialog } from "./create-budget-dialog";
-import { Budget, BudgetOverview } from "../types";
+import {
+  Button,
+  EmptyState,
+  ErrorState,
+  MetricCard,
+  PageHeader,
+  SegmentedControl,
+  Skeleton,
+} from "@/components/ui";
+import { useCurrency } from "@/lib/currency-context";
 
-interface BudgetListProps {
-  categories?: Array<{ id: string; name: string; kind: string }>;
-  defaultCurrency?: string;
-}
-
-export const BudgetList: React.FC<BudgetListProps> = ({
-  categories = [],
-  defaultCurrency = "USD",
-}) => {
-  const [createDialogOpen, setCreateDialogOpen] = useState(false);
+export const BudgetList: React.FC = () => {
+  const { mode } = useCurrency();
+  const primaryCurrency = mode === "KHR" ? "KHR" : "USD";
+  const [showArchived, setShowArchived] = useState(false);
+  const [dialogOpen, setDialogOpen] = useState(false);
   const [editingBudget, setEditingBudget] = useState<Budget | null>(null);
-  const [includeArchived, setIncludeArchived] = useState(false);
-  const [requestedCurrency, setRequestedCurrency] = useState<string>();
 
-  const { data: budgets = [], isLoading: budgetsLoading, error: listError, refetch } = useQuery<Budget[]>({
-    queryKey: ["budgets", includeArchived],
-    queryFn: () => fetchBudgets(includeArchived),
+  const {
+    data: budgets = [],
+    isLoading,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: ["budgets", showArchived],
+    queryFn: () => fetchBudgets(showArchived),
   });
 
-  const currencies = [...new Set([defaultCurrency, ...budgets.filter((b) => !b.is_archived).map((b) => b.currency)])];
-  const summaryCurrency = requestedCurrency && currencies.includes(requestedCurrency)
-    ? requestedCurrency
-    : defaultCurrency;
-  const { data: overview, error: overviewError, refetch: refetchOverview } = useQuery<BudgetOverview>({
-    queryKey: ["budgets", "overview", summaryCurrency],
-    queryFn: () => fetchBudgetOverview(summaryCurrency),
+  const { data: overview } = useQuery({
+    queryKey: ["budget-overview", primaryCurrency],
+    queryFn: () => fetchBudgetOverview(primaryCurrency),
   });
+
+  const { data: categories = [] } = useQuery({
+    queryKey: ["categories"],
+    queryFn: () => fetchCategories(),
+  });
+
+  const handleOpenCreate = () => {
+    setEditingBudget(null);
+    setDialogOpen(true);
+  };
+
+  const handleEdit = (budget: Budget) => {
+    setEditingBudget(budget);
+    setDialogOpen(true);
+  };
+
+  const visibleBudgets = showArchived
+    ? budgets.filter((b) => b.is_archived)
+    : budgets.filter((b) => !b.is_archived);
+
+  const overBudgetCount = visibleBudgets.filter(
+    (b) => b.current_period?.health_status === "over_budget"
+  ).length;
 
   return (
     <div className="space-y-6">
-      {/* Header and Action */}
-      <div className="workspace-page-header">
-        <div>
-          <h1 className="workspace-page-title">
-            <PiggyBank className="w-6 h-6 text-gold" />
-            Budgets
-          </h1>
-          <p className="text-xs text-muted mt-1">
-            Set spending limits and see what remains this period.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <label className="flex items-center gap-1.5 text-xs text-muted cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={includeArchived}
-              onChange={(e) => setIncludeArchived(e.target.checked)}
-              className="rounded border-[var(--border)] accent-[var(--accent)]"
+      <PageHeader
+        title="Budgets & Spending Limits"
+        subtitle="Track monthly envelopes, rollover balances, and flexible allowances feeding Safe-to-Spend."
+        actions={
+          <div className="flex flex-wrap items-center gap-2.5">
+            <SegmentedControl
+              value={showArchived ? "archived" : "active"}
+              onChange={(val) => setShowArchived(val === "archived")}
+              options={[
+                { value: "active", label: "Active" },
+                { value: "archived", label: "Archived" },
+              ]}
+              ariaLabel="Filter budgets by status"
             />
-            Show archived
-          </label>
-          <button
-            type="button"
-            onClick={() => {
-              setEditingBudget(null);
-              setCreateDialogOpen(true);
-            }}
-            className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg bg-gold hover:opacity-90 transition-all cursor-pointer shadow-xs"
-          >
-            <Plus className="w-4 h-4" />
-            New Budget
-          </button>
-        </div>
-      </div>
-
-      <section aria-label="Current budget totals" className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-display text-base font-bold">Current budget totals</h2>
-          <label className="flex items-center gap-2 text-xs text-muted">
-            Totals currency
-            <select
-              value={summaryCurrency}
-              onChange={(event) => setRequestedCurrency(event.target.value)}
-              className="rounded-lg border border-subtle bg-surface px-2.5 py-2 text-main"
+            <Button
+              variant="primary"
+              size="md"
+              onClick={handleOpenCreate}
+              leftIcon={<Plus className="w-4 h-4" />}
             >
-              {currencies.map((code) => <option key={code} value={code}>{code}</option>)}
-            </select>
-          </label>
-        </div>
-        {overview ? (
-          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {[
-              { label: "Budgeted", value: overview.total_budgeted, Icon: Wallet },
-              { label: "Spent", value: overview.total_spent, Icon: TrendingDown },
-              { label: "Remaining", value: overview.total_remaining, Icon: DollarSign },
-            ].map(({ label, value, Icon }) => (
-              <div key={label} className="rounded-xl border border-subtle bg-surface p-4">
-                <dt className="flex items-center gap-2 text-xs text-muted">
-                  <Icon className="size-4 text-gold" aria-hidden="true" />
-                  {label}
-                </dt>
-                <dd className="mt-1 break-words font-tabular text-xl font-bold">
-                  {value} <span className="text-xs font-normal text-muted">{overview.currency}</span>
-                </dd>
-              </div>
-            ))}
-          </dl>
-        ) : overviewError ? (
-          <div role="alert" className="rounded-xl border border-subtle bg-surface p-4 text-sm text-negative">
-            Could not load budget totals.
-            <button type="button" onClick={() => void refetchOverview()} className="ml-2 cursor-pointer font-semibold text-gold">Try again</button>
+              New Budget
+            </Button>
           </div>
-        ) : (
-          <p role="status" className="text-sm text-muted">Loading budget totals…</p>
-        )}
-      </section>
+        }
+      />
 
-      {/* Budgets Grid */}
-      {budgetsLoading ? (
+      {overview && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <MetricCard
+            label={`Total Allocated (${overview.currency})`}
+            value={`${overview.total_budgeted} ${overview.currency}`}
+            tone="accent"
+            hint={`${overview.budgets.length} tracked envelope${overview.budgets.length === 1 ? "" : "s"}`}
+          />
+          <MetricCard
+            label={`Total Spent (${overview.currency})`}
+            value={`${overview.total_spent} ${overview.currency}`}
+            tone={overview.total_remaining_minor < 0 ? "negative" : "default"}
+          />
+          <MetricCard
+            label={`Remaining (${overview.currency})`}
+            value={`${overview.total_remaining} ${overview.currency}`}
+            tone={overview.total_remaining_minor >= 0 ? "positive" : "negative"}
+          />
+          <MetricCard
+            label="Over-Budget Alerts"
+            value={String(overBudgetCount)}
+            tone={overBudgetCount > 0 ? "negative" : "positive"}
+            hint={overBudgetCount > 0 ? "Envelopes exceeded limit" : "All active budgets within cap"}
+            icon={<AlertCircle className="w-4 h-4" />}
+          />
+        </div>
+      )}
+
+      {isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {[1, 2].map((i) => (
-            <div
-              key={i}
-              className="h-40 rounded-xl border border-[var(--border)] bg-[var(--surface)] animate-pulse"
-            />
-          ))}
+          <Skeleton className="h-56" />
+          <Skeleton className="h-56" />
+          <Skeleton className="h-56" />
         </div>
-      ) : listError && budgets.length === 0 ? (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-subtle bg-surface p-4 text-sm">
-          <p className="text-negative">Could not load budgets. {listError.message}</p>
-          <button type="button" onClick={() => void refetch()} className="cursor-pointer font-semibold text-gold">Try again</button>
-        </div>
-      ) : budgets.length === 0 ? (
-        <div className="py-12 text-center rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface-raised)] text-muted">
-          <PiggyBank className="w-10 h-10 mx-auto mb-3 opacity-60 text-gold" />
-          <h3 className="font-semibold text-main">No active budgets</h3>
-          <p className="text-xs text-muted max-w-sm mx-auto mt-1 mb-4">
-            Create your first budget to monitor spending against your monthly and weekly goals.
-          </p>
-          <button
-            type="button"
-            onClick={() => setCreateDialogOpen(true)}
-            className="px-4 py-2 text-xs font-semibold rounded-lg bg-gold hover:opacity-90 transition-all cursor-pointer"
-          >
-            Create Budget
-          </button>
-        </div>
+      ) : error ? (
+        <ErrorState
+          title="Unable to load budgets"
+          message={error instanceof Error ? error.message : "Failed to load budget data."}
+          onRetry={() => refetch()}
+        />
+      ) : visibleBudgets.length === 0 ? (
+        <EmptyState
+          icon={<PieChart className="w-7 h-7" />}
+          title={showArchived ? "No archived budgets" : "No active budgets yet"}
+          description={
+            showArchived
+              ? "Budgets you archive will appear here for reference."
+              : "Create a category budget to monitor spending limits, carry forward positive rollovers, and fund your daily spending allowance."
+          }
+          action={
+            !showArchived ? (
+              <Button
+                variant="primary"
+                size="md"
+                onClick={handleOpenCreate}
+                leftIcon={<Plus className="w-4 h-4" />}
+              >
+                Create First Budget
+              </Button>
+            ) : undefined
+          }
+        />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {budgets.map((b) => (
-            <BudgetCard
-              key={b.id}
-              budget={b}
-              onEdit={(target) => {
-                setEditingBudget(target);
-                setCreateDialogOpen(true);
-              }}
-            />
+          {visibleBudgets.map((budget) => (
+            <BudgetCard key={budget.id} budget={budget} onEdit={handleEdit} />
           ))}
         </div>
       )}
 
-      {/* Create / Edit Modal */}
       <CreateBudgetDialog
-        open={createDialogOpen}
-        onOpenChange={(v) => {
-          setCreateDialogOpen(v);
-          if (!v) setEditingBudget(null);
+        open={dialogOpen}
+        onOpenChange={(open) => {
+          setDialogOpen(open);
+          if (!open) setEditingBudget(null);
         }}
         categories={categories}
-        defaultCurrency={defaultCurrency}
+        defaultCurrency={primaryCurrency}
         editingBudget={editingBudget}
       />
     </div>

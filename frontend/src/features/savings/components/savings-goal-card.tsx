@@ -1,193 +1,236 @@
 import React from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  Sparkles,
+  PiggyBank,
+  Plus,
+  Pencil,
   Archive,
   RotateCcw,
+  BookmarkCheck,
+  Landmark,
+  AlertTriangle,
   Calendar,
-  Wallet,
-  PlusCircle,
-  TrendingUp,
-  Pencil,
 } from "lucide-react";
-import { SavingsGoal, archiveSavingsGoal, restoreSavingsGoal } from "../api/savings-api";
+import { SavingsGoal } from "../api/savings-api";
 import { formatMoney } from "@/lib/money";
+import {
+  Button,
+  Card,
+  CardContent,
+  IconButton,
+  ProgressIndicator,
+  StatusBadge,
+} from "@/components/ui";
 
 interface SavingsGoalCardProps {
   goal: SavingsGoal;
-  onContribute: (goal: SavingsGoal) => void;
-  onViewProjection?: (goal: SavingsGoal) => void;
+  isSelected?: boolean;
+  onSelect?: (goal: SavingsGoal) => void;
+  onContribute?: (goal: SavingsGoal) => void;
   onEdit?: (goal: SavingsGoal) => void;
+  onArchive?: (goal: SavingsGoal) => void;
+  onRestore?: (goal: SavingsGoal) => void;
 }
 
 export const SavingsGoalCard: React.FC<SavingsGoalCardProps> = ({
   goal,
+  isSelected = false,
+  onSelect,
   onContribute,
-  onViewProjection,
   onEdit,
+  onArchive,
+  onRestore,
 }) => {
-  const queryClient = useQueryClient();
+  const minorUnit = goal.minor_unit ?? 2;
+  const remainingMinor = Math.max(0, goal.target_amount_minor - goal.current_amount_minor);
+  const progressTone = goal.is_overfunded
+    ? "positive"
+    : goal.status === "paused"
+    ? "warning"
+    : "accent";
 
-  const archiveMutation = useMutation({
-    mutationFn: () => archiveSavingsGoal(goal.id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["savings-goals"] });
-      queryClient.invalidateQueries({ queryKey: ["accounts"] });
-    },
-  });
-
-  const restoreMutation = useMutation({
-    mutationFn: () => restoreSavingsGoal(goal.id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["savings-goals"] });
-      queryClient.invalidateQueries({ queryKey: ["accounts"] });
-    },
-  });
-
-  const isAchieved = goal.status === "achieved";
-  const isArchived = goal.is_archived;
+  const isEarmark = goal.strategy === "earmark";
 
   return (
-    <div
-      data-testid={`savings-goal-card-${goal.id}`}
-      className={`rounded-xl border p-5 text-main shadow-xs relative overflow-hidden transition-all ${
-        isArchived
-          ? "border-[var(--border)] opacity-60 bg-[var(--surface-raised)]"
-          : "border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border-strong)]"
-      }`}
+    <Card
+      onClick={() => onSelect?.(goal)}
+      className={
+        isSelected
+          ? "border-[var(--accent-border)] ring-1 ring-[var(--accent-soft)] transition-colors cursor-pointer"
+          : onSelect
+          ? "hover:border-[var(--border-strong)] transition-colors cursor-pointer"
+          : undefined
+      }
     >
-      {/* Top Header */}
-      <div className="flex items-start justify-between gap-3 mb-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <h4 className="font-semibold text-base text-main">{goal.name}</h4>
-            {isAchieved && (
-              <span
-                data-testid="achieved-pill"
-                className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-[var(--positive-bg)] text-[var(--positive)] border border-[var(--positive-border)]"
-              >
-                <Sparkles className="w-3 h-3" />
-                Achieved
-              </span>
-            )}
+      <CardContent className="p-5 space-y-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start gap-3 min-w-0">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-md)] border border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-text)]">
+              <PiggyBank className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="font-semibold text-[15px] text-[var(--text)] truncate">
+                  {goal.name}
+                </h3>
+                {goal.status === "paused" && <StatusBadge tone="warning">Paused</StatusBadge>}
+                {goal.status === "achieved" && <StatusBadge tone="positive">Achieved</StatusBadge>}
+              </div>
+
+              <div className="flex items-center gap-2 mt-1 flex-wrap text-xs text-[var(--text-muted)]">
+                <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-raised)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                  {isEarmark ? (
+                    <>
+                      <BookmarkCheck className="w-3 h-3 text-[var(--info)]" />
+                      Reserved Earmark
+                    </>
+                  ) : (
+                    <>
+                      <Landmark className="w-3 h-3 text-[var(--accent-text)]" />
+                      Dedicated Account
+                    </>
+                  )}
+                </span>
+                {goal.linked_account_name && (
+                  <span className="truncate">{goal.linked_account_name}</span>
+                )}
+                {goal.target_date && (
+                  <span className="inline-flex items-center gap-1 font-tabular">
+                    <Calendar className="w-3 h-3" />
+                    {goal.target_date}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
             {goal.is_overfunded && (
               <span
                 data-testid="overfunded-pill"
-                className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-[var(--warning-bg)] text-[var(--warning)] border border-[var(--warning-border)]"
+                className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--warning-border)] bg-[var(--warning-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--warning)] font-tabular"
               >
-                +{formatMoney(goal.overfunded_amount_minor, goal.currency, "en-US", goal.minor_unit ?? 2)} Over
-              </span>
-            )}
-            {isArchived && (
-              <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[var(--surface-raised)] text-muted border border-[var(--border)]">
-                Archived
-              </span>
-            )}
-          </div>
-          <div className="flex items-center gap-3 text-xs text-muted mt-1">
-            <span className="capitalize">{goal.strategy.replace("_", " ")}</span>
-            {goal.linked_account_name && (
-              <span className="flex items-center gap-1">
-                <Wallet className="w-3 h-3 text-gold" />
-                {goal.linked_account_name}
-              </span>
-            )}
-            {goal.target_date && (
-              <span className="flex items-center gap-1">
-                <Calendar className="w-3 h-3" />
-                Due {goal.target_date}
+                <AlertTriangle className="w-3 h-3" />+
+                {formatMoney(goal.overfunded_amount_minor, goal.currency, "en-US", minorUnit)} Over
               </span>
             )}
           </div>
         </div>
 
-        {/* Action icons */}
-        <div className="flex items-center gap-1">
-          {onEdit && !isArchived && (
-            <button
-              onClick={() => onEdit(goal)}
-              title="Edit savings goal"
-              className="p-1.5 rounded-md hover:bg-[var(--surface-hover)] text-muted hover:text-main transition-colors cursor-pointer"
-            >
-              <Pencil className="w-4 h-4" />
-            </button>
-          )}
-          {onViewProjection && (
-            <button
-              onClick={() => onViewProjection(goal)}
-              title="View projection"
-              className="p-1.5 rounded-md hover:bg-[var(--surface-hover)] text-muted hover:text-gold transition-colors"
-            >
-              <TrendingUp className="w-4 h-4" />
-            </button>
-          )}
-          {isArchived ? (
-            <button
-              onClick={() => restoreMutation.mutate()}
-              title="Restore goal"
-              className="p-1.5 rounded-md hover:bg-[var(--surface-hover)] text-muted hover:text-main transition-colors"
-            >
-              <RotateCcw className="w-4 h-4" />
-            </button>
-          ) : (
-            <button
-              onClick={() => archiveMutation.mutate()}
-              title="Archive goal (releases earmarks)"
-              className="p-1.5 rounded-md hover:bg-[var(--surface-hover)] text-muted hover:text-[var(--negative)] transition-colors"
-            >
-              <Archive className="w-4 h-4" />
-            </button>
-          )}
-        </div>
-      </div>
+        <div className="grid grid-cols-3 gap-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-raised)] p-3">
+          <div>
+            <div className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
+              Saved
+            </div>
+            <div className="mt-0.5 text-base font-bold font-tabular text-[var(--text)]">
+              {goal.current_amount}
+            </div>
+            <div className="text-[10px] text-[var(--text-muted)]">{goal.currency}</div>
+          </div>
 
-      {/* Progress & Amounts */}
-      <div className="space-y-2 mb-4">
-        <div className="flex items-baseline justify-between">
-          <span className="text-xl font-bold text-main font-mono">
-            {goal.current_amount}{" "}
-            <span className="text-xs font-normal text-muted">{goal.currency}</span>
-          </span>
-          <span className="text-xs text-muted font-mono">
-            Target: {goal.target_amount} {goal.currency}
-          </span>
+          <div>
+            <div className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
+              Remaining
+            </div>
+            <div className="mt-0.5 text-sm font-semibold font-tabular text-[var(--text)]">
+              {formatMoney(remainingMinor, goal.currency, "en-US", minorUnit)}
+            </div>
+          </div>
+
+          <div className="text-right">
+            <div className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
+              Target Goal
+            </div>
+            <div className="mt-0.5 text-xs font-medium font-tabular text-[var(--text-secondary)]">
+              Target: {goal.target_amount} {goal.currency}
+            </div>
+          </div>
         </div>
 
-        {/* Progress bar */}
-        <div className="w-full h-2.5 rounded-full bg-[var(--surface-raised)] overflow-hidden">
-          <div
-            className={`h-full transition-all duration-500 ${
-              isAchieved
-                ? "bg-gradient-to-r from-[var(--positive)] to-[var(--positive)]"
-                : "bg-gradient-to-r from-[var(--accent)] to-[var(--accent)]"
-            }`}
-            style={{ width: `${Math.min(100, goal.progress_percent)}%` }}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-semibold font-tabular text-[var(--text)]">
+              {goal.progress_percent.toFixed(1)}% funded
+            </span>
+            {goal.unallocated_capacity > 0 && (
+              <span className="text-[11px] text-[var(--text-muted)] font-tabular">
+                Capacity:{" "}
+                {formatMoney(goal.unallocated_capacity, goal.currency, "en-US", minorUnit)}{" "}
+                available
+              </span>
+            )}
+          </div>
+          <ProgressIndicator
+            value={goal.progress_percent}
+            max={100}
+            tone={progressTone}
+            label={`${goal.name} savings progress`}
+            height="md"
           />
         </div>
 
-        <div className="flex justify-between text-xs text-muted">
-          <span>{goal.progress_percent.toFixed(1)}% funded</span>
-          {goal.linked_account_id && (
-            <span className="text-[11px] text-muted">
-              Capacity: {formatMoney(goal.unallocated_capacity, goal.currency, "en-US", goal.minor_unit ?? 2)} available
-            </span>
-          )}
-        </div>
-      </div>
+        <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
+          {isEarmark
+            ? "Reserved inside a shared account balance without altering net worth or physical transfers."
+            : "Funded against its designated account allocation; contributions remain separate from Safe-to-Spend."}
+        </p>
 
-      {/* Card Action footer */}
-      {!isArchived && (
-        <div className="pt-3 border-t border-[var(--border)] flex justify-end">
-          <button
-            onClick={() => onContribute(goal)}
-            data-testid={`contribute-btn-${goal.id}`}
-            className="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg bg-gold/10 text-gold border border-gold/30 hover:bg-gold/20 transition-all cursor-pointer"
-          >
-            <PlusCircle className="w-3.5 h-3.5" />
-            Contribute / Earmark
-          </button>
+        <div
+          className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--border-subtle)]"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="flex items-center gap-1.5">
+            {!goal.is_archived && onContribute && (
+              <Button
+                data-testid={`contribute-btn-${goal.id}`}
+                variant="primary"
+                size="sm"
+                onClick={() => onContribute(goal)}
+                leftIcon={<Plus className="w-3.5 h-3.5" />}
+              >
+                Contribute
+              </Button>
+            )}
+            {onEdit && !goal.is_archived && (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => onEdit(goal)}
+                leftIcon={<Pencil className="w-3.5 h-3.5" />}
+              >
+                Edit
+              </Button>
+            )}
+          </div>
+
+          <div>
+            {goal.is_archived ? (
+              onRestore && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => onRestore(goal)}
+                  leftIcon={<RotateCcw className="w-3.5 h-3.5" />}
+                >
+                  Restore
+                </Button>
+              )
+            ) : (
+              onArchive && (
+                <IconButton
+                  variant="ghost"
+                  size="sm"
+                  aria-label={`Archive ${goal.name}`}
+                  title="Archive goal"
+                  onClick={() => onArchive(goal)}
+                  className="text-[var(--text-muted)] hover:text-[var(--negative)]"
+                >
+                  <Archive className="w-4 h-4" />
+                </IconButton>
+              )
+            )}
+          </div>
         </div>
-      )}
-    </div>
+      </CardContent>
+    </Card>
   );
 };

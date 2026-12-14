@@ -20,7 +20,7 @@ export interface DuplicateCandidate {
   id: string;
   existing_transaction_id: string;
   score: string;
-  reasons: Record<string, any>;
+  reasons: Record<string, unknown>;
   decision: "pending" | "import" | "skip";
   decided_at?: string | null;
 }
@@ -28,7 +28,7 @@ export interface DuplicateCandidate {
 export interface ImportRecord {
   id: string;
   row_number: number;
-  raw: Record<string, any>;
+  raw: Record<string, unknown>;
   normalized?: {
     date: string;
     amount: string;
@@ -57,7 +57,7 @@ export interface ImportJob {
   invalid_count: number;
   duplicate_count: number;
   imported_count: number;
-  error_summary: Record<string, any>;
+  error_summary: Record<string, unknown>;
   created_at: string;
   finished_at?: string | null;
 }
