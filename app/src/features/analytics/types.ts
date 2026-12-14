@@ -191,6 +191,8 @@ export interface ReportReconciliation {
   checked_at: string;
 }
 
+export type ReportTableValue = string | number | boolean | null | undefined;
+
 export interface ReportResponse {
   period: {
     start: string;
@@ -199,7 +201,7 @@ export interface ReportResponse {
   currency: string;
   totals: Record<string, string>;
   series: Array<Record<string, string>>;
-  table: Array<Record<string, any>>;
+  table: Array<Record<string, ReportTableValue>>;
   rate_policy: string;
   rates_used: Array<Record<string, string>>;
   generated_from: string;

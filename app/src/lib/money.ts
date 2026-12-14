@@ -37,7 +37,7 @@ export function parseMoneyInput(input: string, minorUnit: number = 2): ParseMone
     return { ok: false, reason: "invalid" };
   }
 
-  let fractionStr = parts[1] || "";
+  const fractionStr = parts[1] || "";
   if (fractionStr.length > minorUnit) {
     return { ok: false, reason: "precision" };
   }

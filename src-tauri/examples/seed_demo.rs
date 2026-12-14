@@ -7,8 +7,8 @@ use xakufinance_lib::config::paths::AppPaths;
 use xakufinance_lib::database::connection::DatabaseManager;
 use xakufinance_lib::domain::accounts::{create_account, CreateAccountInput};
 use xakufinance_lib::domain::analytics::{
-    create_recurring_obligation, get_net_worth, get_net_worth_history, update_emergency_fund_config,
-    CreateRecurringObligationInput, UpdateEmergencyFundConfigInput,
+    create_recurring_obligation, get_net_worth, get_net_worth_history,
+    update_emergency_fund_config, CreateRecurringObligationInput, UpdateEmergencyFundConfigInput,
 };
 use xakufinance_lib::domain::budgets::{create_budget, CreateBudgetInput};
 use xakufinance_lib::domain::categories::{create_category, list_categories, CreateCategoryInput};
@@ -74,10 +74,7 @@ fn ensure_category(
     color: &str,
 ) -> AppResult<String> {
     let existing = list_categories(conn, false, Some(kind))?;
-    if let Some(found) = existing
-        .iter()
-        .find(|c| c.name.eq_ignore_ascii_case(name))
-    {
+    if let Some(found) = existing.iter().find(|c| c.name.eq_ignore_ascii_case(name)) {
         return Ok(found.id.clone());
     }
     let created = create_category(
@@ -94,37 +91,38 @@ fn ensure_category(
     Ok(created.id)
 }
 
-fn post_tx(
-    conn: &mut Connection,
-    tx_type: &str,
-    account_id: &str,
-    currency: &str,
-    amount: &str,
+struct DemoTx<'a> {
+    tx_type: &'a str,
+    account_id: &'a str,
+    currency: &'a str,
+    amount: &'a str,
     occurred_on: NaiveDate,
-    title: &str,
-    category_id: &str,
-    necessity: &str,
-    tags: &[&str],
-    status: &str,
-    merchant: Option<&str>,
-) -> AppResult<()> {
+    title: &'a str,
+    category_id: &'a str,
+    necessity: &'a str,
+    tags: &'a [&'a str],
+    status: &'a str,
+    merchant: Option<&'a str>,
+}
+
+fn post_tx(conn: &mut Connection, spec: DemoTx<'_>) -> AppResult<()> {
     create_transaction(
         conn,
         CreateTransactionInput {
-            transaction_type: tx_type.to_string(),
-            account_id: account_id.to_string(),
-            amount: amount.to_string(),
-            currency: Some(currency.to_string()),
-            occurred_on: occurred_on.format("%Y-%m-%d").to_string(),
-            title: title.to_string(),
-            category_id: Some(category_id.to_string()),
+            transaction_type: spec.tx_type.to_string(),
+            account_id: spec.account_id.to_string(),
+            amount: spec.amount.to_string(),
+            currency: Some(spec.currency.to_string()),
+            occurred_on: spec.occurred_on.format("%Y-%m-%d").to_string(),
+            title: spec.title.to_string(),
+            category_id: Some(spec.category_id.to_string()),
             splits: None,
-            tags: Some(tags.iter().map(|s| s.to_string()).collect()),
-            necessity: Some(necessity.to_string()),
-            status: Some(status.to_string()),
+            tags: Some(spec.tags.iter().map(|s| s.to_string()).collect()),
+            necessity: Some(spec.necessity.to_string()),
+            status: Some(spec.status.to_string()),
             description: None,
             notes: Some("Demo showcase entry".to_string()),
-            merchant: merchant.map(|m| m.to_string()),
+            merchant: spec.merchant.map(|m| m.to_string()),
         },
     )?;
     Ok(())
@@ -273,7 +271,8 @@ fn main() -> AppResult<()> {
         let cat_freelance = ensure_category(conn, "Freelance", "income", "laptop", "#14b8a6")?;
         let cat_dividends = ensure_category(conn, "Dividends", "income", "trending-up", "#f0b90b")?;
         let cat_housing = ensure_category(conn, "Housing", "expense", "home", "#f0b90b")?;
-        let cat_groceries = ensure_category(conn, "Groceries", "expense", "shopping-cart", "#34d399")?;
+        let cat_groceries =
+            ensure_category(conn, "Groceries", "expense", "shopping-cart", "#34d399")?;
         let cat_dining = ensure_category(conn, "Dining", "expense", "utensils", "#fb7185")?;
         let cat_transport = ensure_category(conn, "Transport", "expense", "car", "#60a5fa")?;
         let cat_utilities = ensure_category(conn, "Utilities", "expense", "zap", "#a78bfa")?;
@@ -410,187 +409,213 @@ fn main() -> AppResult<()> {
         for m in &months {
             post_tx(
                 conn,
-                "income",
-                &checking.id,
-                "USD",
-                m.salary,
-                date_in_month(today, m.back, 1),
-                "Monthly Payroll Direct Deposit",
-                &cat_salary,
-                "essential",
-                &["payroll", "work"],
-                "completed",
-                Some("Xaku Systems"),
+                DemoTx {
+                    tx_type: "income",
+                    account_id: &checking.id,
+                    currency: "USD",
+                    amount: m.salary,
+                    occurred_on: date_in_month(today, m.back, 1),
+                    title: "Monthly Payroll Direct Deposit",
+                    category_id: &cat_salary,
+                    necessity: "essential",
+                    tags: &["payroll", "work"],
+                    status: "completed",
+                    merchant: Some("Xaku Systems"),
+                },
             )?;
             post_tx(
                 conn,
-                "income",
-                &checking.id,
-                "USD",
-                m.freelance,
-                date_in_month(today, m.back, 10),
-                "Product Advisory Retainer",
-                &cat_freelance,
-                "important",
-                &["work", "consulting"],
-                "completed",
-                Some("Client Studio"),
+                DemoTx {
+                    tx_type: "income",
+                    account_id: &checking.id,
+                    currency: "USD",
+                    amount: m.freelance,
+                    occurred_on: date_in_month(today, m.back, 10),
+                    title: "Product Advisory Retainer",
+                    category_id: &cat_freelance,
+                    necessity: "important",
+                    tags: &["work", "consulting"],
+                    status: "completed",
+                    merchant: Some("Client Studio"),
+                },
             )?;
             post_tx(
                 conn,
-                "income",
-                &portfolio.id,
-                "USD",
-                m.dividends,
-                date_in_month(today, m.back, 14),
-                "ETF Quarterly / Monthly Distribution",
-                &cat_dividends,
-                "important",
-                &["investing"],
-                "completed",
-                Some("Vanguard ETF"),
+                DemoTx {
+                    tx_type: "income",
+                    account_id: &portfolio.id,
+                    currency: "USD",
+                    amount: m.dividends,
+                    occurred_on: date_in_month(today, m.back, 14),
+                    title: "ETF Quarterly / Monthly Distribution",
+                    category_id: &cat_dividends,
+                    necessity: "important",
+                    tags: &["investing"],
+                    status: "completed",
+                    merchant: Some("Vanguard ETF"),
+                },
             )?;
             post_tx(
                 conn,
-                "income",
-                &wallet_khr.id,
-                "KHR",
-                m.khr_side,
-                date_in_month(today, m.back, 6),
-                "Local Workshop Honorarium (KHR)",
-                &cat_freelance,
-                "important",
-                &["khr", "work"],
-                "completed",
-                Some("Phnom Penh Co-Lab"),
+                DemoTx {
+                    tx_type: "income",
+                    account_id: &wallet_khr.id,
+                    currency: "KHR",
+                    amount: m.khr_side,
+                    occurred_on: date_in_month(today, m.back, 6),
+                    title: "Local Workshop Honorarium (KHR)",
+                    category_id: &cat_freelance,
+                    necessity: "important",
+                    tags: &["khr", "work"],
+                    status: "completed",
+                    merchant: Some("Phnom Penh Co-Lab"),
+                },
             )?;
 
             // Monthly fixed & variable expenses
             post_tx(
                 conn,
-                "expense",
-                &checking.id,
-                "USD",
-                "750.00",
-                date_in_month(today, m.back, 2),
-                "Apartment Rent & Building Fee",
-                &cat_housing,
-                "essential",
-                &["fixed", "housing"],
-                "completed",
-                Some("BKK Residence"),
+                DemoTx {
+                    tx_type: "expense",
+                    account_id: &checking.id,
+                    currency: "USD",
+                    amount: "750.00",
+                    occurred_on: date_in_month(today, m.back, 2),
+                    title: "Apartment Rent & Building Fee",
+                    category_id: &cat_housing,
+                    necessity: "essential",
+                    tags: &["fixed", "housing"],
+                    status: "completed",
+                    merchant: Some("BKK Residence"),
+                },
             )?;
             post_tx(
                 conn,
-                "expense",
-                &checking.id,
-                "USD",
-                m.groceries,
-                date_in_month(today, m.back, 5),
-                "Supermarket & Fresh Produce",
-                &cat_groceries,
-                "essential",
-                &["food"],
-                "completed",
-                Some("Aeon Supermarket"),
+                DemoTx {
+                    tx_type: "expense",
+                    account_id: &checking.id,
+                    currency: "USD",
+                    amount: m.groceries,
+                    occurred_on: date_in_month(today, m.back, 5),
+                    title: "Supermarket & Fresh Produce",
+                    category_id: &cat_groceries,
+                    necessity: "essential",
+                    tags: &["food"],
+                    status: "completed",
+                    merchant: Some("Aeon Supermarket"),
+                },
             )?;
             post_tx(
                 conn,
-                "expense",
-                &wallet_khr.id,
-                "KHR",
-                m.khr_market,
-                date_in_month(today, m.back, 7),
-                "Morning Market Groceries",
-                &cat_groceries,
-                "essential",
-                &["food", "khr"],
-                "completed",
-                Some("Russian Market"),
+                DemoTx {
+                    tx_type: "expense",
+                    account_id: &wallet_khr.id,
+                    currency: "KHR",
+                    amount: m.khr_market,
+                    occurred_on: date_in_month(today, m.back, 7),
+                    title: "Morning Market Groceries",
+                    category_id: &cat_groceries,
+                    necessity: "essential",
+                    tags: &["food", "khr"],
+                    status: "completed",
+                    merchant: Some("Russian Market"),
+                },
             )?;
             post_tx(
                 conn,
-                "expense",
-                &visa.id,
-                "USD",
-                m.dining,
-                date_in_month(today, m.back, 9),
-                "Coffee Roasters & Dinner Out",
-                &cat_dining,
-                "lifestyle",
-                &["food", "social"],
-                "completed",
-                Some("Brown Coffee & Bistro"),
+                DemoTx {
+                    tx_type: "expense",
+                    account_id: &visa.id,
+                    currency: "USD",
+                    amount: m.dining,
+                    occurred_on: date_in_month(today, m.back, 9),
+                    title: "Coffee Roasters & Dinner Out",
+                    category_id: &cat_dining,
+                    necessity: "lifestyle",
+                    tags: &["food", "social"],
+                    status: "completed",
+                    merchant: Some("Brown Coffee & Bistro"),
+                },
             )?;
             post_tx(
                 conn,
-                "expense",
-                &checking.id,
-                "USD",
-                m.transport,
-                date_in_month(today, m.back, 11),
-                "City Transit & Fuel Top-up",
-                &cat_transport,
-                "essential",
-                &["commute"],
-                "completed",
-                Some("PassApp / Total"),
+                DemoTx {
+                    tx_type: "expense",
+                    account_id: &checking.id,
+                    currency: "USD",
+                    amount: m.transport,
+                    occurred_on: date_in_month(today, m.back, 11),
+                    title: "City Transit & Fuel Top-up",
+                    category_id: &cat_transport,
+                    necessity: "essential",
+                    tags: &["commute"],
+                    status: "completed",
+                    merchant: Some("PassApp / Total"),
+                },
             )?;
             post_tx(
                 conn,
-                "expense",
-                &checking.id,
-                "USD",
-                m.utilities,
-                date_in_month(today, m.back, 8),
-                "Electricity, Water & Fiber",
-                &cat_utilities,
-                "essential",
-                &["fixed", "bills"],
-                "completed",
-                Some("EDC & MekongNet"),
+                DemoTx {
+                    tx_type: "expense",
+                    account_id: &checking.id,
+                    currency: "USD",
+                    amount: m.utilities,
+                    occurred_on: date_in_month(today, m.back, 8),
+                    title: "Electricity, Water & Fiber",
+                    category_id: &cat_utilities,
+                    necessity: "essential",
+                    tags: &["fixed", "bills"],
+                    status: "completed",
+                    merchant: Some("EDC & MekongNet"),
+                },
             )?;
             post_tx(
                 conn,
-                "expense",
-                &checking.id,
-                "USD",
-                m.health,
-                date_in_month(today, m.back, 12),
-                "Pharmacy & Dental Checkup",
-                &cat_health,
-                "important",
-                &["health"],
-                "completed",
-                Some("Ucare Pharmacy"),
+                DemoTx {
+                    tx_type: "expense",
+                    account_id: &checking.id,
+                    currency: "USD",
+                    amount: m.health,
+                    occurred_on: date_in_month(today, m.back, 12),
+                    title: "Pharmacy & Dental Checkup",
+                    category_id: &cat_health,
+                    necessity: "important",
+                    tags: &["health"],
+                    status: "completed",
+                    merchant: Some("Ucare Pharmacy"),
+                },
             )?;
             post_tx(
                 conn,
-                "expense",
-                &visa.id,
-                "USD",
-                m.shopping,
-                date_in_month(today, m.back, 13),
-                "Home Gear & Apparel",
-                &cat_shopping,
-                "lifestyle",
-                &["retail"],
-                "completed",
-                Some("Exchange Square"),
+                DemoTx {
+                    tx_type: "expense",
+                    account_id: &visa.id,
+                    currency: "USD",
+                    amount: m.shopping,
+                    occurred_on: date_in_month(today, m.back, 13),
+                    title: "Home Gear & Apparel",
+                    category_id: &cat_shopping,
+                    necessity: "lifestyle",
+                    tags: &["retail"],
+                    status: "completed",
+                    merchant: Some("Exchange Square"),
+                },
             )?;
             post_tx(
                 conn,
-                "expense",
-                &checking.id,
-                "USD",
-                m.subs,
-                date_in_month(today, m.back, 4),
-                "Cloud Storage, Music & Dev Tools",
-                &cat_subs,
-                "lifestyle",
-                &["fixed", "software"],
-                "completed",
-                Some("Apple / JetBrains"),
+                DemoTx {
+                    tx_type: "expense",
+                    account_id: &checking.id,
+                    currency: "USD",
+                    amount: m.subs,
+                    occurred_on: date_in_month(today, m.back, 4),
+                    title: "Cloud Storage, Music & Dev Tools",
+                    category_id: &cat_subs,
+                    necessity: "lifestyle",
+                    tags: &["fixed", "software"],
+                    status: "completed",
+                    merchant: Some("Apple / JetBrains"),
+                },
             )?;
 
             // Credit card statement settlement each month to keep Visa balance healthy
@@ -617,17 +642,19 @@ fn main() -> AppResult<()> {
         // Pending current-month bills & automated investments
         post_tx(
             conn,
-            "expense",
-            &checking.id,
-            "USD",
-            "135.00",
-            today,
-            "Pending Electric & Water Statement",
-            &cat_utilities,
-            "essential",
-            &["fixed", "pending"],
-            "pending",
-            Some("EDC"),
+            DemoTx {
+                tx_type: "expense",
+                account_id: &checking.id,
+                currency: "USD",
+                amount: "135.00",
+                occurred_on: today,
+                title: "Pending Electric & Water Statement",
+                category_id: &cat_utilities,
+                necessity: "essential",
+                tags: &["fixed", "pending"],
+                status: "pending",
+                merchant: Some("EDC"),
+            },
         )?;
 
         create_transfer(
@@ -667,12 +694,40 @@ fn main() -> AppResult<()> {
         // Current-month Budgets (mix of healthy, near-threshold, and over-budget)
         let month_start = date_in_month(today, 0, 1).format("%Y-%m-%d").to_string();
         for (name, cat_id, amount, currency, rollover, flexible) in [
-            ("Housing & Rent", &cat_housing, "750.00", "USD", false, false),
+            (
+                "Housing & Rent",
+                &cat_housing,
+                "750.00",
+                "USD",
+                false,
+                false,
+            ),
             ("Groceries", &cat_groceries, "450.00", "USD", true, true),
             ("Dining & Coffee", &cat_dining, "220.00", "USD", false, true),
-            ("Transport & Fuel", &cat_transport, "180.00", "USD", true, true),
-            ("Shopping & Gear", &cat_shopping, "200.00", "USD", false, true),
-            ("KHR Market Budget", &cat_groceries, "400000.00", "KHR", false, true),
+            (
+                "Transport & Fuel",
+                &cat_transport,
+                "180.00",
+                "USD",
+                true,
+                true,
+            ),
+            (
+                "Shopping & Gear",
+                &cat_shopping,
+                "200.00",
+                "USD",
+                false,
+                true,
+            ),
+            (
+                "KHR Market Budget",
+                &cat_groceries,
+                "400000.00",
+                "KHR",
+                false,
+                true,
+            ),
         ] {
             create_budget(
                 conn,
@@ -779,7 +834,9 @@ fn main() -> AppResult<()> {
         )?;
 
         for back in [2, 1, 0] {
-            let p_start = date_in_month(today, back + 1, 1).format("%Y-%m-%d").to_string();
+            let p_start = date_in_month(today, back + 1, 1)
+                .format("%Y-%m-%d")
+                .to_string();
             let p_end = date_in_month(today, back, 1).format("%Y-%m-%d").to_string();
             record_accrued_interest(
                 conn,
@@ -799,7 +856,11 @@ fn main() -> AppResult<()> {
                     principal_amount: "320.00".into(),
                     interest_amount: Some("24.50".into()),
                     fee_amount: Some("2.00".into()),
-                    paid_on: Some(date_in_month(today, back, 12).format("%Y-%m-%d").to_string()),
+                    paid_on: Some(
+                        date_in_month(today, back, 12)
+                            .format("%Y-%m-%d")
+                            .to_string(),
+                    ),
                     note: Some("Scheduled monthly installment".into()),
                 },
             )?;
@@ -876,7 +937,11 @@ fn main() -> AppResult<()> {
             } else {
                 month_end(year, month)?
             };
-            let _ = get_net_worth(conn, Some("USD"), Some(&snap_date.format("%Y-%m-%d").to_string()))?;
+            let _ = get_net_worth(
+                conn,
+                Some("USD"),
+                Some(&snap_date.format("%Y-%m-%d").to_string()),
+            )?;
         }
 
         // Evaluate notifications & reconcile entire double-entry ledger
@@ -914,7 +979,10 @@ fn main() -> AppResult<()> {
         println!("Data directory   : {}", root.display());
         println!("Workspace        : Xaku Demo Workspace (USD + KHR)");
         println!("Accounts         : 5 (Checking, Wing KHR, Emergency, Portfolio, Visa)");
-        println!("Ledger entries   : {} balanced (0 drift)", recon.checked_entries);
+        println!(
+            "Ledger entries   : {} balanced (0 drift)",
+            recon.checked_entries
+        );
         println!(
             "Converted total  : {} {}",
             dash.converted_total.amount, dash.converted_total.currency
@@ -931,9 +999,21 @@ fn main() -> AppResult<()> {
         );
         println!(
             "7-Month CashFlow : Income {} | Expense {} | Net {} ({} buckets)",
-            cf_rep.totals.get("inflows").map(String::as_str).unwrap_or("0.00"),
-            cf_rep.totals.get("outflows").map(String::as_str).unwrap_or("0.00"),
-            cf_rep.totals.get("net_cash_flow").map(String::as_str).unwrap_or("0.00"),
+            cf_rep
+                .totals
+                .get("inflows")
+                .map(String::as_str)
+                .unwrap_or("0.00"),
+            cf_rep
+                .totals
+                .get("outflows")
+                .map(String::as_str)
+                .unwrap_or("0.00"),
+            cf_rep
+                .totals
+                .get("net_cash_flow")
+                .map(String::as_str)
+                .unwrap_or("0.00"),
             cf_rep.series.len(),
         );
         println!("============================================================");
