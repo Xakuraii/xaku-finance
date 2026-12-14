@@ -301,14 +301,20 @@ export const FinancialLineAreaChart: React.FC<FinancialLineAreaChartProps> = ({
                       />
                     )}
                     {!s.dashed && (
-                      <path
+                      <motion.path
                         d={lineD}
                         fill="none"
                         stroke={s.color}
                         strokeWidth={5.5}
-                        strokeOpacity={0.12}
+                        strokeOpacity={0.14}
                         strokeLinecap="round"
                         strokeLinejoin="round"
+                        animate={reduced ? undefined : { strokeOpacity: [0.08, 0.22, 0.08] }}
+                        transition={
+                          reduced
+                            ? undefined
+                            : { duration: 3.2, repeat: Infinity, ease: "easeInOut" }
+                        }
                       />
                     )}
                     <motion.path
@@ -330,35 +336,56 @@ export const FinancialLineAreaChart: React.FC<FinancialLineAreaChartProps> = ({
               })}
 
               {/* Point markers */}
-              {s.values.map((v, idx) => {
-                if (v === null || !Number.isFinite(v)) return null;
-                const x = toX(idx);
-                const y = toY(v);
-                const isActive = activeIndex === idx;
-                const showMarker = isActive || labels.length <= 18;
-                if (!showMarker) return null;
-                return (
-                  <g key={idx}>
-                    {isActive && (
+              {(() => {
+                let lastValidIdx = -1;
+                for (let k = s.values.length - 1; k >= 0; k--) {
+                  if (s.values[k] !== null && Number.isFinite(s.values[k])) {
+                    lastValidIdx = k;
+                    break;
+                  }
+                }
+                return s.values.map((v, idx) => {
+                  if (v === null || !Number.isFinite(v)) return null;
+                  const x = toX(idx);
+                  const y = toY(v);
+                  const isActive = activeIndex === idx;
+                  const isTerminalLive = !s.dashed && idx === lastValidIdx;
+                  const showMarker = isActive || isTerminalLive || labels.length <= 18;
+                  if (!showMarker) return null;
+                  return (
+                    <g key={idx}>
+                      {isTerminalLive && !reduced && (
+                        <motion.circle
+                          cx={x}
+                          cy={y}
+                          r={6}
+                          fill={s.color}
+                          fillOpacity={0.28}
+                          animate={{ r: [5, 11, 5], fillOpacity: [0.32, 0.03, 0.32] }}
+                          transition={{ duration: 2.8, repeat: Infinity, ease: "easeInOut" }}
+                        />
+                      )}
+                      {isActive && (
+                        <circle
+                          cx={x}
+                          cy={y}
+                          r={8}
+                          fill={s.color}
+                          fillOpacity={0.22}
+                        />
+                      )}
                       <circle
                         cx={x}
                         cy={y}
-                        r={8}
-                        fill={s.color}
-                        fillOpacity={0.22}
+                        r={isActive ? 4.5 : s.dashed ? 2.5 : 3}
+                        fill={isActive ? s.color : "var(--surface)"}
+                        stroke={s.color}
+                        strokeWidth={isActive ? 2 : 1.75}
                       />
-                    )}
-                    <circle
-                      cx={x}
-                      cy={y}
-                      r={isActive ? 4.5 : s.dashed ? 2.5 : 3}
-                      fill={isActive ? s.color : "var(--surface)"}
-                      stroke={s.color}
-                      strokeWidth={isActive ? 2 : 1.75}
-                    />
-                  </g>
-                );
-              })}
+                    </g>
+                  );
+                });
+              })()}
             </g>
           );
         })}

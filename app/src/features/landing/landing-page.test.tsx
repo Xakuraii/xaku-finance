@@ -48,5 +48,9 @@ describe("LandingPage", () => {
       "href",
       "https://github.com/Xakuraii/xaku-finance/releases/download/v1.0.0/XakuFinance_1.0.0_x64_en-US.msi"
     );
+
+    // Security section displays cryptographic protections without speed benchmarks
+    expect(screen.getByText(/SQLCipher 4 AES-256 Storage Encryption/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Encrypted cold startup/i)).not.toBeInTheDocument();
   });
 });

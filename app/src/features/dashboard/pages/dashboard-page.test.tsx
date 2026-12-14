@@ -231,4 +231,54 @@ describe("DashboardPage", () => {
     expect(screen.getByText("Reset to defaults")).toBeInTheDocument();
     expect(screen.getByText("Save Layout")).toBeInTheDocument();
   });
+
+  it("switches periods (Month, 30D, 90D, YTD) smoothly without unmounting the dashboard", async () => {
+    const fetchSpy = vi
+      .spyOn(dashboardApi, "fetchDashboard")
+      .mockImplementation(async (params) => {
+        if (params?.period === "last_30_days") {
+          return {
+            ...mockDashboardData,
+            period: { start: "2026-10-16", end: "2026-11-15", timezone: "UTC" },
+          };
+        }
+        if (params?.period === "ytd") {
+          return {
+            ...mockDashboardData,
+            period: { start: "2026-01-01", end: "2026-11-15", timezone: "UTC" },
+          };
+        }
+        return mockDashboardData;
+      });
+    vi.spyOn(dashboardApi, "fetchDashboardLayout").mockResolvedValue(mockLayoutData);
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <DashboardPage />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    expect(await screen.findByText("Financial Dashboard")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "30D" }));
+    expect(screen.getByText("Financial Dashboard")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText("2026-10-16 → 2026-11-15")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "YTD" }));
+    expect(screen.getByText("Financial Dashboard")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText("2026-01-01 → 2026-11-15")).toBeInTheDocument();
+    });
+
+    expect(fetchSpy).toHaveBeenCalledWith({ period: "last_30_days" });
+    expect(fetchSpy).toHaveBeenCalledWith({ period: "ytd" });
+  });
 });

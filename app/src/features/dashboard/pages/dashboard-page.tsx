@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import {
   SlidersHorizontal,
@@ -78,10 +78,19 @@ export const DashboardPage: React.FC = () => {
 
   const selectedPeriod = periodKey === "current" ? undefined : periodKey;
 
-  const { data: dashboard, isLoading, error, refetch } = useQuery<DashboardResponse>({
+  const {
+    data: dashboard,
+    isLoading,
+    isFetching,
+    isPlaceholderData,
+    error,
+    refetch,
+  } = useQuery<DashboardResponse>({
     queryKey: selectedPeriod ? ["dashboard-data", selectedPeriod] : ["dashboard-data"],
     queryFn: () =>
       selectedPeriod ? fetchDashboard({ period: selectedPeriod }) : fetchDashboard(),
+    placeholderData: keepPreviousData,
+    staleTime: 15_000,
   });
 
   const { data: layoutData } = useQuery<{ widgets: WidgetLayoutItem[] }>({
@@ -911,9 +920,14 @@ export const DashboardPage: React.FC = () => {
       <PageHeader
         title="Financial Dashboard"
         subtitle={
-          <span>
+          <span className="inline-flex items-center gap-2">
             <span className="font-mono">{dashboard.period.start} → {dashboard.period.end}</span>
-            <span className="text-[var(--text-faint)] ml-1.5">({dashboard.period.timezone})</span>
+            <span className="text-[var(--text-faint)]">({dashboard.period.timezone})</span>
+            {isFetching && isPlaceholderData && (
+              <span className="text-[11px] font-medium text-[var(--accent-text)]">
+                Updating…
+              </span>
+            )}
           </span>
         }
         actions={

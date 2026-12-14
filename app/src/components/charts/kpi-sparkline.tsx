@@ -104,8 +104,12 @@ export const KpiSparkline: React.FC<KpiSparklineProps> = ({
         d={areaD}
         fill={`url(#spark-${gradId})`}
         initial={reduced ? false : { opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={reduced ? { duration: 0 } : { duration: 0.45, delay: 0.12 }}
+        animate={reduced ? { opacity: 1 } : { opacity: [0.75, 1, 0.75] }}
+        transition={
+          reduced
+            ? { duration: 0 }
+            : { duration: 3.4, delay: 0.2, repeat: Infinity, ease: "easeInOut" }
+        }
       />
 
       <path
@@ -138,7 +142,23 @@ export const KpiSparkline: React.FC<KpiSparklineProps> = ({
         transition={reduced ? { duration: 0 } : { duration: 0.25, delay: 0.45, ease: UI_EASE_OUT }}
         style={{ transformOrigin: `${endX}px ${endY}px` }}
       >
-        <circle cx={endX} cy={endY} r="4.5" fill={stroke} fillOpacity="0.24" />
+        <motion.circle
+          cx={endX}
+          cy={endY}
+          r={4.5}
+          fill={stroke}
+          fillOpacity={0.28}
+          animate={
+            reduced
+              ? undefined
+              : { r: [4.2, 8.2, 4.2], fillOpacity: [0.34, 0.04, 0.34] }
+          }
+          transition={
+            reduced
+              ? undefined
+              : { duration: 2.6, repeat: Infinity, ease: "easeInOut" }
+          }
+        />
         <circle cx={endX} cy={endY} r="2.3" fill={stroke} stroke="var(--surface)" strokeWidth="1.25" />
       </motion.g>
     </svg>

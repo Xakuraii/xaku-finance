@@ -10,12 +10,9 @@ export interface InstallerArtifact {
   notes: string;
 }
 
-export interface BenchmarkHighlight {
-  metric: string;
-  before: string;
-  after: string;
-  gain: string;
-  reductionPercent: number;
+export interface SecurityGuarantee {
+  title: string;
+  badge: string;
   detail: string;
 }
 
@@ -94,40 +91,30 @@ export const STORY_CONTRASTS: StoryContrast[] = [
   },
 ];
 
-export const BENCHMARK_HIGHLIGHTS: BenchmarkHighlight[] = [
+export const SECURITY_GUARANTEES: SecurityGuarantee[] = [
   {
-    metric: "Encrypted cold startup",
-    before: "691.99 ms (0.1.0 Django boot)",
-    after: "39.74 ms",
-    gain: "17.4x faster",
-    reductionPercent: 94,
+    title: "SQLCipher 4 AES-256 Storage Encryption",
+    badge: "At-Rest Encryption",
     detail:
-      "Opens embedded SQLCipher vault and runs schema migrations directly with zero database server startup.",
+      "Every account, posting, budget, and note is encrypted on disk with SQLCipher 4 (AES-256-CBC + HMAC-SHA512 page authentication).",
   },
   {
-    metric: "Account balance listing",
-    before: "123.54 ms (pre-optimization)",
-    after: "0.66 ms",
-    gain: "188.3x speedup",
-    reductionPercent: 99,
-    detail: "Index-only double-entry balance scans across 10,000 encrypted ledger transactions.",
-  },
-  {
-    metric: "Net worth snapshot",
-    before: "28.52 ms (0.1.0 Python)",
-    after: "0.097 ms",
-    gain: "294.0x faster",
-    reductionPercent: 99,
+    title: "Windows Credential Manager Key Custody",
+    badge: "OS Keyring",
     detail:
-      "Cache-validated ledger sequence and FX rate hash lookup separating asset growth from currency movement.",
+      "Your 256-bit database encryption key lives inside Windows Credential Manager — never stored in plain-text JSON, environment files, or cloud vaults.",
   },
   {
-    metric: "1,000-row CSV import",
-    before: "15,776.84 ms (0.1.0 Python)",
-    after: "548.80 ms",
-    gain: "28.7x faster",
-    reductionPercent: 96,
-    detail: "Streaming parsing, currency symbol handling, duplicate detection, and atomic batch commit in Rust.",
+    title: "Argon2id Portable Backups & App Lock",
+    badge: "Argon2id KDF",
+    detail:
+      "Manual portable backups rekey a fresh copy with Argon2id key derivation and SHA-256 verification before write, plus optional PIN/password screen lock.",
+  },
+  {
+    title: "Immutable Double-Entry Ledger Triggers",
+    badge: "Zero-Drift Audit",
+    detail:
+      "Append-only posting triggers prevent silent ledger modification and enforce balanced zero-sum postings across USD, KHR, and custom currencies.",
   },
 ];
 

@@ -16,11 +16,11 @@ import {
   TrendingUp,
 } from "lucide-react";
 import {
-  BENCHMARK_HIGHLIGHTS,
   CAPABILITY_PANELS,
   GITHUB_RELEASE_TAG_URL,
   GITHUB_RELEASES_URL,
   GITHUB_REPO_URL,
+  SECURITY_GUARANTEES,
   STORY_CONTRASTS,
   WINDOWS_INSTALLERS,
 } from "./landing-data";
@@ -190,22 +190,6 @@ export const LandingPage: React.FC = () => {
             scrollTrigger: {
               trigger: el,
               start: "top 86%",
-              once: true,
-            },
-          });
-        });
-
-        // Benchmark speed bars fill on scroll
-        gsap.utils.toArray<HTMLElement>(".benchmark-fill").forEach((bar) => {
-          gsap.from(bar, {
-            scaleX: 0,
-            transformOrigin: "left center",
-            duration: 0.75,
-            ease: "power3.out",
-            clearProps: "transform",
-            scrollTrigger: {
-              trigger: bar,
-              start: "top 90%",
               once: true,
             },
           });
@@ -677,23 +661,27 @@ export const LandingPage: React.FC = () => {
           </div>
         </section>
 
-        {/* Security & Engineering Benchmarks */}
+        {/* Security & Data Protection */}
         <section
           id="security"
+          aria-labelledby="security-heading"
           className="py-16 lg:py-20 border-b border-[var(--border-subtle)] bg-[var(--surface-sunken)]"
         >
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-8">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               <div className="scroll-reveal lg:col-span-5 space-y-3">
                 <div className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-text)]">
-                  Security &amp; Footprint
+                  Security &amp; Local Custody
                 </div>
-                <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)]">
-                  Native Rust efficiency with transparent storage boundaries
+                <h2
+                  id="security-heading"
+                  className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)]"
+                >
+                  Defense-in-depth local privacy with strict storage boundaries
                 </h2>
                 <p className="text-sm text-[var(--text-muted)] leading-relaxed">
-                  Measured directly on the native Tauri 2 + SQLCipher release architecture compared
-                  to the superseded local web stack. No background servers or browser extensions.
+                  Built on an encrypted SQLCipher local vault with native Windows key custody and no
+                  background web servers, cloud sync, or third-party bank scrapers.
                 </p>
 
                 <div className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-4 space-y-2 text-xs">
@@ -703,35 +691,32 @@ export const LandingPage: React.FC = () => {
                   </div>
                   <p className="text-[var(--text-muted)] leading-relaxed">
                     Zero outbound telemetry, analytics beacons, or external asset CDNs. All fonts,
-                    icons, and database queries stay offline.
+                    icons, and ledger queries execute strictly offline on your workstation.
                   </p>
                 </div>
               </div>
 
-              <div className="scroll-reveal lg:col-span-7 space-y-3">
-                {BENCHMARK_HIGHLIGHTS.map((b) => (
-                  <div
-                    key={b.metric}
-                    className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-4 space-y-2"
+              <div className="scroll-reveal lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {SECURITY_GUARANTEES.map((item) => (
+                  <article
+                    key={item.title}
+                    className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 space-y-2.5 flex flex-col justify-between"
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-sm font-semibold text-[var(--text)]">{b.metric}</span>
-                      <div className="flex items-center gap-2 text-xs font-mono">
-                        <span className="text-[var(--text-muted)] line-through">{b.before}</span>
-                        <span className="font-bold text-[var(--positive)]">{b.after}</span>
-                        <span className="rounded-[var(--radius-sm)] border border-[var(--accent-border)] bg-[var(--accent-soft)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--accent-text)]">
-                          {b.gain}
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex h-7 w-7 items-center justify-center rounded-[var(--radius-md)] border border-[var(--positive-border)] bg-[var(--positive-bg)] text-[var(--positive)]">
+                          <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+                        </span>
+                        <span className="rounded-[var(--radius-sm)] border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-mono font-semibold text-[var(--accent-text)]">
+                          {item.badge}
                         </span>
                       </div>
+                      <h3 className="text-sm font-semibold text-[var(--text)]">{item.title}</h3>
                     </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-inset)]">
-                      <div
-                        className="benchmark-fill h-full rounded-full bg-[var(--accent)]"
-                        style={{ width: `${b.reductionPercent}%` }}
-                      />
-                    </div>
-                    <p className="text-xs text-[var(--text-muted)] leading-relaxed">{b.detail}</p>
-                  </div>
+                    <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                      {item.detail}
+                    </p>
+                  </article>
                 ))}
               </div>
             </div>

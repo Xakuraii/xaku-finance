@@ -307,13 +307,28 @@ export const CashFlowForecastChart: React.FC<CashFlowForecastChartProps> = ({
                   height={barH}
                   rx="6"
                   fill={isNeg ? `url(#cf-neg-${gradId})` : `url(#cf-pos-${gradId})`}
-                  opacity={isHov ? 1 : 0.9}
-                  initial={reduced ? false : { scaleY: 0 }}
-                  animate={{ scaleY: 1 }}
+                  initial={reduced ? false : { scaleY: 0, opacity: 0.9 }}
+                  animate={
+                    isHov
+                      ? { scaleY: 1, opacity: 1 }
+                      : reduced
+                      ? { scaleY: 1, opacity: 0.9 }
+                      : { scaleY: 1, opacity: [0.82, 0.98, 0.82] }
+                  }
                   transition={
                     reduced
                       ? { duration: 0 }
-                      : { duration: 0.42, delay: i * 0.04, ease: UI_EASE_OUT }
+                      : {
+                          scaleY: { duration: 0.42, delay: i * 0.04, ease: UI_EASE_OUT },
+                          opacity: isHov
+                            ? { duration: 0.15 }
+                            : {
+                                duration: 2.8,
+                                delay: 0.45 + i * 0.18,
+                                repeat: Infinity,
+                                ease: "easeInOut",
+                              },
+                        }
                   }
                   style={{ transformOrigin: `${cx}px ${zeroY}px` }}
                 />

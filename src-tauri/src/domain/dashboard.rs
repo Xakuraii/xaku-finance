@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use chrono::{NaiveDate, Utc};
+use chrono::{Datelike, Duration, NaiveDate, Utc};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
@@ -13,7 +13,7 @@ use crate::domain::budgets::list_budgets;
 use crate::domain::currency::get_currency_minor_unit;
 use crate::domain::insights::{get_insights, FinancialInsight};
 use crate::domain::money::format_money;
-use crate::domain::periods::{resolve_period, PeriodKind};
+use crate::domain::periods::{resolve_period, DateRange, PeriodKind};
 use crate::domain::reports::{
     get_cash_flow_report_with_options, get_category_report_with_options, ReportParams,
 };
@@ -347,20 +347,53 @@ pub fn get_dashboard(
         })
         .transpose()?;
 
-    let pk = match params.period.as_deref().unwrap_or("calendar_month") {
-        "calendar_week" | "weekly" => PeriodKind::CalendarWeek,
-        "calendar_year" | "yearly" => PeriodKind::CalendarYear,
-        "custom" => PeriodKind::Custom,
-        _ => PeriodKind::CalendarMonth,
+    let range = match params.period.as_deref().unwrap_or("calendar_month") {
+        "last_30_days" | "30d" => DateRange {
+            start: today - Duration::days(29),
+            end: today,
+        },
+        "last_90_days" | "90d" => DateRange {
+            start: today - Duration::days(89),
+            end: today,
+        },
+        "ytd" => DateRange {
+            start: NaiveDate::from_ymd_opt(today.year(), 1, 1)
+                .ok_or_else(|| AppError::Internal("Invalid year start".to_string()))?,
+            end: today,
+        },
+        "calendar_week" | "weekly" => resolve_period(
+            PeriodKind::CalendarWeek,
+            &ws.timezone,
+            Some(today),
+            custom_start,
+            custom_end,
+            ws.week_start,
+        )?,
+        "calendar_year" | "yearly" => resolve_period(
+            PeriodKind::CalendarYear,
+            &ws.timezone,
+            Some(today),
+            custom_start,
+            custom_end,
+            ws.week_start,
+        )?,
+        "custom" => resolve_period(
+            PeriodKind::Custom,
+            &ws.timezone,
+            Some(today),
+            custom_start,
+            custom_end,
+            ws.week_start,
+        )?,
+        _ => resolve_period(
+            PeriodKind::CalendarMonth,
+            &ws.timezone,
+            Some(today),
+            custom_start,
+            custom_end,
+            ws.week_start,
+        )?,
     };
-    let range = resolve_period(
-        pk,
-        &ws.timezone,
-        Some(today),
-        custom_start,
-        custom_end,
-        ws.week_start,
-    )?;
     let start_s = range.start.format("%Y-%m-%d").to_string();
     let end_s = range.end.format("%Y-%m-%d").to_string();
 
