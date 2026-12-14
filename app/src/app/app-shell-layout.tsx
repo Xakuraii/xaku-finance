@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -29,6 +30,7 @@ import {
   sendNotification,
 } from "@tauri-apps/plugin-notification";
 import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
+import { PageFadeIn } from "@/components/ui/motion-primitives";
 import { Button } from "@/components/ui/button";
 import { BrandLogo } from "@/components/brand-logo";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
@@ -160,6 +162,7 @@ export const AppShellLayout: React.FC = () => {
   const { mode, setMode, usdToKhrRate, setUsdToKhrRate } = useCurrency();
   const location = useLocation();
   const navigate = useNavigate();
+  const reduced = useReducedMotion();
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [isCatTagOpen, setIsCatTagOpen] = useState(false);
   const [isRecordOpen, setIsRecordOpen] = useState(false);
@@ -516,8 +519,14 @@ export const AppShellLayout: React.FC = () => {
                   {({ isActive }) => (
                     <>
                       {isActive && !collapsed && (
-                        <span
+                        <motion.span
+                          layoutId={isMobile ? "mobile-nav-indicator" : "desktop-nav-indicator"}
                           aria-hidden="true"
+                          transition={
+                            reduced
+                              ? { duration: 0 }
+                              : { type: "spring", stiffness: 520, damping: 38 }
+                          }
                           className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] rounded-r bg-[var(--accent)]"
                         />
                       )}
@@ -568,8 +577,14 @@ export const AppShellLayout: React.FC = () => {
           {({ isActive }) => (
             <>
               {isActive && !collapsed && (
-                <span
+                <motion.span
+                  layoutId={isMobile ? "mobile-nav-indicator" : "desktop-nav-indicator"}
                   aria-hidden="true"
+                  transition={
+                    reduced
+                      ? { duration: 0 }
+                      : { type: "spring", stiffness: 520, damping: 38 }
+                  }
                   className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] rounded-r bg-[var(--accent)]"
                 />
               )}
@@ -913,7 +928,9 @@ export const AppShellLayout: React.FC = () => {
           id="workspace-content"
           className="mx-auto w-full min-w-0 max-w-[90rem] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-7 focus:outline-none"
         >
-          <Outlet />
+          <PageFadeIn key={location.pathname}>
+            <Outlet />
+          </PageFadeIn>
         </main>
       </div>
 

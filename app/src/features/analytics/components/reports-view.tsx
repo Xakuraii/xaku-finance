@@ -41,6 +41,7 @@ import {
   StatusBadge,
 } from "@/components/ui";
 import {
+  CashFlowForecastChart,
   ChartCard,
   DivergingBarChart,
   FinancialDonutChart,
@@ -83,6 +84,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
 }) => {
   const { mode, usdToKhrRate, isProviderMounted } = useCurrency();
   const [reportType, setReportType] = useState<ReportTab>("income_expense");
+  const [incomeChartMode, setIncomeChartMode] = useState<"forecast" | "grouped">("forecast");
   const [isExportDialogOpen, setIsExportDialogOpen] = useState(false);
   const [highlightedCategory, setHighlightedCategory] = useState<string | null>(null);
 
@@ -380,13 +382,33 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           {reportType === "income_expense" && incomeSeries.length > 0 && (
             <ChartCard
               title="Income vs. Expense Trajectory"
-              subtitle="Zero-baseline grouped comparison with signed net cash line"
+              subtitle={
+                incomeChartMode === "forecast"
+                  ? "Interactive metric-switchable period columns with share badges"
+                  : "Zero-baseline grouped comparison with signed net cash line"
+              }
               icon={<BarChart2 className="w-4 h-4" />}
-              legend={[
-                { key: "inc", label: "Income", color: "var(--positive)" },
-                { key: "exp", label: "Expense", color: "var(--negative)" },
-                { key: "net", label: "Net Savings", color: "var(--chart-1)", dashed: true },
-              ]}
+              controls={
+                <SegmentedControl
+                  ariaLabel="Income chart style"
+                  options={[
+                    { value: "forecast", label: "Forecast Bars" },
+                    { value: "grouped", label: "Grouped Bars" },
+                  ]}
+                  value={incomeChartMode}
+                  onChange={setIncomeChartMode}
+                  size="xs"
+                />
+              }
+              legend={
+                incomeChartMode === "grouped"
+                  ? [
+                      { key: "inc", label: "Income", color: "var(--positive)" },
+                      { key: "exp", label: "Expense", color: "var(--negative)" },
+                      { key: "net", label: "Net Savings", color: "var(--chart-1)", dashed: true },
+                    ]
+                  : undefined
+              }
               footnote={
                 <>
                   <span>Rate policy: {data?.rate_policy || "transaction_date"}</span>
@@ -394,12 +416,24 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                 </>
               }
             >
-              <GroupedBarChart
-                data={incomeSeries}
-                currency={displayCurrency}
-                currencyMode={mode}
-                usdToKhrRate={usdToKhrRate}
-              />
+              {incomeChartMode === "forecast" ? (
+                <CashFlowForecastChart
+                  data={incomeSeries}
+                  totalIncome={parseNullableNumber(String(totals.income ?? "0")) ?? 0}
+                  totalExpense={Math.abs(parseNullableNumber(String(totals.expense ?? "0")) ?? 0)}
+                  netCashFlow={parseNullableNumber(String(totals.net ?? "0")) ?? 0}
+                  currency={displayCurrency}
+                  currencyMode={mode}
+                  usdToKhrRate={usdToKhrRate}
+                />
+              ) : (
+                <GroupedBarChart
+                  data={incomeSeries}
+                  currency={displayCurrency}
+                  currencyMode={mode}
+                  usdToKhrRate={usdToKhrRate}
+                />
+              )}
             </ChartCard>
           )}
 

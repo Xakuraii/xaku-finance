@@ -279,6 +279,7 @@ export const NetWorthChart: React.FC<NetWorthChartProps> = ({
         <FinancialLineAreaChart
           labels={labels}
           series={lineSeries}
+          showBackdropBars
           currency={displayCurrency}
           currencyMode={mode}
           usdToKhrRate={usdToKhrRate}

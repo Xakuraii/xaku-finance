@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -24,6 +24,7 @@ import {
   DashboardResponse,
   WidgetLayoutItem,
 } from "../api/dashboard-api";
+import { fetchIncomeReport, fetchNetWorthHistory } from "@/features/analytics/api/analytics-api";
 import { DashboardLayoutDialog } from "../components/dashboard-layout-dialog";
 import { formatDualAmount, useCurrency } from "@/lib/currency-context";
 import {
@@ -35,6 +36,8 @@ import {
   EmptyState,
   ErrorState,
   MetricCard,
+  MotionStagger,
+  MotionStaggerItem,
   PageHeader,
   ProgressIndicator,
   SegmentedControl,
@@ -42,8 +45,11 @@ import {
   StatusBadge,
 } from "@/components/ui";
 import {
+  CashFlowForecastChart,
   DivergingBarChart,
   FinancialDonutChart,
+  FinancialLineAreaChart,
+  KpiSparkline,
   RankedHorizontalBarChart,
   getCategoryColor,
   parseNullableNumber,
@@ -51,6 +57,7 @@ import {
 import { cn } from "@/lib/utils";
 
 type PeriodKey = "current" | "current_month" | "last_30_days" | "last_90_days" | "ytd";
+type CashFlowViewMode = "forecast" | "trend" | "breakdown";
 
 const PERIOD_OPTIONS: Array<{ value: PeriodKey; label: string }> = [
   { value: "current", label: "Current" },
@@ -66,6 +73,7 @@ export const DashboardPage: React.FC = () => {
   const { mode, usdToKhrRate, isProviderMounted } = useCurrency();
   const [layoutOpen, setLayoutOpen] = useState(false);
   const [periodKey, setPeriodKey] = useState<PeriodKey>("current");
+  const [cashFlowView, setCashFlowView] = useState<CashFlowViewMode>("forecast");
   const [highlightedCategory, setHighlightedCategory] = useState<string | null>(null);
 
   const selectedPeriod = periodKey === "current" ? undefined : periodKey;
@@ -80,6 +88,85 @@ export const DashboardPage: React.FC = () => {
     queryKey: ["dashboard-layout"],
     queryFn: () => fetchDashboardLayout(),
   });
+
+  const historyRange = useMemo(() => {
+    const end = new Date();
+    const start = new Date();
+    start.setMonth(start.getMonth() - 5);
+    start.setDate(1);
+    return {
+      start: start.toISOString().slice(0, 10),
+      end: end.toISOString().slice(0, 10),
+    };
+  }, []);
+
+  const { data: netWorthHistory } = useQuery({
+    queryKey: ["dashboard", "net-worth-spark", dashboard?.currency],
+    enabled: Boolean(dashboard),
+    retry: false,
+    queryFn: async () => {
+      try {
+        return await fetchNetWorthHistory({
+          granularity: "month",
+          currency: dashboard?.currency,
+        });
+      } catch {
+        return null;
+      }
+    },
+  });
+
+  const { data: incomeHistory } = useQuery({
+    queryKey: ["dashboard", "income-spark", historyRange.start, historyRange.end, dashboard?.currency],
+    enabled: Boolean(dashboard),
+    retry: false,
+    queryFn: async () => {
+      try {
+        return await fetchIncomeReport({
+          start: historyRange.start,
+          end: historyRange.end,
+          currency: dashboard?.currency,
+        });
+      } catch {
+        return null;
+      }
+    },
+  });
+
+  const sparklines = useMemo(() => {
+    const nwPoints = netWorthHistory?.series ?? [];
+    const assetValues = nwPoints
+      .map((p) => parseNullableNumber(p.assets))
+      .filter((v): v is number => v !== null);
+    const netWorthValues = nwPoints
+      .map((p) => parseNullableNumber(p.net_worth))
+      .filter((v): v is number => v !== null);
+
+    const rawIncomeRows =
+      incomeHistory?.series && incomeHistory.series.length > 0
+        ? incomeHistory.series
+        : incomeHistory?.table ?? [];
+    const cashFlowPeriods = rawIncomeRows.map((row) => ({
+      label: String(row.period ?? ""),
+      income: Math.max(0, parseNullableNumber(String(row.income ?? "0")) ?? 0),
+      expense: Math.abs(parseNullableNumber(String(row.expense ?? "0")) ?? 0),
+      net: parseNullableNumber(String(row.net ?? "0")) ?? 0,
+    }));
+
+    return {
+      assetValues,
+      netWorthValues,
+      nwLabels: nwPoints.map((p) => p.date),
+      netCashValues: cashFlowPeriods.map((p) => p.net),
+      expenseValues: cashFlowPeriods.map((p) => p.expense),
+      cashFlowPeriods,
+      totalHistoryIncome: parseNullableNumber(String(incomeHistory?.totals?.income ?? "0")) ?? 0,
+      totalHistoryExpense: Math.abs(
+        parseNullableNumber(String(incomeHistory?.totals?.expense ?? "0")) ?? 0
+      ),
+      totalHistoryNet: parseNullableNumber(String(incomeHistory?.totals?.net ?? "0")) ?? 0,
+    };
+  }, [netWorthHistory, incomeHistory]);
 
   const saveMutation = useMutation({
     mutationFn: saveDashboardLayout,
@@ -167,6 +254,15 @@ export const DashboardPage: React.FC = () => {
               )
             }
             secondaryValue={isProviderMounted && totalDual?.secondary ? totalDual.secondary : undefined}
+            sparkline={
+              sparklines.assetValues.length >= 2 ? (
+                <KpiSparkline
+                  values={sparklines.assetValues}
+                  tone="accent"
+                  ariaLabel="Total assets trajectory"
+                />
+              ) : undefined
+            }
             footer={
               dashboard.balances && dashboard.balances.length > 0 ? (
                 <div className="flex flex-wrap gap-1.5 w-full pt-1 border-t border-[var(--border)]">
@@ -240,6 +336,20 @@ export const DashboardPage: React.FC = () => {
                 ? `Assets ${nw.assets} · Liabilities ${nw.liabilities}`
                 : undefined
             }
+            sparkline={
+              sparklines.netWorthValues.length >= 2 ? (
+                <KpiSparkline
+                  values={sparklines.netWorthValues}
+                  tone={
+                    sparklines.netWorthValues[sparklines.netWorthValues.length - 1] >=
+                    sparklines.netWorthValues[0]
+                      ? "positive"
+                      : "negative"
+                  }
+                  ariaLabel="Net worth trajectory"
+                />
+              ) : undefined
+            }
             footer={
               <Link
                 to="/app/analytics"
@@ -279,6 +389,15 @@ export const DashboardPage: React.FC = () => {
               )
             }
             secondaryValue={isProviderMounted ? safeDual.secondary : undefined}
+            sparkline={
+              sparklines.netCashValues.length >= 2 ? (
+                <KpiSparkline
+                  values={sparklines.netCashValues}
+                  tone={isNegative ? "warning" : "info"}
+                  ariaLabel="Monthly net savings pace"
+                />
+              ) : undefined
+            }
             hint="After subtracting upcoming obligations"
           />
         );
@@ -309,6 +428,15 @@ export const DashboardPage: React.FC = () => {
             secondaryValue={
               isProviderMounted && dailyDual.secondary ? `${dailyDual.secondary} / day` : undefined
             }
+            sparkline={
+              sparklines.expenseValues.length >= 2 ? (
+                <KpiSparkline
+                  values={sparklines.expenseValues}
+                  tone={isOver ? "negative" : "accent"}
+                  ariaLabel="Monthly outflow trend"
+                />
+              ) : undefined
+            }
             hint={`${dashboard.daily_allowance?.remaining_days || 0} days left in period`}
           />
         );
@@ -333,6 +461,20 @@ export const DashboardPage: React.FC = () => {
         const netNum = parseNullableNumber(netStr) ?? inflowNum - outflowNum;
         const savingsRate = inflowNum > 0 ? ((inflowNum - outflowNum) / inflowNum) * 100 : 0;
 
+        const hasMultiPeriod = sparklines.cashFlowPeriods.length >= 2;
+        const hasTrendSeries = sparklines.netWorthValues.length >= 2;
+        const effectiveView: CashFlowViewMode = !hasMultiPeriod
+          ? "breakdown"
+          : cashFlowView === "trend" && !hasTrendSeries
+          ? "forecast"
+          : cashFlowView;
+
+        const cashFlowModes: Array<{ value: CashFlowViewMode; label: string }> = [
+          { value: "forecast", label: "Cash Flow" },
+          ...(hasTrendSeries ? [{ value: "trend" as const, label: "Asset Trend" }] : []),
+          { value: "breakdown", label: "Breakdown" },
+        ];
+
         return (
           <Card key="cash_flow" className="lg:col-span-8">
             <CardHeader>
@@ -342,91 +484,141 @@ export const DashboardPage: React.FC = () => {
                   {dashboard.period.start} to {dashboard.period.end}
                 </p>
               </div>
-              <StatusBadge tone={savingsRate >= 0 ? "positive" : "negative"} dot>
-                Savings Rate: {savingsRate.toFixed(1)}%
-              </StatusBadge>
+              <div className="flex flex-wrap items-center gap-2">
+                {hasMultiPeriod && (
+                  <SegmentedControl
+                    ariaLabel="Cash flow chart view"
+                    options={cashFlowModes}
+                    value={effectiveView}
+                    onChange={setCashFlowView}
+                    size="xs"
+                  />
+                )}
+                <StatusBadge tone={savingsRate >= 0 ? "positive" : "negative"} dot>
+                  Savings Rate: {savingsRate.toFixed(1)}%
+                </StatusBadge>
+              </div>
             </CardHeader>
 
             <CardContent className="space-y-5">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="p-3.5 rounded-[var(--radius-lg)] bg-[var(--positive-bg)] border border-[var(--positive-border)]">
-                  <div className="flex items-center gap-1.5 text-xs text-[var(--positive)] font-medium mb-1.5">
-                    <ArrowDownRight className="w-3.5 h-3.5" />
-                    Inflows
-                  </div>
-                  <div className="text-base font-bold font-tabular text-[var(--text)]">
-                    {isProviderMounted ? inflowDual.primary : inflowStr}
-                  </div>
-                  {isProviderMounted && inflowDual.secondary && (
-                    <div className="text-[11px] font-mono text-[var(--text-muted)] mt-0.5">
-                      {inflowDual.secondary}
+              {effectiveView === "forecast" && hasMultiPeriod ? (
+                <CashFlowForecastChart
+                  data={sparklines.cashFlowPeriods}
+                  totalIncome={sparklines.totalHistoryIncome}
+                  totalExpense={sparklines.totalHistoryExpense}
+                  netCashFlow={sparklines.totalHistoryNet}
+                  currency={dashboard.currency}
+                  currencyMode={mode}
+                  usdToKhrRate={usdToKhrRate}
+                />
+              ) : effectiveView === "trend" && hasTrendSeries ? (
+                <FinancialLineAreaChart
+                  labels={sparklines.nwLabels}
+                  series={[
+                    {
+                      key: "assets",
+                      label: "Total Assets",
+                      color: "var(--chart-1)",
+                      areaFill: true,
+                      values: sparklines.assetValues,
+                    },
+                    {
+                      key: "net_worth",
+                      label: "Net Worth",
+                      color: "var(--positive)",
+                      dashed: true,
+                      values: sparklines.netWorthValues,
+                    },
+                  ]}
+                  showBackdropBars
+                  currency={dashboard.currency}
+                  currencyMode={mode}
+                  usdToKhrRate={usdToKhrRate}
+                  ariaLabel="Dashboard Asset and Net Worth Trend"
+                />
+              ) : (
+                <>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="p-3.5 rounded-[var(--radius-lg)] bg-[var(--positive-bg)] border border-[var(--positive-border)]">
+                      <div className="flex items-center gap-1.5 text-xs text-[var(--positive)] font-medium mb-1.5">
+                        <ArrowDownRight className="w-3.5 h-3.5" />
+                        Inflows
+                      </div>
+                      <div className="text-base font-bold font-tabular text-[var(--text)]">
+                        {isProviderMounted ? inflowDual.primary : inflowStr}
+                      </div>
+                      {isProviderMounted && inflowDual.secondary && (
+                        <div className="text-[11px] font-mono text-[var(--text-muted)] mt-0.5">
+                          {inflowDual.secondary}
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
 
-                <div className="p-3.5 rounded-[var(--radius-lg)] bg-[var(--negative-bg)] border border-[var(--negative-border)]">
-                  <div className="flex items-center gap-1.5 text-xs text-[var(--negative)] font-medium mb-1.5">
-                    <ArrowUpRight className="w-3.5 h-3.5" />
-                    Outflows
-                  </div>
-                  <div className="text-base font-bold font-tabular text-[var(--text)]">
-                    {isProviderMounted ? outflowDual.primary : outflowStr}
-                  </div>
-                  {isProviderMounted && outflowDual.secondary && (
-                    <div className="text-[11px] font-mono text-[var(--text-muted)] mt-0.5">
-                      {outflowDual.secondary}
+                    <div className="p-3.5 rounded-[var(--radius-lg)] bg-[var(--negative-bg)] border border-[var(--negative-border)]">
+                      <div className="flex items-center gap-1.5 text-xs text-[var(--negative)] font-medium mb-1.5">
+                        <ArrowUpRight className="w-3.5 h-3.5" />
+                        Outflows
+                      </div>
+                      <div className="text-base font-bold font-tabular text-[var(--text)]">
+                        {isProviderMounted ? outflowDual.primary : outflowStr}
+                      </div>
+                      {isProviderMounted && outflowDual.secondary && (
+                        <div className="text-[11px] font-mono text-[var(--text-muted)] mt-0.5">
+                          {outflowDual.secondary}
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
 
-                <div className="p-3.5 rounded-[var(--radius-lg)] bg-[var(--surface-raised)] border border-[var(--border)]">
-                  <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)] font-medium mb-1.5">
-                    {netNum >= 0 ? (
-                      <TrendingUp className="w-3.5 h-3.5 text-[var(--positive)]" />
-                    ) : (
-                      <TrendingDown className="w-3.5 h-3.5 text-[var(--negative)]" />
-                    )}
-                    Net
-                  </div>
-                  <div className="text-base font-bold font-tabular text-[var(--text)]">
-                    {isProviderMounted ? netDual.primary : netStr}
-                  </div>
-                  {isProviderMounted && netDual.secondary && (
-                    <div className="text-[11px] font-mono text-[var(--text-muted)] mt-0.5">
-                      {netDual.secondary}
+                    <div className="p-3.5 rounded-[var(--radius-lg)] bg-[var(--surface-raised)] border border-[var(--border)]">
+                      <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)] font-medium mb-1.5">
+                        {netNum >= 0 ? (
+                          <TrendingUp className="w-3.5 h-3.5 text-[var(--positive)]" />
+                        ) : (
+                          <TrendingDown className="w-3.5 h-3.5 text-[var(--negative)]" />
+                        )}
+                        Net
+                      </div>
+                      <div className="text-base font-bold font-tabular text-[var(--text)]">
+                        {isProviderMounted ? netDual.primary : netStr}
+                      </div>
+                      {isProviderMounted && netDual.secondary && (
+                        <div className="text-[11px] font-mono text-[var(--text-muted)] mt-0.5">
+                          {netDual.secondary}
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
-              </div>
+                  </div>
 
-              <DivergingBarChart
-                currency={dashboard.currency}
-                currencyMode={mode}
-                usdToKhrRate={usdToKhrRate}
-                items={[
-                  {
-                    key: "inflows",
-                    label: "Operating Inflows",
-                    value: inflowNum,
-                    tone: "positive",
-                    formatted: isProviderMounted ? `+${inflowDual.primary}` : `+${inflowStr}`,
-                  },
-                  {
-                    key: "outflows",
-                    label: "Operating Outflows",
-                    value: -outflowNum,
-                    tone: "negative",
-                    formatted: isProviderMounted ? `-${outflowDual.primary}` : outflowStr,
-                  },
-                  {
-                    key: "net",
-                    label: "Net Cash Flow",
-                    value: netNum,
-                    tone: "accent",
-                    formatted: isProviderMounted ? netDual.primary : netStr,
-                  },
-                ]}
-              />
+                  <DivergingBarChart
+                    currency={dashboard.currency}
+                    currencyMode={mode}
+                    usdToKhrRate={usdToKhrRate}
+                    items={[
+                      {
+                        key: "inflows",
+                        label: "Operating Inflows",
+                        value: inflowNum,
+                        tone: "positive",
+                        formatted: isProviderMounted ? `+${inflowDual.primary}` : `+${inflowStr}`,
+                      },
+                      {
+                        key: "outflows",
+                        label: "Operating Outflows",
+                        value: -outflowNum,
+                        tone: "negative",
+                        formatted: isProviderMounted ? `-${outflowDual.primary}` : outflowStr,
+                      },
+                      {
+                        key: "net",
+                        label: "Net Cash Flow",
+                        value: netNum,
+                        tone: "accent",
+                        formatted: isProviderMounted ? netDual.primary : netStr,
+                      },
+                    ]}
+                  />
+                </>
+              )}
             </CardContent>
           </Card>
         );
@@ -774,13 +966,17 @@ export const DashboardPage: React.FC = () => {
       )}
 
       {/* Primary KPI Row (12-column: 3 + 3 + 3 + 3) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4">
+      <MotionStagger className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4">
         {widget_order
           .filter((k) =>
             ["total_balance", "net_worth", "safe_to_spend", "daily_allowance"].includes(k)
           )
-          .map((k) => renderHeadlineWidget(k))}
-      </div>
+          .map((k) => (
+            <MotionStaggerItem key={k} className="lg:col-span-3 flex">
+              <div className="w-full [&>*]:h-full">{renderHeadlineWidget(k)}</div>
+            </MotionStaggerItem>
+          ))}
+      </MotionStagger>
 
       {/* Main Content Grid (12-column composition) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
