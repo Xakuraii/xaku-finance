@@ -305,7 +305,7 @@ export const DesktopPreview: React.FC = () => {
                         "rounded-[var(--radius-sm)] border px-2 py-1 text-[11px] font-mono font-medium cursor-pointer transition-colors",
                         fxRate === rate
                           ? "border-[#F0B90B] bg-[#F0B90B] text-[#0B0E11] font-semibold"
-                          : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]"
+                          : "border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text)] hover:border-[var(--accent-border)]"
                       )}
                     >
                       {rate.toLocaleString("en-US")} KHR

@@ -17,8 +17,8 @@ export const LandingHeader: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg)]/90 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg)]/90 backdrop-blur-md overflow-x-clip">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <a
           href="#"
           className="flex items-center gap-2 hover:opacity-90 transition-opacity shrink-0"
@@ -31,7 +31,7 @@ export const LandingHeader: React.FC = () => {
 
         <nav
           aria-label="Primary landing navigation"
-          className="hidden md:flex items-center gap-6 text-[13px] font-medium text-[var(--text-muted)]"
+          className="hidden lg:flex items-center gap-6 text-[13px] font-medium text-[var(--text-muted)]"
         >
           {NAV_LINKS.map((link) => (
             <a
@@ -65,13 +65,13 @@ export const LandingHeader: React.FC = () => {
             <span>Download</span>
           </a>
 
-          {/* Mobile Menu Trigger */}
+          {/* Mobile / Tablet Menu Trigger */}
           <button
             type="button"
             onClick={() => setMobileMenuOpen(true)}
             aria-label="Open navigation menu"
             aria-expanded={mobileMenuOpen}
-            className="md:hidden inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-raised)] cursor-pointer"
+            className="lg:hidden inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-raised)] cursor-pointer"
           >
             <Menu className="w-4 h-4" />
           </button>
@@ -81,8 +81,8 @@ export const LandingHeader: React.FC = () => {
       {/* Accessible Mobile Navigation Drawer */}
       <Dialog.Root open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px] md:hidden" />
-          <Dialog.Content className="fixed right-0 top-0 bottom-0 z-50 w-[min(300px,86vw)] border-l border-[var(--border)] bg-[var(--surface)] p-5 shadow-2xl md:hidden flex flex-col justify-between focus:outline-none">
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px] lg:hidden" />
+          <Dialog.Content className="fixed right-0 top-0 bottom-0 z-50 w-[min(300px,86vw)] border-l border-[var(--border)] bg-[var(--surface)] p-5 shadow-2xl lg:hidden flex flex-col justify-between focus:outline-none">
             <div className="space-y-6">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
