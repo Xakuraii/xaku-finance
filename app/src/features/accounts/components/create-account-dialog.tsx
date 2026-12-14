@@ -1,0 +1,219 @@
+import React, { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Wallet } from "lucide-react";
+import { createAccount } from "../api";
+import { listCurrencies } from "@/features/settings/api/settings-api";
+import { AccountType } from "../types";
+import { queryKeys } from "@/lib/query-keys";
+import { IpcError } from "@/lib/ipc/client";
+import {
+  Button,
+  CheckboxField,
+  DialogShell,
+  ErrorState,
+  Field,
+  SelectInput,
+  TextareaInput,
+  TextInput,
+} from "@/components/ui";
+
+interface CreateAccountDialogProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+export const CreateAccountDialog: React.FC<CreateAccountDialogProps> = ({
+  isOpen,
+  onClose,
+}) => {
+  const queryClient = useQueryClient();
+  const [name, setName] = useState("");
+  const [accountType, setAccountType] = useState<AccountType>("checking");
+  const [currency, setCurrency] = useState("USD");
+  const [openingBalance, setOpeningBalance] = useState("");
+  const [description, setDescription] = useState("");
+  const [isSpendable, setIsSpendable] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const { data: currencies = [] } = useQuery({
+    queryKey: ["settings", "currencies"],
+    queryFn: () => listCurrencies(false),
+    enabled: isOpen,
+  });
+
+  const mutation = useMutation({
+    mutationFn: createAccount,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.accounts.all });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-data"] });
+      queryClient.invalidateQueries({ queryKey: ["analytics"] });
+      onClose();
+      setName("");
+      setOpeningBalance("");
+      setDescription("");
+      setErrorMessage(null);
+    },
+    onError: (err: unknown) => {
+      if (err instanceof IpcError) {
+        setErrorMessage(err.message);
+      } else {
+        setErrorMessage("Failed to create account. Please check your inputs.");
+      }
+    },
+  });
+
+  const handleTypeChange = (type: AccountType) => {
+    setAccountType(type);
+    if (type === "savings" || type === "investment" || type === "credit_card") {
+      setIsSpendable(false);
+    } else {
+      setIsSpendable(true);
+    }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
+
+    mutation.mutate({
+      name: name.trim(),
+      account_type: accountType,
+      currency,
+      opening_balance: openingBalance.trim() ? openingBalance.trim() : undefined,
+      is_spendable: accountType === "savings" ? false : isSpendable,
+      description: description.trim() || undefined,
+    });
+  };
+
+  return (
+    <DialogShell
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open && !mutation.isPending) onClose();
+      }}
+      title="New account"
+      description="Choose an account type, native currency, and optional opening balance."
+      icon={<Wallet className="w-4 h-4" />}
+      footer={
+        <>
+          <Button variant="ghost" size="sm" onClick={onClose} disabled={mutation.isPending}>
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            form="create-account-form"
+            variant="primary"
+            size="sm"
+            loading={mutation.isPending}
+          >
+            {mutation.isPending ? "Creating..." : "Create Account"}
+          </Button>
+        </>
+      }
+    >
+      <form id="create-account-form" onSubmit={handleSubmit} className="space-y-4">
+        {errorMessage && <ErrorState message={errorMessage} />}
+
+        <Field label="Account Name" required>
+          {({ id }) => (
+            <TextInput
+              id={id}
+              type="text"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. Main Checking, ABA Mobile, Cash"
+            />
+          )}
+        </Field>
+
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Account Type">
+            {({ id }) => (
+              <SelectInput
+                id={id}
+                value={accountType}
+                onChange={(e) => handleTypeChange(e.target.value as AccountType)}
+              >
+                <option value="checking">Checking</option>
+                <option value="savings">Savings</option>
+                <option value="cash">Cash Wallet</option>
+                <option value="ewallet">E-Wallet</option>
+                <option value="credit_card">Credit Card</option>
+                <option value="investment">Investment</option>
+                <option value="other">Other</option>
+              </SelectInput>
+            )}
+          </Field>
+
+          <Field label="Currency">
+            {({ id }) => (
+              <SelectInput
+                id={id}
+                value={currency}
+                onChange={(e) => setCurrency(e.target.value)}
+              >
+                {currencies.length > 0 ? (
+                  currencies.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.code} ({c.symbol})
+                    </option>
+                  ))
+                ) : (
+                  <>
+                    <option value="USD">USD ($)</option>
+                    <option value="KHR">KHR (៛)</option>
+                  </>
+                )}
+              </SelectInput>
+            )}
+          </Field>
+        </div>
+
+        <Field
+          label="Opening Balance"
+          optional
+          hint="Enter the starting balance already held in this account."
+        >
+          {({ id, describedBy }) => (
+            <div className="relative">
+              <TextInput
+                id={id}
+                type="text"
+                inputMode="decimal"
+                aria-describedby={describedBy}
+                value={openingBalance}
+                onChange={(e) => setOpeningBalance(e.target.value)}
+                placeholder="0.00"
+                className="pr-14 font-tabular"
+              />
+              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[var(--text-muted)] font-mono">
+                {currency}
+              </span>
+            </div>
+          )}
+        </Field>
+
+        <CheckboxField
+          checked={accountType === "savings" ? false : isSpendable}
+          disabled={accountType === "savings"}
+          onChange={(e) => setIsSpendable(e.target.checked)}
+          label="Designate as Spendable"
+          description="Included in Safe-to-Spend liquidity calculations."
+        />
+
+        <Field label="Description" optional>
+          {({ id }) => (
+            <TextareaInput
+              id={id}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              rows={2}
+              placeholder="Notes regarding this account..."
+            />
+          )}
+        </Field>
+      </form>
+    </DialogShell>
+  );
+};

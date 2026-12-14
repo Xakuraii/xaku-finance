@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="frontend/public/XakuFinance.svg" alt="XakuFinance Logo" width="112" />
+<img src="app/public/XakuFinance.svg" alt="XakuFinance Logo" width="112" />
 
 # XakuFinance
 

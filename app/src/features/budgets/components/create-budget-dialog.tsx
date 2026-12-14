@@ -1,0 +1,424 @@
+import React, { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Sparkles, PlusCircle, Pencil, CalendarPlus } from "lucide-react";
+import {
+  createBudget,
+  createFinancialPeriod,
+  fetchFinancialPeriods,
+  updateBudget,
+} from "../api/budgets-api";
+import { listCurrencies } from "@/features/settings/api/settings-api";
+import { Budget } from "../types";
+import {
+  Button,
+  CheckboxField,
+  DialogShell,
+  Field,
+  SelectInput,
+  TextInput,
+} from "@/components/ui";
+
+interface CreateBudgetDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  categories: Array<{ id: string; name: string; kind: string }>;
+  defaultCurrency?: string;
+  editingBudget?: Budget | null;
+}
+
+export const CreateBudgetDialog: React.FC<CreateBudgetDialogProps> = ({
+  open,
+  onOpenChange,
+  categories,
+  defaultCurrency = "USD",
+  editingBudget = null,
+}) => {
+  const queryClient = useQueryClient();
+  const expenseCategories = categories.filter((c) => c.kind === "expense");
+  const isEditing = Boolean(editingBudget);
+
+  const [name, setName] = useState("");
+  const [categoryId, setCategoryId] = useState("");
+  const [currency, setCurrency] = useState(defaultCurrency);
+  const [amount, setAmount] = useState("");
+  const [periodType, setPeriodType] = useState<"monthly" | "weekly" | "custom">("monthly");
+  const [customPeriodId, setCustomPeriodId] = useState("");
+  const [showNewPeriod, setShowNewPeriod] = useState(false);
+  const [newPeriodName, setNewPeriodName] = useState("");
+  const [newPeriodStart, setNewPeriodStart] = useState(() => new Date().toISOString().slice(0, 10));
+  const [newPeriodEnd, setNewPeriodEnd] = useState(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 30);
+    return d.toISOString().slice(0, 10);
+  });
+
+  const [rolloverEnabled, setRolloverEnabled] = useState(false);
+  const [rolloverCap, setRolloverCap] = useState("");
+  const [isFlexible, setIsFlexible] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const { data: periods = [] } = useQuery({
+    queryKey: ["financial-periods"],
+    queryFn: fetchFinancialPeriods,
+    enabled: open && periodType === "custom",
+  });
+
+  const { data: currencies = [] } = useQuery({
+    queryKey: ["settings", "currencies"],
+    queryFn: () => listCurrencies(false),
+    enabled: open && !isEditing,
+  });
+
+  useEffect(() => {
+    if (!open) return;
+    if (editingBudget) {
+      setName(editingBudget.name);
+      setCategoryId(editingBudget.category.id);
+      setCurrency(editingBudget.currency);
+      setAmount(editingBudget.base_amount);
+      setPeriodType(editingBudget.period_type);
+      setRolloverEnabled(editingBudget.rollover_enabled);
+      setRolloverCap(editingBudget.rollover_cap || "");
+      setIsFlexible(editingBudget.is_flexible);
+      setErrorMessage(null);
+    } else {
+      setName("");
+      setAmount("");
+      setCurrency(defaultCurrency);
+      setPeriodType("monthly");
+      setCustomPeriodId("");
+      setShowNewPeriod(false);
+      setRolloverEnabled(false);
+      setRolloverCap("");
+      setIsFlexible(true);
+      setErrorMessage(null);
+    }
+  }, [open, editingBudget, defaultCurrency]);
+
+  useEffect(() => {
+    if (!isEditing && !categoryId && expenseCategories.length > 0) {
+      setCategoryId(expenseCategories[0].id);
+    }
+  }, [isEditing, categoryId, expenseCategories]);
+
+  useEffect(() => {
+    if (periodType === "custom" && !customPeriodId && periods.length > 0) {
+      setCustomPeriodId(periods[0].id);
+    }
+  }, [periodType, customPeriodId, periods]);
+
+  const createPeriodMutation = useMutation({
+    mutationFn: () =>
+      createFinancialPeriod({
+        name: newPeriodName.trim(),
+        kind: "custom",
+        start_date: newPeriodStart,
+        end_date: newPeriodEnd,
+      }),
+    onSuccess: (created) => {
+      queryClient.invalidateQueries({ queryKey: ["financial-periods"] });
+      setCustomPeriodId(created.id);
+      setShowNewPeriod(false);
+      setNewPeriodName("");
+      setErrorMessage(null);
+    },
+    onError: (err: unknown) => {
+      setErrorMessage(err instanceof Error ? err.message : "Failed to create custom period.");
+    },
+  });
+
+  const saveMutation = useMutation({
+    mutationFn: async () => {
+      if (editingBudget) {
+        return updateBudget(editingBudget.id, {
+          name: name.trim(),
+          amount: amount.trim(),
+          rollover_enabled: rolloverEnabled,
+          rollover_cap: rolloverEnabled && rolloverCap.trim() ? rolloverCap.trim() : null,
+          is_flexible: isFlexible,
+        });
+      }
+      return createBudget({
+        name: name.trim(),
+        category_id: categoryId,
+        amount: amount.trim(),
+        currency,
+        period_type: periodType,
+        custom_period_id: periodType === "custom" ? customPeriodId || null : null,
+        rollover_enabled: rolloverEnabled,
+        rollover_cap: rolloverEnabled && rolloverCap.trim() ? rolloverCap.trim() : null,
+        is_flexible: isFlexible,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["budgets"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-data"] });
+      queryClient.invalidateQueries({ queryKey: ["budget-overview"] });
+      onOpenChange(false);
+    },
+    onError: (err: unknown) => {
+      setErrorMessage(err instanceof Error ? err.message : "Failed to save budget.");
+    },
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
+
+    if (!name.trim()) {
+      setErrorMessage("Please enter a budget name.");
+      return;
+    }
+    if (!isEditing && !categoryId) {
+      setErrorMessage("Please select an expense category.");
+      return;
+    }
+    if (!amount || parseFloat(amount) <= 0) {
+      setErrorMessage("Please enter a positive budget amount.");
+      return;
+    }
+    if (!isEditing && periodType === "custom" && !customPeriodId) {
+      setErrorMessage("Please select or create a custom financial period.");
+      return;
+    }
+
+    saveMutation.mutate();
+  };
+
+  return (
+    <DialogShell
+      open={open}
+      onOpenChange={onOpenChange}
+      title={isEditing ? "Edit Budget" : "Create New Budget"}
+      description={
+        isEditing
+          ? "Update envelope allocation, rollover rules, or Safe-to-Spend inclusion."
+          : "Allocate a spending envelope for an expense category."
+      }
+      icon={isEditing ? <Pencil className="w-4 h-4" /> : <PlusCircle className="w-4 h-4" />}
+      size="md"
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {errorMessage && (
+          <div className="p-3 text-xs bg-[var(--negative-bg)] border border-[var(--negative-border)] text-[var(--negative)] rounded-[var(--radius-md)]">
+            {errorMessage}
+          </div>
+        )}
+
+        <Field label="Budget Name" required>
+          {({ id, describedBy, invalid }) => (
+            <TextInput
+              id={id}
+              aria-describedby={describedBy}
+              invalid={invalid}
+              type="text"
+              placeholder="e.g. Monthly Groceries"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+            />
+          )}
+        </Field>
+
+        {!isEditing && (
+          <div className="grid grid-cols-3 gap-3">
+            <div className="col-span-2">
+              <Field label="Expense Category" required>
+                {({ id, describedBy, invalid }) => (
+                  <SelectInput
+                    id={id}
+                    aria-describedby={describedBy}
+                    invalid={invalid}
+                    value={categoryId}
+                    onChange={(e) => setCategoryId(e.target.value)}
+                    required
+                  >
+                    {expenseCategories.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </SelectInput>
+                )}
+              </Field>
+            </div>
+
+            <Field label="Currency">
+              {({ id, describedBy }) => (
+                <SelectInput
+                  id={id}
+                  aria-describedby={describedBy}
+                  value={currency}
+                  onChange={(e) => setCurrency(e.target.value)}
+                >
+                  {currencies.length > 0 ? (
+                    currencies.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.code}
+                      </option>
+                    ))
+                  ) : (
+                    <>
+                      <option value="USD">USD</option>
+                      <option value="KHR">KHR</option>
+                    </>
+                  )}
+                </SelectInput>
+              )}
+            </Field>
+          </div>
+        )}
+
+        <div className="grid grid-cols-2 gap-3">
+          <Field label={`Budget Amount (${currency})`} required>
+            {({ id, describedBy, invalid }) => (
+              <TextInput
+                id={id}
+                aria-describedby={describedBy}
+                invalid={invalid}
+                type="text"
+                inputMode="decimal"
+                placeholder="250.00"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                className="font-mono"
+                required
+              />
+            )}
+          </Field>
+
+          {!isEditing && (
+            <Field label="Period Type">
+              {({ id, describedBy }) => (
+                <SelectInput
+                  id={id}
+                  aria-describedby={describedBy}
+                  value={periodType}
+                  onChange={(e) =>
+                    setPeriodType(e.target.value as "monthly" | "weekly" | "custom")
+                  }
+                >
+                  <option value="monthly">Monthly</option>
+                  <option value="weekly">Weekly</option>
+                  <option value="custom">Custom Period</option>
+                </SelectInput>
+              )}
+            </Field>
+          )}
+        </div>
+
+        {!isEditing && periodType === "custom" && (
+          <div className="p-3 rounded-[var(--radius-md)] bg-[var(--surface-raised)] border border-[var(--border)] space-y-2.5 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="font-medium text-[var(--text)]">Select Custom Period</span>
+              <button
+                type="button"
+                onClick={() => setShowNewPeriod((v) => !v)}
+                className="inline-flex items-center gap-1 text-[var(--accent-text)] hover:underline cursor-pointer"
+              >
+                <CalendarPlus className="w-3.5 h-3.5" />
+                {showNewPeriod ? "Cancel" : "New Period"}
+              </button>
+            </div>
+
+            {!showNewPeriod ? (
+              <SelectInput
+                value={customPeriodId}
+                onChange={(e) => setCustomPeriodId(e.target.value)}
+              >
+                <option value="">Select period...</option>
+                {periods.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} ({p.start_date} → {p.end_date})
+                  </option>
+                ))}
+              </SelectInput>
+            ) : (
+              <div className="space-y-2">
+                <TextInput
+                  type="text"
+                  placeholder="e.g. Q4 Sprint"
+                  value={newPeriodName}
+                  onChange={(e) => setNewPeriodName(e.target.value)}
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <TextInput
+                    type="date"
+                    value={newPeriodStart}
+                    onChange={(e) => setNewPeriodStart(e.target.value)}
+                  />
+                  <TextInput
+                    type="date"
+                    value={newPeriodEnd}
+                    onChange={(e) => setNewPeriodEnd(e.target.value)}
+                  />
+                </div>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  className="w-full"
+                  disabled={createPeriodMutation.isPending || !newPeriodName.trim()}
+                  onClick={() => createPeriodMutation.mutate()}
+                >
+                  {createPeriodMutation.isPending ? "Saving..." : "Save Custom Period"}
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className="pt-3 border-t border-[var(--border-subtle)] space-y-3">
+          <CheckboxField
+            checked={rolloverEnabled}
+            onChange={(e) => setRolloverEnabled(e.target.checked)}
+            label={
+              <span className="inline-flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-[var(--accent-text)]" />
+                Enable Positive Rollover
+              </span>
+            }
+          />
+
+          <CheckboxField
+            checked={isFlexible}
+            onChange={(e) => setIsFlexible(e.target.checked)}
+            label="Flexible Budget (funds Safe-to-Spend & Daily Allowance)"
+          />
+
+          {rolloverEnabled && (
+            <Field label="Rollover Cap (Optional max limit)">
+              {({ id, describedBy }) => (
+                <TextInput
+                  id={id}
+                  aria-describedby={describedBy}
+                  type="text"
+                  inputMode="decimal"
+                  placeholder="e.g. 50.00"
+                  value={rolloverCap}
+                  onChange={(e) => setRolloverCap(e.target.value)}
+                  className="font-mono"
+                />
+              )}
+            </Field>
+          )}
+        </div>
+
+        <div className="pt-4 flex justify-end gap-2.5 border-t border-[var(--border-subtle)]">
+          <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="primary" disabled={saveMutation.isPending}>
+            {saveMutation.isPending
+              ? isEditing
+                ? "Saving..."
+                : "Creating..."
+              : isEditing
+              ? "Save Budget"
+              : "Create Budget"}
+          </Button>
+        </div>
+      </form>
+    </DialogShell>
+  );
+};

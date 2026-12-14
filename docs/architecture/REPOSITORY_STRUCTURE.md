@@ -19,7 +19,7 @@ XakuFinance/
 │   ├── RELEASE_GUIDE.md         # Windows build & release runbook
 │   ├── ROADMAP.md               # Delivery milestones & future targets
 │   └── TROUBLESHOOTING.md       # Build & runtime diagnostics
-├── frontend/
+├── app/
 │   ├── public/                  # Static offline assets (/XakuFinance.svg, /theme-init.js)
 │   ├── src/
 │   │   ├── app/                 # Router (React.lazy routes) & QueryClient providers

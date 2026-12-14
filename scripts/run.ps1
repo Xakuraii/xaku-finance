@@ -87,9 +87,9 @@ function Ensure-NodeDependencies {
         npm install
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     }
-    if (-not (Test-Path (Join-Path $RepoRoot "frontend\node_modules"))) {
-        Write-Host "[XakuFinance] Installing frontend dependencies..." -ForegroundColor Yellow
-        npm --prefix frontend install
+    if (-not (Test-Path (Join-Path $RepoRoot "app\node_modules"))) {
+        Write-Host "[XakuFinance] Installing app dependencies..." -ForegroundColor Yellow
+        npm --prefix app install
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     }
 }
@@ -160,7 +160,7 @@ function Start-WebLandingPage {
             } catch {} finally { $client.Dispose() }
         }
     } -ArgumentList $Port, $url | Out-Null
-    npm --prefix frontend run dev -- --port $Port --strictPort
+    npm --prefix app run dev -- --port $Port --strictPort
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 
@@ -169,15 +169,15 @@ function Invoke-VerificationSuite {
     Ensure-NodeDependencies
 
     Write-Host "[1/6] Frontend TypeScript check..." -ForegroundColor Yellow
-    npm --prefix frontend run typecheck
+    npm --prefix app run typecheck
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
     Write-Host "[2/6] Frontend Vitest unit & component tests..." -ForegroundColor Yellow
-    npm --prefix frontend test
+    npm --prefix app test
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
     Write-Host "[3/6] Frontend Vite production build..." -ForegroundColor Yellow
-    npm --prefix frontend run build
+    npm --prefix app run build
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
     Write-Host "[4/6] Rustfmt check..." -ForegroundColor Yellow

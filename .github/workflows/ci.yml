@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: frontend
+        working-directory: app
     steps:
       - uses: actions/checkout@v4
 
@@ -23,7 +23,7 @@ jobs:
         with:
           node-version: 20
           cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: app/package-lock.json
 
       - name: Install frontend dependencies
         run: npm ci
@@ -49,12 +49,12 @@ jobs:
         with:
           node-version: 20
           cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: app/package-lock.json
 
       - name: Build frontend dist for Tauri asset embedding
         run: |
-          npm --prefix frontend ci
-          npm --prefix frontend run build
+          npm --prefix app ci
+          npm --prefix app run build
 
       - uses: dtolnay/rust-toolchain@stable
         with:

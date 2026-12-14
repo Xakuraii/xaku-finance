@@ -1,6 +1,6 @@
 # Frontend standards
 
-Applies to `frontend/`. React + TypeScript + Vite, Tailwind v4, Radix, TanStack Query, React Router,
+Applies to `app/`. React + TypeScript + Vite, Tailwind v4, Radix, TanStack Query, React Router,
 RHF + Zod, Recharts.
 
 ## Structure
