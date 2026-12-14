@@ -69,7 +69,7 @@ export const RankedHorizontalBarChart: React.FC<RankedHorizontalBarChartProps> =
 
               <span className="font-tabular font-semibold text-[var(--text)] shrink-0">
                 {item.displayValue}
-                {item.percentage !== undefined && (
+                {typeof item.percentage === "number" && Number.isFinite(item.percentage) && (
                   <span className="ml-1.5 font-normal text-[11px] text-[var(--text-muted)]">
                     ({item.percentage.toFixed(1)}%)
                   </span>

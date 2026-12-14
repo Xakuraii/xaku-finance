@@ -57,7 +57,7 @@ export const SpendingByTagCard: React.FC<SpendingByTagCardProps> = ({
         key: item.tag,
         label: item.tag,
         value: parseNullableNumber(item.amount) ?? 0,
-        percentage: item.percentage,
+        percentage: Number.isFinite(item.percentage) ? item.percentage : 0,
         displayValue: `${item.amount} ${displayCurrency}`,
         subtitle: `(${item.count} ${item.count === 1 ? "txn" : "txns"})`,
         color: getCategoryColor(idx),
@@ -72,7 +72,7 @@ export const SpendingByTagCard: React.FC<SpendingByTagCardProps> = ({
         key: item.necessity,
         label: meta.label,
         value: parseNullableNumber(item.amount) ?? 0,
-        percentage: item.percentage,
+        percentage: Number.isFinite(item.percentage) ? item.percentage : 0,
         displayValue: `${item.amount} ${displayCurrency}`,
         subtitle: `(${item.count} ${item.count === 1 ? "txn" : "txns"})`,
         color: meta.color,
@@ -99,7 +99,7 @@ export const SpendingByTagCard: React.FC<SpendingByTagCardProps> = ({
                 {item.label} <span className="text-[var(--text-faint)]">{item.subtitle}</span>
               </td>
               <td className="py-2 px-3 font-tabular text-right text-[var(--text-muted)]">
-                {item.percentage.toFixed(1)}%
+                {(Number.isFinite(item.percentage) ? item.percentage : 0).toFixed(1)}%
               </td>
               <td className="py-2 px-3 font-tabular text-right font-semibold text-[var(--text)]">
                 {item.displayValue}

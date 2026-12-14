@@ -76,12 +76,14 @@ export const FinancialDonutChart: React.FC<FinancialDonutChartProps> = ({
     let cumulative = 0;
 
     return normalized.map((item, idx) => {
-      const pct = Math.max(0, Math.min(100, item.percentage));
+      const safePct = Number.isFinite(item.percentage) ? item.percentage : 0;
+      const pct = Math.max(0, Math.min(100, safePct));
       const dashLen = (pct / 100) * C;
       const offset = -((cumulative / 100) * C);
       cumulative += pct;
       return {
         ...item,
+        percentage: safePct,
         color: item.color || getCategoryColor(idx),
         dashArray: `${dashLen} ${Math.max(0, C - dashLen)}`,
         dashOffset: offset,

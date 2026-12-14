@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from "react";
-import { createBrowserRouter, Link, Navigate } from "react-router-dom";
+import { createBrowserRouter, isRouteErrorResponse, Link, Navigate, useRouteError } from "react-router-dom";
 import { BrandLogo } from "@/components/brand-logo";
 import { isTauriRuntime } from "@/lib/ipc/client";
 
@@ -108,10 +108,48 @@ const RootEntry: React.FC = () =>
     withSuspense(<LandingPage />)
   );
 
+const RouteErrorFallback: React.FC = () => {
+  const error = useRouteError();
+  const detail = isRouteErrorResponse(error)
+    ? `${error.status} ${error.statusText}`
+    : error instanceof Error
+    ? error.message
+    : "An unexpected interface error occurred.";
+
+  return (
+    <main className="grid min-h-[60vh] place-items-center bg-[var(--bg)] px-5 py-12">
+      <div className="w-full max-w-md rounded-[var(--radius-xl)] border border-[var(--negative-border)] bg-[var(--surface)] p-6 shadow-[var(--shadow-md)] space-y-4">
+        <div className="space-y-1.5">
+          <h1 className="font-display text-lg font-bold text-[var(--negative)]">
+            View encountered an error
+          </h1>
+          <p className="text-xs font-mono text-[var(--text-muted)] break-words">{detail}</p>
+        </div>
+        <div className="flex flex-wrap gap-2.5">
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="inline-flex h-9 items-center justify-center rounded-[var(--radius-md)] bg-[var(--accent)] px-4 text-xs font-semibold text-[var(--on-accent)] hover:bg-[var(--accent-hover)] transition-colors cursor-pointer"
+          >
+            Reload View
+          </button>
+          <Link
+            to="/app/dashboard"
+            className="inline-flex h-9 items-center justify-center rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)] px-4 text-xs font-medium text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors"
+          >
+            Back to Dashboard
+          </Link>
+        </div>
+      </div>
+    </main>
+  );
+};
+
 export const router = createBrowserRouter([
   {
     path: "/",
     element: <RootEntry />,
+    errorElement: <RouteErrorFallback />,
   },
   {
     path: "/download",
@@ -128,6 +166,7 @@ export const router = createBrowserRouter([
   {
     path: "/app",
     element: <DesktopEntry />,
+    errorElement: <RouteErrorFallback />,
     children: [
       {
         index: true,

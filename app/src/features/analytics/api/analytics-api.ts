@@ -27,14 +27,83 @@ export interface FinancialInsight {
   generated_at: string;
 }
 
+interface RawRustTagItem {
+  tag?: string;
+  tag_name?: string;
+  amount_minor?: number;
+  total_minor?: number;
+  amount?: string;
+  total?: string;
+  count?: number;
+  transaction_count?: number;
+  percentage?: number;
+}
+
+interface RawRustNecessityItem {
+  necessity: "essential" | "important" | "lifestyle" | "unplanned";
+  amount_minor?: number;
+  total_minor?: number;
+  amount?: string;
+  total?: string;
+  count?: number;
+  transaction_count?: number;
+  percentage?: number;
+}
+
+interface RawTagAnalyticsResponse {
+  currency?: string;
+  total_expense_minor?: number;
+  total_expense?: string;
+  by_tag?: RawRustTagItem[];
+  by_necessity?: RawRustNecessityItem[];
+}
+
+function calcSharePercent(partMinor: number, totalMinor: number, explicitPct?: number): number {
+  if (typeof explicitPct === "number" && Number.isFinite(explicitPct)) {
+    return explicitPct;
+  }
+  if (totalMinor <= 0 || partMinor <= 0) {
+    return 0;
+  }
+  return Math.round(((partMinor / totalMinor) * 100) * 10) / 10;
+}
+
 export async function fetchTagAnalytics(
   params?: AnalyticsFilterParams
 ): Promise<TagAnalyticsResponse> {
-  return ipcInvoke<TagAnalyticsResponse>("get_tag_analytics", {
+  const raw = await ipcInvoke<RawTagAnalyticsResponse>("get_tag_analytics", {
     from: params?.from ?? null,
     to: params?.to ?? null,
     currency: params?.currency ?? null,
   });
+
+  const totalMinor = raw?.total_expense_minor ?? 0;
+
+  return {
+    currency: raw?.currency || params?.currency || "USD",
+    total_expense_minor: totalMinor,
+    total_expense: raw?.total_expense || "0.00",
+    by_tag: (raw?.by_tag ?? []).map((item) => {
+      const amountMinor = item.amount_minor ?? item.total_minor ?? 0;
+      return {
+        tag: item.tag ?? item.tag_name ?? "Untagged",
+        amount_minor: amountMinor,
+        amount: item.amount ?? item.total ?? "0.00",
+        count: item.count ?? item.transaction_count ?? 0,
+        percentage: calcSharePercent(amountMinor, totalMinor, item.percentage),
+      };
+    }),
+    by_necessity: (raw?.by_necessity ?? []).map((item) => {
+      const amountMinor = item.amount_minor ?? item.total_minor ?? 0;
+      return {
+        necessity: item.necessity,
+        amount_minor: amountMinor,
+        amount: item.amount ?? item.total ?? "0.00",
+        count: item.count ?? item.transaction_count ?? 0,
+        percentage: calcSharePercent(amountMinor, totalMinor, item.percentage),
+      };
+    }),
+  };
 }
 
 export async function fetchNetWorth(params?: {
