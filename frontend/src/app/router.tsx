@@ -14,17 +14,34 @@ const AppShellLayout = lazy(() =>
 );
 
 const DesktopEntry = () =>
-  isTauriRuntime() ? withSuspense(<AppShellLayout />) : (
-    <main className="grid min-h-dvh place-items-center px-5">
-      <div className="w-full max-w-md rounded-2xl border border-subtle bg-surface p-7 sm:p-9">
-        <Link to="/" aria-label="XakuFinance home"><BrandLogo /></Link>
-        <h1 className="mt-6 font-display text-2xl font-bold">Open your desktop workspace</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted">
-          Your accounts and transactions are stored on your device. Install or open XakuFinance to manage them.
+  isTauriRuntime() ? (
+    withSuspense(<AppShellLayout />)
+  ) : (
+    <main className="grid min-h-dvh place-items-center bg-[var(--bg)] px-5">
+      <div className="w-full max-w-md rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] p-7 sm:p-8 shadow-[var(--shadow-md)]">
+        <Link to="/" aria-label="XakuFinance home">
+          <BrandLogo />
+        </Link>
+        <h1 className="mt-6 font-display text-xl font-bold text-[var(--text)]">
+          Open your desktop workspace
+        </h1>
+        <p className="mt-2 text-sm leading-relaxed text-[var(--text-muted)]">
+          Your accounts and double-entry ledger are stored locally on your device inside an
+          encrypted SQLCipher vault. Install or open the XakuFinance desktop app to manage them.
         </p>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Link to="/download#download" className="rounded-lg bg-gold px-4 py-2.5 text-sm font-semibold">Download XakuFinance</Link>
-          <Link to="/" className="rounded-lg border border-subtle px-4 py-2.5 text-sm font-medium">View product demo</Link>
+        <div className="mt-6 flex flex-wrap gap-2.5">
+          <Link
+            to="/download#download"
+            className="inline-flex h-9 items-center justify-center rounded-[var(--radius-md)] bg-[var(--accent)] px-4 text-xs sm:text-sm font-semibold text-[var(--on-accent)] hover:bg-[var(--accent-hover)] transition-colors"
+          >
+            Download XakuFinance
+          </Link>
+          <Link
+            to="/"
+            className="inline-flex h-9 items-center justify-center rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)] px-4 text-xs sm:text-sm font-medium text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors"
+          >
+            View product demo
+          </Link>
         </div>
       </div>
     </main>
@@ -69,7 +86,10 @@ const SettingsPage = lazy(() =>
 );
 
 const PageLoader: React.FC = () => (
-  <div role="status" className="min-h-[40vh] flex items-center justify-center text-xs text-[var(--text-muted)]">
+  <div
+    role="status"
+    className="min-h-[40vh] flex items-center justify-center text-xs text-[var(--text-muted)]"
+  >
     <div className="flex items-center gap-2.5">
       <div className="w-4 h-4 rounded-full border-2 border-[var(--accent)] border-t-transparent animate-spin" />
       <span>Loading view...</span>

@@ -26,13 +26,14 @@ export const NotificationBell: React.FC = () => {
             ? `${unreadCount} unread notification${unreadCount === 1 ? "" : "s"}`
             : "Notifications"
         }
-        className="relative p-2 rounded-lg text-muted hover:text-main hover:bg-[var(--surface-raised)] transition-colors cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-primary"
+        title="Notifications"
+        className="relative inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]"
       >
-        <Bell className="w-4 h-4" />
+        <Bell className="w-4 h-4" aria-hidden="true" />
         {unreadCount > 0 && (
           <span
             data-testid="notification-badge"
-            className="absolute top-1 right-1 flex items-center justify-center min-w-4 h-4 px-1 rounded-full text-[10px] font-bold bg-negative text-white leading-none shadow-xs"
+            className="absolute -top-1 -right-1 flex items-center justify-center min-w-4 h-4 px-1 rounded-full text-[10px] font-bold bg-[var(--negative)] text-white leading-none shadow-xs"
           >
             {unreadCount > 99 ? "99+" : unreadCount}
           </span>
