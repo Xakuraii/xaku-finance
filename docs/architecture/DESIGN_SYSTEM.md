@@ -4,7 +4,7 @@ XakuFinance uses a unified visual and interaction design language shared between
 
 ## 1. Brand & Theme Palette
 
-All surface, text, border, status, and data visualization colors are defined as CSS custom properties in [tokens.css](../../frontend/src/styles/tokens.css) and mapped in [tailwind.css](../../frontend/src/styles/tailwind.css).
+All surface, text, border, status, and data visualization colors are defined as CSS custom properties in [tokens.css](../../app/src/styles/tokens.css) and mapped in [tailwind.css](../../app/src/styles/tailwind.css).
 
 ### Foundational Surface & Brand Colors
 
@@ -28,7 +28,7 @@ All surface, text, border, status, and data visualization colors are defined as 
 
 ## 2. Typography
 
-All font weights are bundled locally via WOFF2-only Latin subsets of `@fontsource/plus-jakarta-sans`, `@fontsource/inter`, and `@fontsource/jetbrains-mono` in [main.tsx](../../frontend/src/main.tsx) to keep bundle weight minimal and comply with the offline Tauri CSP (`font-src 'self' data:`).
+All font weights are bundled locally via WOFF2-only Latin subsets of `@fontsource/plus-jakarta-sans`, `@fontsource/inter`, and `@fontsource/jetbrains-mono` in [main.tsx](../../app/src/main.tsx) to keep bundle weight minimal and comply with the offline Tauri CSP (`font-src 'self' data:`).
 
 | Role | Font Family | CSS Class / Token | Intended Usage |
 | --- | --- | --- | --- |
@@ -45,7 +45,7 @@ All font weights are bundled locally via WOFF2-only Latin subsets of `@fontsourc
 
 ## 4. Shared UI Primitive Library
 
-Reusable primitives live under `frontend/src/components/ui/`:
+Reusable primitives live under `app/src/components/ui/`:
 
 - **Layout**: `PageHeader`, `SectionHeader`, `Card` (`CardHeader`, `CardTitle`, `CardDescription`, `CardContent`, `CardFooter`), `DataTableContainer`, `FilterBar`
 - **Actions & Controls**: `Button`, `IconButton`, `SegmentedControl`, `AnimatedThemeToggler`
@@ -55,7 +55,7 @@ Reusable primitives live under `frontend/src/components/ui/`:
 
 ## 5. Financial Data Visualization System
 
-All charts live in `frontend/src/components/charts/` and share `chart-theme.ts` and `ChartCard`:
+All charts live in `app/src/components/charts/` and share `chart-theme.ts` and `ChartCard`:
 
 - **Primitives**: `FinancialLineAreaChart`, `GroupedBarChart`, `DivergingBarChart`, `WaterfallChart`, `RankedHorizontalBarChart`, `FinancialDonutChart`, `StackedComparisonBar`.
 - **Financial Accuracy Rules**:
@@ -67,6 +67,6 @@ All charts live in `frontend/src/components/charts/` and share `chart-theme.ts` 
 
 ## 6. Theme Synchronization & Motion
 
-- `ThemeProvider` ([theme-context.tsx](../../frontend/src/lib/theme-context.tsx)) synchronizes `light`, `dark`, and `system` (via `prefers-color-scheme`) across the desktop shell, toolbar, visual preview cards in Settings, floating Radix portals, and the landing page.
+- `ThemeProvider` ([theme-context.tsx](../../app/src/lib/theme-context.tsx)) synchronizes `light`, `dark`, and `system` (via `prefers-color-scheme`) across the desktop shell, toolbar, visual preview cards in Settings, floating Radix portals, and the landing page.
 - Theme changes trigger a race-safe View Transitions API circular reveal originating from the toggled button using percentage viewport coordinates (compatible with Windows DPI scaling at 100%, 125%, and 150%), falling back cleanly when unsupported or when `prefers-reduced-motion: reduce` is active.
 - Standard UI interactions use `120–160ms` transitions; modals and drawers use restrained `220–280ms` transitions without delaying input handling.

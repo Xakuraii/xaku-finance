@@ -29,9 +29,9 @@ Run every quality gate prior to tagging a release:
 
 ```powershell
 # Frontend typecheck, unit tests, and production bundle
-npm --prefix frontend run typecheck
-npm --prefix frontend test
-npm --prefix frontend run build
+npm --prefix app run typecheck
+npm --prefix app test
+npm --prefix app run build
 
 # Rust formatting, strict Clippy lints, and full unit + integration + property suite
 cargo fmt --manifest-path src-tauri/Cargo.toml --check
@@ -44,7 +44,7 @@ cargo test --manifest-path src-tauri/Cargo.toml
 ## 3. Building the Desktop Application & Installers
 
 ```powershell
-# Compile production frontend (frontend/dist) + Windows desktop binary & installers
+# Compile production frontend (app/dist) + Windows desktop binary & installers
 npm run build
 ```
 

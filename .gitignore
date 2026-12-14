@@ -30,10 +30,10 @@ backend/media/
 src-tauri/target/
 src-tauri/gen/schemas/
 
-# Node / frontend
+# Node / app
 node_modules/
-frontend/dist/
-frontend/.vite/
+app/dist/
+app/.vite/
 *.tsbuildinfo
 
 # Editors and OS
