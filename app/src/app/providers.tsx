@@ -1,5 +1,6 @@
 import React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MotionConfig } from "motion/react";
 import { WorkspaceProvider } from "@/lib/workspace-context";
 import { CurrencyProvider } from "@/lib/currency-context";
 import { ThemeProvider } from "@/lib/theme-context";
@@ -24,12 +25,14 @@ const queryClient = new QueryClient({
 
 export const AppProviders: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   return (
-    <QueryClientProvider client={queryClient}>
-      <ThemeProvider>
-        <WorkspaceProvider>
-          <CurrencyProvider>{children}</CurrencyProvider>
-        </WorkspaceProvider>
-      </ThemeProvider>
-    </QueryClientProvider>
+    <MotionConfig reducedMotion="user">
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider>
+          <WorkspaceProvider>
+            <CurrencyProvider>{children}</CurrencyProvider>
+          </WorkspaceProvider>
+        </ThemeProvider>
+      </QueryClientProvider>
+    </MotionConfig>
   );
 };

@@ -171,7 +171,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const endRadiusPct = (maxRadius / (Math.hypot(vw, vh) / Math.SQRT2)) * 100;
       const startClip = `circle(0% at ${point})`;
       const endClip = `circle(${endRadiusPct}% at ${point})`;
-      const durationMs = 360;
+      const durationMs = 520;
 
       root.dataset.themeVt = "active";
       root.style.setProperty("--theme-vt-duration", `${durationMs}ms`);
@@ -190,7 +190,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               { clipPath: [startClip, endClip] },
               {
                 duration: durationMs,
-                easing: "cubic-bezier(0.2, 0, 0, 1)",
+                easing: "cubic-bezier(0.4, 0, 0.2, 1)",
                 fill: "forwards",
                 pseudoElement: "::view-transition-new(root)",
               }

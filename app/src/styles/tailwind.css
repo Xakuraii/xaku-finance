@@ -395,7 +395,7 @@
 }
 
 html[data-theme-vt="active"]::view-transition-group(root) {
-  animation-duration: var(--theme-vt-duration, 360ms);
+  animation-duration: var(--theme-vt-duration, 520ms);
 }
 
 html[data-theme-vt="active"]::view-transition-new(root) {

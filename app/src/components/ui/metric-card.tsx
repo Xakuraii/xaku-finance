@@ -11,6 +11,7 @@ export interface MetricCardProps {
   delta?: React.ReactNode;
   hint?: React.ReactNode;
   footer?: React.ReactNode;
+  sparkline?: React.ReactNode;
   tone?: MetricTone;
   accentBar?: boolean;
   className?: string;
@@ -51,13 +52,14 @@ export const MetricCard: React.FC<MetricCardProps> = ({
   delta,
   hint,
   footer,
+  sparkline,
   tone = "default",
   accentBar = false,
   className,
 }) => (
   <div
     className={cn(
-      "relative overflow-hidden rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 shadow-[var(--shadow-sm)] transition-colors hover:border-[var(--border-strong)] flex flex-col justify-between gap-2.5",
+      "relative overflow-hidden rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 shadow-[var(--shadow-sm)] transition-[border-color,box-shadow,transform] duration-200 hover:border-[var(--border-strong)] flex flex-col justify-between gap-2.5",
       className
     )}
   >
@@ -92,6 +94,8 @@ export const MetricCard: React.FC<MetricCardProps> = ({
         </div>
       )}
     </div>
+
+    {sparkline && <div className="pt-0.5">{sparkline}</div>}
 
     {(delta || hint || footer) && (
       <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-[var(--text-faint)]">
