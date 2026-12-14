@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import * as Dialog from "@radix-ui/react-dialog";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
@@ -10,7 +9,6 @@ import {
   Database,
   FolderOpen,
   ShieldCheck,
-  X,
 } from "lucide-react";
 import { isTauriRuntime } from "@/lib/ipc/client";
 import { useWorkspace } from "@/lib/workspace-context";
@@ -21,6 +19,13 @@ import {
   LegacyMigrationReport,
   previewLegacyMigration,
 } from "../api/migration-api";
+import {
+  Button,
+  DialogShell,
+  Field,
+  SelectInput,
+  StatusBadge,
+} from "@/components/ui";
 
 interface LegacyMigrationDialogProps {
   open: boolean;
@@ -116,247 +121,251 @@ export const LegacyMigrationDialog: React.FC<LegacyMigrationDialogProps> = ({
     preview?.workspaces[0];
 
   return (
-    <Dialog.Root
+    <DialogShell
       open={open}
       onOpenChange={(val) => {
         onOpenChange(val);
         if (!val) resetState();
       }}
+      title="Migrate XakuFinance 0.1.0 Data"
+      description={
+        <span className="inline-flex items-center gap-2 text-xs">
+          <span className={step >= 1 ? "text-[var(--accent-text)] font-semibold" : ""}>
+            1. Export File
+          </span>
+          <span>→</span>
+          <span className={step >= 2 ? "text-[var(--accent-text)] font-semibold" : ""}>
+            2. Preview
+          </span>
+          <span>→</span>
+          <span className={step >= 3 ? "text-[var(--accent-text)] font-semibold" : ""}>
+            3. Verified Report
+          </span>
+        </span>
+      }
+      icon={<Database className="w-4 h-4" />}
+      size="xl"
     >
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 animate-fade-in" />
-        <Dialog.Content className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-xl rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-2xl z-50 text-main max-h-[88vh] overflow-y-auto">
-          <div className="flex items-center justify-between pb-3 border-b border-[var(--border)]">
-            <div>
-              <Dialog.Title className="text-lg font-bold text-main flex items-center gap-2">
-                <Database className="w-5 h-5 text-gold" />
-                Migrate XakuFinance 0.1.0 Data
-              </Dialog.Title>
-              <div className="flex items-center gap-2 mt-1 text-xs text-muted">
-                <span className={step >= 1 ? "text-gold font-semibold" : ""}>1. Export File</span>
-                <span>→</span>
-                <span className={step >= 2 ? "text-gold font-semibold" : ""}>2. Preview</span>
-                <span>→</span>
-                <span className={step >= 3 ? "text-gold font-semibold" : ""}>
-                  3. Verified Report
+      <div className="space-y-4">
+        {errorMessage && (
+          <div className="p-3 text-xs bg-[var(--negative-bg)] border border-[var(--negative-border)] text-[var(--negative)] rounded-[var(--radius-md)] flex items-start gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>{errorMessage}</span>
+          </div>
+        )}
+
+        {step === 1 && (
+          <div className="space-y-4">
+            <div className="p-3.5 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)] text-xs text-[var(--text-muted)] space-y-1.5">
+              <div className="font-semibold text-[var(--text)]">
+                How to export from XakuFinance 0.1.0
+              </div>
+              <p>
+                Run the read-only exporter against your 0.1.0 PostgreSQL backend to create a
+                versioned JSON package (
+                <span className="font-mono text-[var(--text)]">
+                  xakufinance-legacy-export-v1
                 </span>
+                ):
+              </p>
+              <pre className="p-2 rounded-[var(--radius-sm)] bg-[var(--surface)] border border-[var(--border)] font-mono text-[11px] text-[var(--text)] overflow-x-auto">
+                python manage.py export_legacy_v1 --all-workspaces --output xakufinance_0_1_0.json
+              </pre>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleSelectExportFile}
+              disabled={isInspecting}
+              className="w-full flex flex-col items-center justify-center border-2 border-dashed border-[var(--border)] rounded-[var(--radius-lg)] p-6 text-center hover:border-[var(--accent-border)] cursor-pointer bg-[var(--surface-raised)]/50 transition-colors disabled:opacity-50"
+            >
+              <FolderOpen className="w-7 h-7 text-[var(--accent-text)] mb-2" />
+              <span className="text-xs font-medium text-[var(--text)]">
+                {isInspecting
+                  ? "Inspecting export checksums and ledger records..."
+                  : "Select Legacy Export JSON (.json)"}
+              </span>
+              <span className="text-[11px] text-[var(--text-faint)] mt-1">
+                Validated in an isolated encrypted staging database before touching your vault
+              </span>
+            </button>
+          </div>
+        )}
+
+        {step === 2 && preview && activeWsPreview && (
+          <div className="space-y-4">
+            {preview.warnings.length > 0 && (
+              <div className="p-3 rounded-[var(--radius-md)] border border-[var(--warning-border)] bg-[var(--warning-bg)] text-xs text-[var(--warning)] space-y-1">
+                {preview.warnings.map((w, i) => (
+                  <div key={i}>{w}</div>
+                ))}
+              </div>
+            )}
+
+            {preview.workspaces.length > 1 && (
+              <Field label="Workspace to Migrate">
+                {({ id, describedBy }) => (
+                  <SelectInput
+                    id={id}
+                    aria-describedby={describedBy}
+                    value={selectedWorkspaceId}
+                    onChange={(e) => setSelectedWorkspaceId(e.target.value)}
+                  >
+                    {preview.workspaces.map((ws) => (
+                      <option key={ws.workspace_id} value={ws.workspace_id}>
+                        {ws.name} ({ws.reporting_currency}) — {ws.counts.transactions ?? 0} txns
+                      </option>
+                    ))}
+                  </SelectInput>
+                )}
+              </Field>
+            )}
+
+            <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)] p-4 space-y-3 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <div className="font-semibold text-[var(--text)] text-sm">
+                    {activeWsPreview.name}
+                  </div>
+                  <div className="text-[var(--text-muted)]">
+                    Reporting: {activeWsPreview.reporting_currency} · {activeWsPreview.timezone} ·
+                    Ledger seq #{activeWsPreview.ledger_seq}
+                  </div>
+                </div>
+                <StatusBadge tone="accent" className="font-mono">
+                  v{preview.source_app_version}
+                </StatusBadge>
+              </div>
+
+              <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 pt-2 border-t border-[var(--border)]">
+                {[
+                  ["Accounts", activeWsPreview.counts.accounts ?? 0],
+                  ["Transactions", activeWsPreview.counts.transactions ?? 0],
+                  ["Journal Entries", activeWsPreview.counts.journal_entries ?? 0],
+                  ["Budgets", activeWsPreview.counts.budgets ?? 0],
+                  ["Savings", activeWsPreview.counts.savings_goals ?? 0],
+                  ["Debts", activeWsPreview.counts.liabilities ?? 0],
+                ].map(([label, count]) => (
+                  <div
+                    key={String(label)}
+                    className="p-2 rounded-[var(--radius-sm)] bg-[var(--surface)] border border-[var(--border)]"
+                  >
+                    <div className="text-[10px] text-[var(--text-faint)]">{label}</div>
+                    <div className="font-mono font-bold font-tabular text-[var(--text)]">
+                      {count}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="pt-2 border-t border-[var(--border)] flex flex-wrap gap-3">
+                {Object.entries(activeWsPreview.account_balance_totals_by_currency).map(
+                  ([curr, minor]) => (
+                    <div key={curr} className="font-mono font-tabular text-[var(--text)]">
+                      <span className="text-[var(--text-muted)]">{curr} Net Accounts: </span>
+                      <span className="font-bold">{formatMoney(minor, curr)}</span>
+                    </div>
+                  )
+                )}
               </div>
             </div>
 
-            <Dialog.Close asChild>
-              <button
+            <div className="p-3 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)] text-[11px] text-[var(--text-muted)] flex items-start gap-2">
+              <ShieldCheck className="w-4 h-4 text-[var(--positive)] shrink-0 mt-0.5" />
+              <span>
+                Safety Guarantee: All records are staged inside an isolated SQLCipher database and
+                checked for foreign keys, double-entry balance, and exact account totals. Any
+                existing local vault is backed up to{" "}
+                <span className="font-mono text-[var(--text)]">backups/recovery/</span> before
+                swapping.
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between pt-2">
+              <Button
                 type="button"
-                className="text-muted hover:text-main p-1 rounded-lg transition-colors"
+                variant="secondary"
+                size="sm"
+                disabled={isMigrating}
+                onClick={() => setStep(1)}
               >
-                <X className="w-5 h-5" />
-              </button>
-            </Dialog.Close>
+                Choose Another File
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                size="md"
+                loading={isMigrating}
+                onClick={handleRunMigration}
+                rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
+              >
+                {isMigrating ? "Migrating & Reconciling..." : "Verify & Migrate Vault"}
+              </Button>
+            </div>
           </div>
+        )}
 
-          <div className="mt-4 space-y-4">
-            {errorMessage && (
-              <div className="p-3 text-xs bg-[var(--negative-bg)] border border-[var(--negative-border)] text-[var(--negative)] rounded-lg flex items-start gap-2">
-                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>{errorMessage}</span>
-              </div>
-            )}
-
-            {step === 1 && (
-              <div className="space-y-4">
-                <div className="p-3.5 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]/50 text-xs text-muted space-y-1.5">
-                  <div className="font-semibold text-main">How to export from XakuFinance 0.1.0</div>
-                  <p>
-                    Run the read-only exporter against your 0.1.0 PostgreSQL backend to create a
-                    versioned JSON package (<span className="font-mono text-main">xakufinance-legacy-export-v1</span>):
-                  </p>
-                  <pre className="p-2 rounded-lg bg-[var(--surface)] border border-[var(--border)] font-mono text-[11px] text-main overflow-x-auto">
-                    python manage.py export_legacy_v1 --all-workspaces --output xakufinance_0_1_0.json
-                  </pre>
+        {step === 3 && report && (
+          <div className="space-y-4">
+            <div className="p-4 rounded-[var(--radius-md)] border border-[var(--positive-border)] bg-[var(--positive-bg)] flex items-start gap-3">
+              <CheckCircle2 className="w-5 h-5 text-[var(--positive)] shrink-0 mt-0.5" />
+              <div className="text-xs space-y-1">
+                <div className="font-bold text-[var(--text)] text-sm">
+                  Migration Verified &amp; Complete ({report.workspace_name})
                 </div>
-
-                <button
-                  type="button"
-                  onClick={handleSelectExportFile}
-                  disabled={isInspecting}
-                  className="w-full flex flex-col items-center justify-center border-2 border-dashed border-[var(--border)] rounded-xl p-6 text-center hover:border-gold/50 cursor-pointer bg-[var(--surface-raised)]/40 transition-colors disabled:opacity-50"
-                >
-                  <FolderOpen className="w-7 h-7 text-gold mb-2" />
-                  <span className="text-xs font-medium text-main">
-                    {isInspecting
-                      ? "Inspecting export checksums and ledger records..."
-                      : "Select Legacy Export JSON (.json)"}
-                  </span>
-                  <span className="text-[11px] text-faint mt-1">
-                    Validated in an isolated encrypted staging database before touching your vault
-                  </span>
-                </button>
+                <div className="text-[var(--text-muted)]">
+                  Double-entry ledger balanced ({report.checked_entries} posted/reversed entries)
+                  · Foreign keys verified ({report.foreign_keys_ok ? "OK" : "Failed"})
+                </div>
               </div>
-            )}
+            </div>
 
-            {step === 2 && preview && activeWsPreview && (
-              <div className="space-y-4">
-                {preview.warnings.length > 0 && (
-                  <div className="p-3 rounded-xl border border-[var(--warning-border)] bg-[var(--warning-bg)] text-xs text-[var(--warning)] space-y-1">
-                    {preview.warnings.map((w, i) => (
-                      <div key={i}>{w}</div>
-                    ))}
-                  </div>
-                )}
-
-                {preview.workspaces.length > 1 && (
-                  <div>
-                    <label className="block text-xs font-medium text-muted mb-1">
-                      Workspace to Migrate
-                    </label>
-                    <select
-                      value={selectedWorkspaceId}
-                      onChange={(e) => setSelectedWorkspaceId(e.target.value)}
-                      className="w-full rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] px-3 py-2 text-sm text-main"
+            {report.account_checks.length > 0 && (
+              <div className="space-y-2">
+                <div className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">
+                  Account Balance Parity Checks
+                </div>
+                <div className="max-h-48 overflow-y-auto divide-y divide-[var(--border)] rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)]">
+                  {report.account_checks.map((chk) => (
+                    <div
+                      key={chk.account_id}
+                      className="px-3 py-2 flex items-center justify-between text-xs"
                     >
-                      {preview.workspaces.map((ws) => (
-                        <option key={ws.workspace_id} value={ws.workspace_id}>
-                          {ws.name} ({ws.reporting_currency}) — {ws.counts.transactions ?? 0} txns
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-
-                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]/40 p-4 space-y-3 text-xs">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <div className="font-semibold text-main text-sm">{activeWsPreview.name}</div>
-                      <div className="text-muted">
-                        Reporting: {activeWsPreview.reporting_currency} · {activeWsPreview.timezone} · Ledger seq #{activeWsPreview.ledger_seq}
+                      <div className="flex items-center gap-2">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-[var(--positive)]" />
+                        <span className="font-medium text-[var(--text)]">{chk.account_name}</span>
+                        <span className="text-[10px] font-mono text-[var(--text-muted)]">
+                          {chk.currency_code}
+                        </span>
                       </div>
+                      <span className="font-mono font-tabular font-semibold text-[var(--text)]">
+                        {formatMoney(chk.actual_minor, chk.currency_code)}
+                      </span>
                     </div>
-                    <span className="px-2 py-0.5 rounded bg-gold/15 text-gold font-mono text-[11px]">
-                      v{preview.source_app_version}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 pt-2 border-t border-[var(--border)]">
-                    {[
-                      ["Accounts", activeWsPreview.counts.accounts ?? 0],
-                      ["Transactions", activeWsPreview.counts.transactions ?? 0],
-                      ["Journal Entries", activeWsPreview.counts.journal_entries ?? 0],
-                      ["Budgets", activeWsPreview.counts.budgets ?? 0],
-                      ["Savings", activeWsPreview.counts.savings_goals ?? 0],
-                      ["Debts", activeWsPreview.counts.liabilities ?? 0],
-                    ].map(([label, count]) => (
-                      <div
-                        key={String(label)}
-                        className="p-2 rounded-lg bg-[var(--surface)] border border-[var(--border)]"
-                      >
-                        <div className="text-[10px] text-faint">{label}</div>
-                        <div className="font-mono font-bold text-main">{count}</div>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="pt-2 border-t border-[var(--border)] flex flex-wrap gap-3">
-                    {Object.entries(activeWsPreview.account_balance_totals_by_currency).map(
-                      ([curr, minor]) => (
-                        <div key={curr} className="font-mono text-main">
-                          <span className="text-muted">{curr} Net Accounts: </span>
-                          <span className="font-bold">{formatMoney(minor, curr)}</span>
-                        </div>
-                      )
-                    )}
-                  </div>
-                </div>
-
-                <div className="p-3 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]/30 text-[11px] text-muted flex items-start gap-2">
-                  <ShieldCheck className="w-4 h-4 text-[var(--positive)] shrink-0 mt-0.5" />
-                  <span>
-                    Safety Guarantee: All records are staged inside an isolated SQLCipher database
-                    and checked for foreign keys, double-entry balance, and exact account totals.
-                    Any existing local vault is backed up to <span className="font-mono text-main">backups/recovery/</span> before swapping.
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between pt-2">
-                  <button
-                    type="button"
-                    disabled={isMigrating}
-                    onClick={() => setStep(1)}
-                    className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs text-muted hover:text-main"
-                  >
-                    Choose Another File
-                  </button>
-                  <button
-                    type="button"
-                    disabled={isMigrating}
-                    onClick={handleRunMigration}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-gold px-4 py-2 text-xs font-semibold text-black hover:opacity-90 disabled:opacity-50 cursor-pointer"
-                  >
-                    <span>{isMigrating ? "Migrating & Reconciling..." : "Verify & Migrate Vault"}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
+                  ))}
                 </div>
               </div>
             )}
 
-            {step === 3 && report && (
-              <div className="space-y-4">
-                <div className="p-4 rounded-xl border border-[var(--positive-border)] bg-[var(--positive-bg)] flex items-start gap-3">
-                  <CheckCircle2 className="w-5 h-5 text-[var(--positive)] shrink-0 mt-0.5" />
-                  <div className="text-xs space-y-1">
-                    <div className="font-bold text-main text-sm">
-                      Migration Verified &amp; Complete ({report.workspace_name})
-                    </div>
-                    <div className="text-muted">
-                      Double-entry ledger balanced ({report.checked_entries} posted/reversed entries) · Foreign keys verified ({report.foreign_keys_ok ? "OK" : "Failed"})
-                    </div>
-                  </div>
-                </div>
-
-                {report.account_checks.length > 0 && (
-                  <div className="space-y-2">
-                    <div className="text-xs font-semibold text-muted uppercase tracking-wider">
-                      Account Balance Parity Checks
-                    </div>
-                    <div className="max-h-48 overflow-y-auto divide-y divide-[var(--border)] rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]/30">
-                      {report.account_checks.map((chk) => (
-                        <div
-                          key={chk.account_id}
-                          className="px-3 py-2 flex items-center justify-between text-xs"
-                        >
-                          <div className="flex items-center gap-2">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-[var(--positive)]" />
-                            <span className="font-medium text-main">{chk.account_name}</span>
-                            <span className="text-[10px] font-mono text-muted">
-                              {chk.currency_code}
-                            </span>
-                          </div>
-                          <span className="font-mono font-semibold text-main">
-                            {formatMoney(chk.actual_minor, chk.currency_code)}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {report.recovery_backup_path && (
-                  <div className="p-2.5 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] text-[11px] text-muted break-all">
-                    Previous vault saved to:{" "}
-                    <span className="font-mono text-main">{report.recovery_backup_path}</span>
-                  </div>
-                )}
-
-                <button
-                  type="button"
-                  onClick={() => void handleEnterWorkspace()}
-                  className="w-full rounded-xl bg-gold py-2.5 text-xs font-semibold text-black hover:opacity-90 cursor-pointer"
-                >
-                  Open Migrated Workspace
-                </button>
+            {report.recovery_backup_path && (
+              <div className="p-2.5 rounded-[var(--radius-md)] bg-[var(--surface-raised)] border border-[var(--border)] text-[11px] text-[var(--text-muted)] break-all">
+                Previous vault saved to:{" "}
+                <span className="font-mono text-[var(--text)]">{report.recovery_backup_path}</span>
               </div>
             )}
+
+            <Button
+              type="button"
+              variant="primary"
+              size="md"
+              className="w-full"
+              onClick={() => void handleEnterWorkspace()}
+            >
+              Open Migrated Workspace
+            </Button>
           </div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+        )}
+      </div>
+    </DialogShell>
   );
 };
