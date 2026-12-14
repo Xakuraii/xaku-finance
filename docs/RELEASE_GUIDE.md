@@ -56,12 +56,11 @@ Tauri (`src-tauri/tauri.conf.json`) targets:
 
 ---
 
-## 4. Automated GitHub Actions Releases
+## 4. Checksum Verification
 
-Pushing a version tag matching `v*` (e.g., `v1.0.0`) triggers `.github/workflows/release.yml`:
+Compute SHA-256 checksums for built installers using PowerShell before distributing:
 
-1. Checks out repository on `windows-latest`.
-2. Installs Node 20, stable Rust (`x86_64-pc-windows-msvc`), and Strawberry Perl (for bundled SQLCipher OpenSSL static compilation with `OPENSSL_NO_ASM=1`).
-3. Runs frontend & Rust verification checks before building.
-4. Builds signed/verified Windows NSIS & MSI installers via `tauri-apps/tauri-action`.
-5. Computes SHA-256 checksums (`SHA256SUMS.txt`) for every installer artifact and publishes a GitHub Release.
+```powershell
+Get-FileHash src-tauri\target\release\bundle\nsis\*.exe -Algorithm SHA256
+Get-FileHash src-tauri\target\release\bundle\msi\*.msi -Algorithm SHA256
+```
