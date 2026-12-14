@@ -1,531 +1,165 @@
 import React, { useState } from "react";
 import {
-  ArrowRight,
   Check,
+  CheckCircle2,
   Copy,
   Download,
   ExternalLink,
-  HardDrive,
+  Github,
   Lock,
-  Monitor,
-  Scale,
   ShieldCheck,
+  Sparkles,
   Terminal,
-  Wallet,
 } from "lucide-react";
-import { BrandLogo } from "@/components/brand-logo";
-import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 import {
   BENCHMARK_HIGHLIGHTS,
   CAPABILITY_PANELS,
-  CapabilityPanel,
   GITHUB_RELEASE_TAG_URL,
   GITHUB_RELEASES_URL,
   GITHUB_REPO_URL,
   STORY_CONTRASTS,
   WINDOWS_INSTALLERS,
 } from "./landing-data";
+import { LandingHeader } from "./components/landing-header";
+import { DesktopPreview } from "./components/desktop-preview";
+import { BrandLogo } from "@/components/brand-logo";
+import { FinancialLineAreaChart, WaterfallChart } from "@/components/charts";
+import { cn } from "@/lib/utils";
 
-type PreviewTab = "flow" | "ledger" | "fx" | "vault";
-type PreviewCurrencyMode = "USD" | "DUAL" | "KHR";
+const SAMPLE_NET_WORTH_LABELS = ["Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan (Est)"];
+const SAMPLE_ACTUAL_NET_WORTH = [9400, 10150, 10890, 11420, 12180, 12850, null];
+const SAMPLE_PROJECTED_NET_WORTH = [null, null, null, null, null, 12850, 13620];
 
-const PREVIEW_CATEGORIES = [
-  { name: "Rent & Utilities", spentUsd: 420, budgetUsd: 450, tag: "essential" },
-  { name: "Food & Groceries", spentUsd: 265, budgetUsd: 350, tag: "essential" },
-  { name: "Transport & Fuel", spentUsd: 78, budgetUsd: 120, tag: "important" },
-  { name: "Dining & Impulse", spentUsd: 92, budgetUsd: 100, tag: "lifestyle" },
+const SAMPLE_WATERFALL_STEPS = [
+  { key: "liquid", label: "Liquid Cash", value: 4280, kind: "start" as const, color: "var(--chart-1)" },
+  { key: "bills", label: "Fixed Bills", value: -1620, kind: "delta" as const, color: "var(--chart-expense)" },
+  { key: "earmarks", label: "Goal Earmarks", value: -1808, kind: "delta" as const, color: "var(--chart-4)" },
+  { key: "safe", label: "Safe-to-Spend", value: 852, kind: "total" as const, color: "var(--chart-income)" },
 ];
 
 export const LandingPage: React.FC = () => {
-  const [previewTab, setPreviewTab] = useState<PreviewTab>("flow");
-  const [currencyMode, setCurrencyMode] = useState<PreviewCurrencyMode>("DUAL");
-  const [fxRate, setFxRate] = useState<4050 | 4100 | 4150>(4100);
-  const [activeCapabilityId, setActiveCapabilityId] =
-    useState<CapabilityPanel["id"]>("ledger");
+  const [selectedCapability, setSelectedCapability] =
+    useState<(typeof CAPABILITY_PANELS)[number]["id"]>("ledger");
   const [selectedInstallerId, setSelectedInstallerId] = useState<"nsis" | "msi">("nsis");
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [copiedSha, setCopiedSha] = useState(false);
 
-  const selectedCapability =
-    CAPABILITY_PANELS.find((item) => item.id === activeCapabilityId) ?? CAPABILITY_PANELS[0];
-  const selectedInstaller =
-    WINDOWS_INSTALLERS.find((item) => item.id === selectedInstallerId) ?? WINDOWS_INSTALLERS[0];
+  const activePanel =
+    CAPABILITY_PANELS.find((p) => p.id === selectedCapability) ?? CAPABILITY_PANELS[0];
+  const activeInstaller =
+    WINDOWS_INSTALLERS.find((i) => i.id === selectedInstallerId) ?? WINDOWS_INSTALLERS[0];
 
-  const checkingUsd = 1480.5;
-  const emergencyEarmarkUsd = 900.0;
-  const khrWallet = 1640000;
-  const consolidatedUsd = checkingUsd + khrWallet / fxRate;
-  const consolidatedKhr = Math.round(checkingUsd * fxRate + khrWallet);
-  const safeDailyUsd = 28.4;
-
-  const formatPreviewMoney = (usdAmount: number): string => {
-    const khrValue = Math.round(usdAmount * fxRate);
-    if (currencyMode === "KHR") {
-      return `${khrValue.toLocaleString("en-US")} KHR`;
-    }
-    const usdStr = `$${usdAmount.toLocaleString("en-US", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    })}`;
-    if (currencyMode === "DUAL") {
-      return `${usdStr} (${khrValue.toLocaleString("en-US")} KHR)`;
-    }
-    return usdStr;
-  };
-
-  const handleCopy = async (key: string, text: string) => {
-    try {
-      await navigator.clipboard?.writeText(text);
-      setCopiedKey(key);
-      window.setTimeout(() => {
-        setCopiedKey((current) => (current === key ? null : current));
-      }, 2000);
-    } catch {
-      // Clipboard API unavailable in restricted contexts; ignore silently.
-    }
+  const handleCopySha = () => {
+    void navigator.clipboard?.writeText(activeInstaller.sha256);
+    setCopiedSha(true);
+    setTimeout(() => setCopiedSha(false), 2000);
   };
 
   return (
-    <div id="top" className="landing-page min-h-screen bg-[var(--bg)] text-[var(--text)] antialiased">
-      {/* Top navigation */}
-      <header className="landing-header sticky top-0 z-30">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <a href="#top" className="focus-visible:outline-none">
-            <BrandLogo iconClassName="w-9 h-9" />
-          </a>
-
-          <nav
-            aria-label="Primary"
-            className="landing-nav hidden lg:flex items-center gap-1 text-sm text-[var(--text-muted)]"
-          >
-            <a href="#story" className="hover:text-[var(--text)] transition-colors">
-              Why XakuFinance
-            </a>
-            <a href="#capabilities" className="hover:text-[var(--text)] transition-colors">
-              Capabilities
-            </a>
-            <a href="#security" className="hover:text-[var(--text)] transition-colors">
-              Speed &amp; Security
-            </a>
-            <a href="#download" className="hover:text-[var(--text)] transition-colors">
-              Download
-            </a>
-            <a
-              href={GITHUB_REPO_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 hover:text-[var(--text)] transition-colors"
-            >
-              <span>GitHub</span>
-              <ExternalLink className="w-3.5 h-3.5 opacity-75" />
-            </a>
-          </nav>
-
-          <div className="flex items-center gap-2.5">
-            <AnimatedThemeToggler variant="circle" />
-            <a
-              href="#download"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] text-sm font-semibold transition-colors"
-            >
-              <Download className="w-4 h-4" />
-              <span>Download v1.0.0</span>
-            </a>
-          </div>
-        </div>
-      </header>
+    <div className="landing-page min-h-screen bg-[var(--bg)] text-[var(--text)] antialiased">
+      <LandingHeader />
 
       <main>
-        {/* Asymmetric Split Hero + Interactive Desktop Workspace Preview */}
-        <section className="landing-hero relative overflow-hidden">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-12 pb-16 lg:pt-20 lg:pb-24">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-              <div className="lg:col-span-6 space-y-6">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[var(--border)] bg-[var(--surface)] text-xs text-[var(--text-muted)]">
-                  <span className="w-2 h-2 rounded-full bg-[var(--positive)]" />
-                  <span>Release v1.0.0 for Windows x64 — MIT open source</span>
+        {/* Hero Section */}
+        <section className="border-b border-[var(--border-subtle)] pt-12 pb-16 lg:pt-16 lg:pb-20">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-10">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+              <div className="lg:col-span-8 space-y-5">
+                <div className="inline-flex items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2.5 py-1 text-xs font-medium text-[var(--accent-text)]">
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <span>Local-First Double-Entry Accounting · Windows Desktop</span>
                 </div>
 
-                <h1 className="font-display text-4xl sm:text-5xl xl:text-6xl font-bold tracking-[-0.045em] leading-[1.06] text-[var(--text)] max-w-xl">
-                  Take full control of your monthly money flow.
+                <h1 className="font-display text-4xl sm:text-5xl lg:text-[54px] font-extrabold tracking-tight text-[var(--text)] leading-[1.08]">
+                  Master your money. Own your financial future.
                 </h1>
 
-                <p className="text-base sm:text-lg text-[var(--text-muted)] leading-relaxed max-w-xl">
-                  Built so your money stops slipping away unnoticed before month-end. XakuFinance
-                  pairs strict double-entry accounting, category spending pacing, and dual USD/KHR
-                  multi-currency balances inside a fast, AES-256 encrypted desktop app—with zero
-                  servers, zero logins, and zero subscription fees.
+                <p className="max-w-2xl text-base sm:text-lg text-[var(--text-secondary)] leading-relaxed">
+                  A self-contained personal finance desktop vault powered by Rust and SQLCipher.
+                  Track multi-currency USD &amp; KHR accounts in exact integer minor units, plan
+                  budgets with Safe-to-Spend pacing, and keep 100% of your financial ledger on your
+                  own hardware.
                 </p>
 
                 <div className="flex flex-wrap items-center gap-3 pt-1">
                   <a
-                    href={selectedInstaller.downloadUrl}
-                    className="inline-flex items-center gap-2.5 px-5 py-3 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] font-semibold text-sm shadow-sm transition-colors"
+                    href={activeInstaller.downloadUrl}
+                    className="inline-flex h-11 items-center gap-2 rounded-[var(--radius-md)] bg-[#F0B90B] px-5 text-sm font-semibold text-[#0B0E11] hover:bg-[#F5C52B] transition-colors shadow-xs"
                   >
-                    <Download className="w-4 h-4" />
-                    <span>Download for Windows ({selectedInstaller.size})</span>
+                    <Download className="w-4 h-4 shrink-0" />
+                    <span>Download for Windows (v1.0.0)</span>
                   </a>
 
                   <a
-                    href="#download"
-                    className="inline-flex items-center gap-2 px-4 py-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-raised)] text-sm font-medium text-[var(--text)] transition-colors"
+                    href={GITHUB_REPO_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-11 items-center gap-2 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--text)] hover:bg-[var(--surface-raised)] transition-colors"
                   >
-                    <span>Verify SHA-256 &amp; installers</span>
-                    <ArrowRight className="w-4 h-4 text-[var(--text-muted)]" />
+                    <Github className="w-4 h-4 shrink-0" />
+                    <span>Explore Source</span>
+                  </a>
+
+                  <a
+                    href="#analytics"
+                    className="inline-flex h-11 items-center gap-1.5 px-3 text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text)] transition-colors"
+                  >
+                    <span>See Analytics Showcase</span>
                   </a>
                 </div>
-
-                <div className="pt-2 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-[var(--text-muted)]">
-                  <span className="inline-flex items-center gap-1.5">
-                    <ShieldCheck className="w-4 h-4 text-[var(--positive)]" />
-                    SQLCipher 4 encryption
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Scale className="w-4 h-4 text-[var(--accent-text)]" />
-                    Double-entry zero-sum ledger
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Lock className="w-4 h-4 text-[var(--text-muted)]" />
-                    Opens straight to dashboard
-                  </span>
-                </div>
               </div>
 
-              {/* Interactive XakuFinance Desktop Showcase */}
-              <div className="lg:col-span-6 relative">
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -inset-4 rounded-3xl bg-[radial-gradient(circle_at_top_right,rgba(240,185,11,0.14),transparent_62%)]"
-                />
-
-                <div className="landing-preview relative rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden shadow-2xl">
-                  {/* Window Top Bar */}
-                  <div className="px-4 py-3 border-b border-[var(--border)] bg-[var(--surface-raised)] flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <img
-                        src="/XakuFinance.png"
-                        alt=""
-                        className="w-5 h-5 object-contain shrink-0"
-                      />
-                      <span className="text-xs font-semibold text-[var(--text)] truncate">
-                        XakuFinance 1.0.0 — Personal Workspace
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <div
-                        role="group"
-                        aria-label="Preview currency display mode"
-                        className="inline-flex rounded-lg border border-[var(--border)] bg-[var(--surface)] p-0.5 text-[11px] font-mono"
-                      >
-                        {(["USD", "DUAL", "KHR"] as const).map((m) => (
-                          <button
-                            key={m}
-                            type="button"
-                            onClick={() => setCurrencyMode(m)}
-                            className={`px-2 py-0.5 rounded-md cursor-pointer transition-colors ${
-                              currencyMode === m
-                                ? "bg-[var(--accent)] text-[var(--on-accent)] font-semibold"
-                                : "text-[var(--text-muted)] hover:text-[var(--text)]"
-                            }`}
-                          >
-                            {m}
-                          </button>
-                        ))}
-                      </div>
-                      <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-[var(--positive-bg)] text-[var(--positive)] border border-[var(--positive-border)]">
-                        0 drift
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Interactive View Tabs */}
-                  <div className="px-4 pt-2 border-b border-[var(--border)] flex items-center gap-1 overflow-x-auto">
-                    {(
-                      [
-                        { id: "flow", label: "Money Flow" },
-                        { id: "ledger", label: "Ledger Splits" },
-                        { id: "fx", label: "FX & Earmarks" },
-                        { id: "vault", label: "Local Vault" },
-                      ] as const
-                    ).map((tab) => {
-                      const active = previewTab === tab.id;
-                      return (
-                        <button
-                          key={tab.id}
-                          type="button"
-                          onClick={() => setPreviewTab(tab.id)}
-                          className={`px-3 py-2 text-xs font-medium border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
-                            active
-                              ? "border-[var(--accent)] text-[var(--text)]"
-                              : "border-transparent text-[var(--text-muted)] hover:text-[var(--text)]"
-                          }`}
-                        >
-                          {tab.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {/* Preview Canvas */}
-                  <div className="p-5 min-h-[340px] flex flex-col justify-between gap-4">
-                    {previewTab === "flow" && (
-                      <div className="space-y-4">
-                        <div className="grid grid-cols-2 gap-3">
-                          <div className="p-3.5 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
-                            <div className="text-[11px] text-[var(--text-muted)]">
-                              Consolidated Net Worth
-                            </div>
-                            <div className="font-mono font-bold text-base sm:text-lg text-[var(--text)] mt-1 tabular-nums">
-                              {formatPreviewMoney(consolidatedUsd)}
-                            </div>
-                          </div>
-                          <div className="p-3.5 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
-                            <div className="text-[11px] text-[var(--text-muted)]">
-                              Safe-to-Spend Daily Limit
-                            </div>
-                            <div className="font-mono font-bold text-base sm:text-lg text-[var(--positive)] mt-1 tabular-nums">
-                              {formatPreviewMoney(safeDailyUsd)} / day
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="space-y-2.5">
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="font-medium text-[var(--text)]">
-                              Monthly Budget Utilization
-                            </span>
-                            <span className="font-mono text-[var(--text-muted)]">
-                              1 USD = {fxRate.toLocaleString("en-US")} KHR
-                            </span>
-                          </div>
-                          <div className="space-y-2">
-                            {PREVIEW_CATEGORIES.map((cat) => {
-                              const pct = Math.min(
-                                100,
-                                Math.round((cat.spentUsd / cat.budgetUsd) * 100)
-                              );
-                              const nearCap = pct >= 90;
-                              return (
-                                <div key={cat.name} className="space-y-1">
-                                  <div className="flex items-center justify-between text-xs">
-                                    <span className="text-[var(--text)] flex items-center gap-2">
-                                      <span>{cat.name}</span>
-                                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--surface-raised)] border border-[var(--border)] text-[var(--text-muted)]">
-                                        {cat.tag}
-                                      </span>
-                                    </span>
-                                    <span className="font-mono text-[var(--text-muted)] tabular-nums">
-                                      ${cat.spentUsd} / ${cat.budgetUsd}
-                                    </span>
-                                  </div>
-                                  <div className="h-1.5 w-full rounded-full bg-[var(--surface-raised)] overflow-hidden">
-                                    <div
-                                      className={`h-full rounded-full ${
-                                        nearCap ? "bg-[var(--warning)]" : "bg-[var(--accent)]"
-                                      }`}
-                                      style={{ width: `${pct}%` }}
-                                    />
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      </div>
-                    )}
-
-                    {previewTab === "ledger" && (
-                      <div className="space-y-4">
-                        <div className="flex items-baseline justify-between">
-                          <div>
-                            <div className="text-xs text-[var(--text-muted)]">
-                              Sample journal entry: Grocery Split
-                            </div>
-                            <div className="text-base font-semibold text-[var(--text)] mt-0.5">
-                              Balanced multi-account posting
-                            </div>
-                          </div>
-                          <span className="font-mono text-xs text-[var(--positive)] font-semibold">
-                            SUM = 0
-                          </span>
-                        </div>
-
-                        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] divide-y divide-[var(--border)] text-xs font-mono">
-                          <div className="flex items-center justify-between px-3.5 py-2.5">
-                            <span className="text-[var(--text)] font-sans">
-                              ABA Checking (Asset)
-                            </span>
-                            <span className="text-[var(--negative)]">-42.50 USD</span>
-                          </div>
-                          <div className="flex items-center justify-between px-3.5 py-2.5">
-                            <span className="text-[var(--text)] font-sans">
-                              Groceries (essential)
-                            </span>
-                            <span className="text-[var(--positive)]">+34.00 USD</span>
-                          </div>
-                          <div className="flex items-center justify-between px-3.5 py-2.5">
-                            <span className="text-[var(--text)] font-sans">
-                              Household Supplies (important)
-                            </span>
-                            <span className="text-[var(--positive)]">+8.50 USD</span>
-                          </div>
-                          <div className="flex items-center justify-between px-3.5 py-2.5">
-                            <span className="text-[var(--text)] font-sans">
-                              Cash Wallet → Coffee (lifestyle)
-                            </span>
-                            <span className="text-[var(--text-muted)]">-18,000 / +18,000 KHR</span>
-                          </div>
-                        </div>
-
-                        <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                          Stored as integer minor units (<code className="font-mono">-4250</code>,{" "}
-                          <code className="font-mono">+3400</code>,{" "}
-                          <code className="font-mono">+850</code>). SQLite triggers reject any
-                          transaction whose postings fail to balance to zero.
-                        </p>
-                      </div>
-                    )}
-
-                    {previewTab === "fx" && (
-                      <div className="space-y-4">
-                        <div className="flex items-center justify-between gap-2">
-                          <div>
-                            <div className="text-xs text-[var(--text-muted)]">
-                              USD Checking + KHR Cash (Earmark Protected)
-                            </div>
-                            <div className="text-xl font-bold font-mono text-[var(--text)] mt-0.5 tabular-nums">
-                              ${consolidatedUsd.toLocaleString("en-US", {
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2,
-                              })}
-                            </div>
-                            <div className="text-xs font-mono text-[var(--text-muted)]">
-                              ≈ {consolidatedKhr.toLocaleString("en-US")} KHR
-                            </div>
-                          </div>
-                          <span className="text-xs px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--surface-raised)] font-mono text-[var(--accent-text)]">
-                            1 USD = {fxRate.toLocaleString("en-US")} KHR
-                          </span>
-                        </div>
-
-                        <div className="space-y-1.5">
-                          <div className="text-xs text-[var(--text-muted)]">
-                            Simulate workspace FX rate:
-                          </div>
-                          <div className="grid grid-cols-3 gap-2">
-                            {([4050, 4100, 4150] as const).map((rate) => (
-                              <button
-                                key={rate}
-                                type="button"
-                                onClick={() => setFxRate(rate)}
-                                className={`py-2 rounded-lg text-xs font-mono border cursor-pointer transition-colors ${
-                                  fxRate === rate
-                                    ? "bg-[var(--accent)] text-[var(--on-accent)] border-[var(--accent)] font-semibold"
-                                    : "bg-[var(--surface-raised)] text-[var(--text)] border-[var(--border)] hover:border-[var(--border-strong)]"
-                                }`}
-                              >
-                                {rate.toLocaleString("en-US")} KHR
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-2.5 text-xs">
-                          <div className="p-3 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)]">
-                            <div className="text-[var(--text-muted)]">Spendable Checking</div>
-                            <div className="font-mono font-semibold text-[var(--text)] mt-1">
-                              ${(checkingUsd - emergencyEarmarkUsd).toFixed(2)} free
-                            </div>
-                            <div className="text-[11px] text-[var(--text-muted)] mt-0.5">
-                              $900.00 earmarked
-                            </div>
-                          </div>
-                          <div className="p-3 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)]">
-                            <div className="text-[var(--text-muted)]">KHR Wallet (0 dp)</div>
-                            <div className="font-mono font-semibold text-[var(--text)] mt-1">
-                              1,640,000 KHR
-                            </div>
-                            <div className="text-[11px] text-[var(--text-muted)] mt-0.5">
-                              Exact integer Riel
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-
-                    {previewTab === "vault" && (
-                      <div className="space-y-4">
-                        <div>
-                          <div className="text-xs text-[var(--text-muted)]">
-                            Local Storage &amp; Recovery Guarantees
-                          </div>
-                          <div className="text-base font-semibold text-[var(--text)] mt-0.5">
-                            Encrypted single-file database
-                          </div>
-                        </div>
-
-                        <div className="space-y-2.5 text-xs">
-                          <div className="flex items-center justify-between p-3 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)]">
-                            <span className="text-[var(--text-muted)]">Database cipher</span>
-                            <span className="font-mono font-medium text-[var(--text)]">
-                              SQLCipher 4 (AES-256)
-                            </span>
-                          </div>
-                          <div className="flex items-center justify-between p-3 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)]">
-                            <span className="text-[var(--text-muted)]">Key custody</span>
-                            <span className="font-mono font-medium text-[var(--text)]">
-                              Windows Credential Manager
-                            </span>
-                          </div>
-                          <div className="flex items-center justify-between p-3 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)]">
-                            <span className="text-[var(--text-muted)]">Portable backup</span>
-                            <span className="font-mono font-medium text-[var(--text)]">
-                              Argon2id + SHA-256 .zip
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="pt-3 border-t border-[var(--border)] flex items-center justify-between text-xs text-[var(--text-muted)]">
-                      <span className="inline-flex items-center gap-1.5">
-                        <Wallet className="w-3.5 h-3.5 text-[var(--accent-text)]" />
-                        <span>Runs locally offline — zero external API calls</span>
-                      </span>
-                      <span className="font-mono text-[var(--text)]">$0 / forever</span>
-                    </div>
-                  </div>
+              <div className="lg:col-span-4 rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 space-y-3">
+                <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  Architecture at a Glance
                 </div>
+                <ul className="space-y-2.5 text-xs text-[var(--text-secondary)]">
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-[var(--positive)] shrink-0 mt-0.5" />
+                    <span>Integer minor-unit Rust ledger — zero floating-point drift</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-[var(--positive)] shrink-0 mt-0.5" />
+                    <span>SQLCipher encrypted local storage + OS credential custody</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-[var(--positive)] shrink-0 mt-0.5" />
+                    <span>Native USD &amp; KHR workspaces with explicit FX rates</span>
+                  </li>
+                </ul>
               </div>
             </div>
+
+            <DesktopPreview />
           </div>
         </section>
 
-        {/* Why XakuFinance Exists — Problem to Solution Contrast */}
-        <section
-          id="story"
-          className="border-t border-[var(--border)] bg-[var(--surface)]/55 py-16 lg:py-20"
-        >
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-10">
+        {/* Architecture & Editorial Story Contrast */}
+        <section id="architecture" className="py-16 lg:py-20 border-b border-[var(--border-subtle)]">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-10">
             <div className="max-w-2xl space-y-2">
+              <div className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-text)]">
+                Why Local-First Double-Entry
+              </div>
               <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)]">
-                Why XakuFinance was built
+                Engineered to eliminate subscription clutter and spreadsheet drift
               </h2>
-              <p className="text-sm sm:text-base text-[var(--text-muted)] leading-relaxed">
-                Every month, small untracked spending and scattered transfers make money disappear
-                without realizing where it went. XakuFinance turns guesswork into deliberate daily
-                discipline without forcing cloud accounts.
+              <p className="text-sm text-[var(--text-muted)] leading-relaxed">
+                Instead of sync brittle bank scrapers or fragile spreadsheets, XakuFinance anchors
+                your finances in an auditable offline database.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div className="rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] divide-y divide-[var(--border-subtle)] overflow-hidden">
               {STORY_CONTRASTS.map((item) => (
                 <div
                   key={item.problemTitle}
-                  className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 flex flex-col justify-between gap-5"
+                  className="grid grid-cols-1 md:grid-cols-12 gap-4 p-5 sm:p-6 items-start"
                 >
-                  <div className="space-y-1.5">
-                    <div className="text-xs font-medium text-[var(--negative)]">The problem</div>
-                    <h3 className="font-semibold text-base text-[var(--text)]">
+                  <div className="md:col-span-5 space-y-1">
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--negative)]">
+                      Common Friction
+                    </div>
+                    <h3 className="text-sm font-semibold text-[var(--text)]">
                       {item.problemTitle}
                     </h3>
                     <p className="text-xs text-[var(--text-muted)] leading-relaxed">
@@ -533,14 +167,21 @@ export const LandingPage: React.FC = () => {
                     </p>
                   </div>
 
-                  <div className="pt-4 border-t border-[var(--border)] space-y-1.5">
-                    <div className="text-xs font-medium text-[var(--positive)]">
-                      How XakuFinance solves it
+                  <div
+                    aria-hidden="true"
+                    className="hidden md:flex md:col-span-1 justify-center pt-4 text-[var(--border-strong)] font-mono"
+                  >
+                    →
+                  </div>
+
+                  <div className="md:col-span-6 space-y-1 md:border-l md:border-[var(--border-subtle)] md:pl-6">
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--positive)]">
+                      XakuFinance Approach
                     </div>
-                    <div className="font-semibold text-sm text-[var(--text)]">
+                    <h3 className="text-sm font-semibold text-[var(--text)]">
                       {item.solutionTitle}
-                    </div>
-                    <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                    </h3>
+                    <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                       {item.solutionCopy}
                     </p>
                   </div>
@@ -550,251 +191,342 @@ export const LandingPage: React.FC = () => {
           </div>
         </section>
 
-        {/* Interactive Capabilities Workbench */}
-        <section id="capabilities" className="border-t border-[var(--border)] py-16 lg:py-20">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-10">
-            <div className="max-w-2xl space-y-2">
-              <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)]">
-                A complete financial workbench, not just an expense log
-              </h2>
-              <p className="text-sm sm:text-base text-[var(--text-muted)] leading-relaxed">
-                Select a core area below to inspect the accounting rules, currency math, pacing
-                formulas, and encryption behind XakuFinance 1.0.0.
-              </p>
+        {/* Analytics Showcase */}
+        <section
+          id="analytics"
+          className="py-16 lg:py-20 border-b border-[var(--border-subtle)] bg-[var(--surface-sunken)]"
+        >
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-8">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div className="max-w-2xl space-y-2">
+                <div className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-text)]">
+                  Financial Visualization
+                </div>
+                <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)]">
+                  Clarity built directly from double-entry journal postings
+                </h2>
+                <p className="text-sm text-[var(--text-muted)] leading-relaxed">
+                  Historical figures plot as solid lines with exact point geometry; forward projections
+                  use dashed segments so estimates are never confused with posted facts.
+                </p>
+              </div>
+              <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--info-border)] bg-[var(--info-bg)] px-2.5 py-1 text-[11px] font-semibold text-[var(--info)]">
+                Sample demonstration data
+              </span>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              <div
-                role="tablist"
-                aria-label="XakuFinance capabilities"
-                className="lg:col-span-4 flex flex-col gap-2"
-              >
-                {CAPABILITY_PANELS.map((panel) => {
-                  const active = panel.id === activeCapabilityId;
-                  return (
-                    <button
-                      key={panel.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      onClick={() => setActiveCapabilityId(panel.id)}
-                      className={`text-left px-4 py-3.5 rounded-xl border transition-colors cursor-pointer ${
-                        active
-                          ? "bg-[var(--surface-raised)] border-[var(--accent)] text-[var(--text)]"
-                          : "bg-transparent border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface)]"
-                      }`}
-                    >
-                      <div className="text-[11px] text-[var(--accent-text)] font-medium">
-                        {panel.shortTag}
-                      </div>
-                      <div className="font-semibold text-sm mt-0.5">{panel.label}</div>
-                    </button>
-                  );
-                })}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <div className="lg:col-span-7 rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-semibold text-[var(--text)]">
+                      Net Worth History &amp; Estimate
+                    </h3>
+                    <p className="text-xs text-[var(--text-muted)]">
+                      Actual end-of-month balances vs dashed projected trajectory
+                    </p>
+                  </div>
+                </div>
+                <FinancialLineAreaChart
+                  labels={SAMPLE_NET_WORTH_LABELS}
+                  series={[
+                    {
+                      key: "actual",
+                      label: "Actual Net Worth",
+                      color: "var(--chart-1)",
+                      areaFill: true,
+                      values: SAMPLE_ACTUAL_NET_WORTH,
+                    },
+                    {
+                      key: "projected",
+                      label: "Estimated Continuation",
+                      color: "var(--chart-income)",
+                      dashed: true,
+                      values: SAMPLE_PROJECTED_NET_WORTH,
+                    },
+                  ]}
+                  currency="USD"
+                  currencyMode="USD"
+                  usdToKhrRate={4100}
+                  height={224}
+                  ariaLabel="Sample net worth history and estimated continuation chart"
+                  formatLabel={(raw) => raw}
+                />
               </div>
 
-              <div
-                role="tabpanel"
-                className="lg:col-span-8 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8 space-y-6"
-              >
-                <div className="space-y-2">
-                  <h3 className="font-display text-xl sm:text-2xl font-bold text-[var(--text)]">
-                    {selectedCapability.headline}
+              <div className="lg:col-span-5 rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
+                <div>
+                  <h3 className="text-sm font-semibold text-[var(--text)]">
+                    Safe-to-Spend Waterfall Bridge
                   </h3>
-                  <p className="text-sm sm:text-base text-[var(--text-muted)] leading-relaxed max-w-2xl">
-                    {selectedCapability.summary}
+                  <p className="text-xs text-[var(--text-muted)]">
+                    Deducts fixed commitments &amp; goal earmarks before computing daily headroom
                   </p>
                 </div>
+                <WaterfallChart
+                  steps={SAMPLE_WATERFALL_STEPS}
+                  currency="USD"
+                  currencyMode="USD"
+                  usdToKhrRate={4100}
+                  height={224}
+                  ariaLabel="Sample safe to spend waterfall calculation chart"
+                />
+              </div>
+            </div>
+          </div>
+        </section>
 
-                <ul className="space-y-2.5 pt-3 border-t border-[var(--border)]">
-                  {selectedCapability.bullets.map((bullet) => (
-                    <li key={bullet} className="flex items-start gap-3 text-sm text-[var(--text)]">
-                      <Check className="w-4 h-4 text-[var(--positive)] shrink-0 mt-0.5" />
+        {/* Capabilities Showcase */}
+        <section id="capabilities" className="py-16 lg:py-20 border-b border-[var(--border-subtle)]">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-8">
+            <div className="max-w-2xl space-y-2">
+              <div className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-text)]">
+                Core Capabilities
+              </div>
+              <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)]">
+                Every workflow in one cohesive offline desk
+              </h2>
+            </div>
+
+            <div
+              role="tablist"
+              aria-label="XakuFinance core capabilities"
+              className="flex flex-wrap gap-2"
+            >
+              {CAPABILITY_PANELS.map((panel) => {
+                const selected = panel.id === selectedCapability;
+                return (
+                  <button
+                    key={panel.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    onClick={() => setSelectedCapability(panel.id)}
+                    className={cn(
+                      "rounded-[var(--radius-md)] border px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer",
+                      selected
+                        ? "border-[#F0B90B] bg-[#F0B90B] text-[#0B0E11]"
+                        : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:bg-[var(--surface-raised)] hover:text-[var(--text)]"
+                    )}
+                  >
+                    {panel.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div
+              role="tabpanel"
+              className="grid grid-cols-1 lg:grid-cols-12 gap-6 rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] p-6"
+            >
+              <div className="lg:col-span-7 space-y-4">
+                <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent-text)]">
+                  <Sparkles className="w-3 h-3" />
+                  {activePanel.shortTag}
+                </span>
+                <h3 className="font-display text-xl sm:text-2xl font-bold text-[var(--text)]">
+                  {activePanel.headline}
+                </h3>
+                <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
+                  {activePanel.summary}
+                </p>
+                <ul className="space-y-2.5 pt-1">
+                  {activePanel.bullets.map((bullet) => (
+                    <li
+                      key={bullet}
+                      className="flex items-start gap-2.5 text-xs sm:text-[13px] text-[var(--text-secondary)]"
+                    >
+                      <CheckCircle2 className="w-4 h-4 text-[var(--positive)] shrink-0 mt-0.5" />
                       <span>{bullet}</span>
                     </li>
                   ))}
                 </ul>
+              </div>
 
-                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4 space-y-2.5">
-                  <div className="text-xs font-semibold text-[var(--text)]">
-                    {selectedCapability.proofTitle}
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                    {selectedCapability.proofRows.map((row) => (
-                      <div
-                        key={row.label}
-                        className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[var(--surface)] border border-[var(--border)]"
+              <div className="lg:col-span-5 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface-raised)] p-5 space-y-3">
+                <div className="text-xs font-semibold text-[var(--text)] border-b border-[var(--border-subtle)] pb-2.5">
+                  {activePanel.proofTitle}
+                </div>
+                <div className="space-y-2.5">
+                  {activePanel.proofRows.map((row) => (
+                    <div
+                      key={row.label}
+                      className="flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface)] px-3 py-2.5 text-xs"
+                    >
+                      <span className="text-[var(--text-muted)]">{row.label}</span>
+                      <span
+                        className={cn(
+                          "font-mono font-semibold text-right",
+                          row.tone === "positive"
+                            ? "text-[var(--positive)]"
+                            : row.tone === "accent"
+                            ? "text-[var(--accent-text)]"
+                            : "text-[var(--text)]"
+                        )}
                       >
-                        <span className="text-[var(--text-muted)]">{row.label}</span>
-                        <span
-                          className={`font-mono font-semibold ${
-                            row.tone === "positive"
-                              ? "text-[var(--positive)]"
-                              : row.tone === "accent"
-                              ? "text-[var(--accent-text)]"
-                              : "text-[var(--text)]"
-                          }`}
-                        >
-                          {row.value}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
+                        {row.value}
+                      </span>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* Architecture & Measured Performance */}
+        {/* Security & Engineering Benchmarks */}
         <section
           id="security"
-          className="border-t border-[var(--border)] bg-[var(--surface)]/55 py-16 lg:py-20"
+          className="py-16 lg:py-20 border-b border-[var(--border-subtle)] bg-[var(--surface-sunken)]"
         >
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-10">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
-              <div className="lg:col-span-7 space-y-2">
-                <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)]">
-                  Re-engineered from Python and PostgreSQL to Rust and SQLCipher
-                </h2>
-                <p className="text-sm sm:text-base text-[var(--text-muted)] leading-relaxed max-w-2xl">
-                  Version 1.0.0 removes hosted servers, Python runtimes, and external PostgreSQL
-                  daemons completely. Every command runs natively inside the desktop binary against
-                  a single encrypted SQLite file.
-                </p>
-              </div>
-              <div className="lg:col-span-5 lg:text-right text-xs text-[var(--text-muted)]">
-                Measured in release benchmarks at 10,000 encrypted transactions (see{" "}
-                <span className="font-mono text-[var(--text)]">docs/PERFORMANCE.md</span>).
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {BENCHMARK_HIGHLIGHTS.map((row) => (
-                <div
-                  key={row.metric}
-                  className="p-5 rounded-xl border border-[var(--border)] bg-[var(--surface)] space-y-3"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-sm font-semibold text-[var(--text)]">{row.metric}</span>
-                    <span className="text-xs font-mono px-2.5 py-0.5 rounded-full bg-[var(--positive-bg)] text-[var(--positive)] border border-[var(--positive-border)]">
-                      {row.gain}
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
-                    <span className="font-mono text-lg font-bold text-[var(--accent-text)]">
-                      {row.after}
-                    </span>
-                    <span className="font-mono text-[var(--text-muted)]">prev: {row.before}</span>
-                  </div>
-                  <div className="h-1.5 w-full rounded-full bg-[var(--surface-raised)] overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-[var(--positive)]"
-                      style={{ width: `${row.reductionPercent}%` }}
-                    />
-                  </div>
-                  <p className="text-xs text-[var(--text-muted)] leading-relaxed">{row.detail}</p>
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+              <div className="lg:col-span-5 space-y-3">
+                <div className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-text)]">
+                  Security &amp; Footprint
                 </div>
-              ))}
+                <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)]">
+                  Native Rust efficiency with transparent storage boundaries
+                </h2>
+                <p className="text-sm text-[var(--text-muted)] leading-relaxed">
+                  Measured directly on the native Tauri 2 + SQLCipher release architecture compared
+                  to the superseded local web stack. No background servers or browser extensions.
+                </p>
+
+                <div className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-4 space-y-2 text-xs">
+                  <div className="flex items-center gap-2 font-semibold text-[var(--text)]">
+                    <Lock className="w-4 h-4 text-[var(--positive)]" />
+                    Strict Content Security Policy
+                  </div>
+                  <p className="text-[var(--text-muted)] leading-relaxed">
+                    Zero outbound telemetry, analytics beacons, or external asset CDNs. All fonts,
+                    icons, and database queries stay offline.
+                  </p>
+                </div>
+              </div>
+
+              <div className="lg:col-span-7 space-y-3">
+                {BENCHMARK_HIGHLIGHTS.map((b) => (
+                  <div
+                    key={b.metric}
+                    className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-4 space-y-2"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-sm font-semibold text-[var(--text)]">{b.metric}</span>
+                      <div className="flex items-center gap-2 text-xs font-mono">
+                        <span className="text-[var(--text-muted)] line-through">{b.before}</span>
+                        <span className="font-bold text-[var(--positive)]">{b.after}</span>
+                        <span className="rounded-[var(--radius-sm)] border border-[var(--accent-border)] bg-[var(--accent-soft)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--accent-text)]">
+                          {b.gain}
+                        </span>
+                      </div>
+                    </div>
+                    <p className="text-xs text-[var(--text-muted)] leading-relaxed">{b.detail}</p>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </section>
 
-        {/* Download & Quick Start */}
-        <section id="download" className="border-t border-[var(--border)] py-16 lg:py-24">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-10">
-            <div className="max-w-2xl space-y-2">
-              <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)]">
-                Download XakuFinance 1.0.0
-              </h2>
-              <p className="text-sm sm:text-base text-[var(--text-muted)] leading-relaxed">
-                Install locally on Windows 10 or Windows 11 (x64) with zero runtime dependencies.
-                Existing 0.1.0 users can import PostgreSQL JSON exports directly from Settings →
-                Backup &amp; Restore.
-              </p>
-            </div>
+        {/* Download & Installer Verification */}
+        <section id="download" className="py-16 lg:py-20">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+              <div className="lg:col-span-5 space-y-4">
+                <div className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-text)]">
+                  Open-Source Release · v1.0.0
+                </div>
+                <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)]">
+                  Download XakuFinance for Windows
+                </h2>
+                <p className="text-sm text-[var(--text-muted)] leading-relaxed">
+                  Verify installer integrity locally via PowerShell before launching your encrypted
+                  vault. Source code and build manifests are open for inspection on GitHub.
+                </p>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              {/* Installer picker & download action */}
-              <div className="lg:col-span-7 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-5">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5">
-                    <Monitor className="w-5 h-5 text-[var(--accent-text)]" />
-                    <span className="font-semibold text-base text-[var(--text)]">
-                      Windows (64-bit x64)
-                    </span>
+                <div className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-4 space-y-2 text-xs">
+                  <div className="flex items-center gap-2 font-semibold text-[var(--text)]">
+                    <Terminal className="w-3.5 h-3.5 text-[var(--accent-text)]" />
+                    PowerShell Checksum Verification
                   </div>
-                  <span className="text-xs font-mono text-[var(--text-muted)]">v1.0.0</span>
+                  <pre className="overflow-x-auto rounded-[var(--radius-sm)] bg-[var(--surface-sunken)] border border-[var(--border-subtle)] p-2.5 font-mono text-[11px] text-[var(--text-secondary)]">
+                    Get-FileHash .\{activeInstaller.filename} -Algorithm SHA256
+                  </pre>
                 </div>
 
+                <div className="flex flex-wrap gap-3 text-xs">
+                  <a
+                    href={GITHUB_RELEASE_TAG_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 font-medium text-[var(--accent-text)] hover:underline"
+                  >
+                    <span>Release Notes v1.0.0</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                  <a
+                    href={GITHUB_RELEASES_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 font-medium text-[var(--text-muted)] hover:text-[var(--text)] hover:underline"
+                  >
+                    <span>All GitHub Releases</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+              </div>
+
+              <div className="lg:col-span-7 rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] p-6 space-y-5">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {WINDOWS_INSTALLERS.map((installer) => {
-                    const active = installer.id === selectedInstaller.id;
+                  {WINDOWS_INSTALLERS.map((art) => {
+                    const active = art.id === selectedInstallerId;
                     return (
                       <button
-                        key={installer.id}
+                        key={art.id}
                         type="button"
-                        onClick={() => setSelectedInstallerId(installer.id)}
-                        className={`text-left p-4 rounded-xl border transition-colors cursor-pointer space-y-1.5 ${
+                        onClick={() => setSelectedInstallerId(art.id)}
+                        aria-pressed={active}
+                        className={cn(
+                          "rounded-[var(--radius-lg)] border p-3.5 text-left transition-colors cursor-pointer",
                           active
-                            ? "border-[var(--accent)] bg-[var(--surface-raised)]"
-                            : "border-[var(--border)] bg-transparent hover:bg-[var(--surface-raised)]/50"
-                        }`}
+                            ? "border-[#F0B90B] bg-[var(--accent-soft)]"
+                            : "border-[var(--border)] bg-[var(--surface-raised)] hover:border-[var(--border-strong)]"
+                        )}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-sm font-semibold text-[var(--text)]">
-                            {installer.name}
+                          <span className="text-xs font-semibold text-[var(--text)]">
+                            {art.name}
                           </span>
-                          {installer.recommended && (
-                            <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-[var(--accent)] text-[var(--on-accent)]">
-                              Recommended
-                            </span>
-                          )}
+                          <span className="text-[11px] font-mono text-[var(--text-muted)]">
+                            {art.size}
+                          </span>
                         </div>
-                        <div className="text-xs text-[var(--text-muted)]">{installer.subtitle}</div>
-                        <div className="text-xs font-mono text-[var(--text)] pt-1">
-                          {installer.filename} ({installer.size})
-                        </div>
+                        <p className="mt-1 text-[11px] text-[var(--text-muted)]">{art.subtitle}</p>
                       </button>
                     );
                   })}
                 </div>
 
-                <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                  {selectedInstaller.notes}
-                </p>
+                <div className="rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-raised)] p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="font-mono font-semibold text-[var(--text)]">
+                      {activeInstaller.filename}
+                    </span>
+                    <span className="text-[var(--text-muted)]">{activeInstaller.notes}</span>
+                  </div>
 
-                <div className="flex flex-wrap items-center gap-3">
-                  <a
-                    href={selectedInstaller.downloadUrl}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] font-semibold text-sm transition-colors"
-                  >
-                    <Download className="w-4 h-4" />
-                    <span>Download {selectedInstaller.filename}</span>
-                  </a>
-                  <a
-                    href={GITHUB_RELEASE_TAG_URL}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] hover:bg-[var(--surface-hover)] text-xs font-medium text-[var(--text)] transition-colors"
-                  >
-                    <span>All GitHub Release assets</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
-                </div>
-
-                {/* SHA-256 verification box */}
-                <div className="pt-4 border-t border-[var(--border)] space-y-2">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-[var(--text)]">
-                      Verify SHA-256 checksum ({selectedInstaller.filename})
+                  <div className="flex items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[11px]">
+                    <span className="font-mono text-[var(--text-muted)] truncate">
+                      SHA-256: {activeInstaller.sha256}
                     </span>
                     <button
                       type="button"
-                      onClick={() => handleCopy("sha", selectedInstaller.sha256)}
-                      className="inline-flex items-center gap-1 text-xs text-[var(--accent-text)] hover:underline cursor-pointer"
+                      onClick={handleCopySha}
+                      aria-label="Copy SHA-256 checksum"
+                      className="inline-flex items-center gap-1 shrink-0 text-[var(--accent-text)] hover:underline cursor-pointer"
                     >
-                      {copiedKey === "sha" ? (
+                      {copiedSha ? (
                         <>
                           <Check className="w-3.5 h-3.5" />
                           <span>Copied</span>
@@ -802,101 +534,19 @@ export const LandingPage: React.FC = () => {
                       ) : (
                         <>
                           <Copy className="w-3.5 h-3.5" />
-                          <span>Copy hash</span>
+                          <span>Copy</span>
                         </>
                       )}
                     </button>
                   </div>
-                  <div className="p-2.5 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] font-mono text-[11px] text-[var(--text-muted)] break-all">
-                    {selectedInstaller.sha256}
-                  </div>
-                  <p className="text-[11px] text-[var(--text-muted)]">
-                    Unsigned open-source release: if Windows SmartScreen prompts, choose{" "}
-                    <strong className="text-[var(--text)]">More info → Run anyway</strong> and
-                    confirm <span className="font-mono text-[var(--text)]">Get-FileHash</span>{" "}
-                    against <span className="font-mono text-[var(--text)]">SHA256SUMS.txt</span> on
-                    GitHub Releases.
-                  </p>
-                </div>
-              </div>
 
-              {/* Quick start + Build from source + platform availability */}
-              <div className="lg:col-span-5 space-y-4">
-                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-3">
-                  <div className="text-sm font-semibold text-[var(--text)]">
-                    First-launch workflow
-                  </div>
-                  <ol className="space-y-2 text-xs text-[var(--text-muted)]">
-                    <li className="flex items-start gap-2.5">
-                      <span className="font-mono text-[var(--accent-text)] font-semibold">1.</span>
-                      <span>
-                        Run the Windows installer—no database servers or dev tools required.
-                      </span>
-                    </li>
-                    <li className="flex items-start gap-2.5">
-                      <span className="font-mono text-[var(--accent-text)] font-semibold">2.</span>
-                      <span>
-                        Opens straight into your personal dashboard with an encrypted local vault.
-                      </span>
-                    </li>
-                    <li className="flex items-start gap-2.5">
-                      <span className="font-mono text-[var(--accent-text)] font-semibold">3.</span>
-                      <span>
-                        Add cash/bank accounts, set monthly budgets, and export Argon2id backups
-                        anytime.
-                      </span>
-                    </li>
-                  </ol>
-                </div>
-
-                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-3">
-                  <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text)]">
-                    <Terminal className="w-4 h-4 text-[var(--accent-text)]" />
-                    <span>Build from source</span>
-                  </div>
-                  <div className="relative rounded-xl bg-[var(--surface-raised)] border border-[var(--border)] p-3.5 font-mono text-xs text-[var(--text)] space-y-1">
-                    <div>git clone {GITHUB_REPO_URL}.git</div>
-                    <div>cd xaku-finance</div>
-                    <div>.\scripts\run.ps1 build</div>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleCopy(
-                          "cmd",
-                          `git clone ${GITHUB_REPO_URL}.git; cd xaku-finance; .\\scripts\\run.ps1 build`
-                        )
-                      }
-                      aria-label="Copy build commands"
-                      className="absolute top-2.5 right-2.5 p-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
-                    >
-                      {copiedKey === "cmd" ? (
-                        <Check className="w-3.5 h-3.5 text-[var(--positive)]" />
-                      ) : (
-                        <Copy className="w-3.5 h-3.5" />
-                      )}
-                    </button>
-                  </div>
-                </div>
-
-                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-3">
-                  <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text)]">
-                    <HardDrive className="w-4 h-4 text-[var(--accent-text)]" />
-                    <span>Platform availability</span>
-                  </div>
-                  <div className="space-y-2 text-xs">
-                    <div className="flex items-center justify-between py-1.5 border-b border-[var(--border)]">
-                      <span className="text-[var(--text)]">Windows 10 / 11 (x64)</span>
-                      <span className="text-[var(--positive)] font-medium">Available (v1.0.0)</span>
-                    </div>
-                    <div className="flex items-center justify-between py-1.5 border-b border-[var(--border)]">
-                      <span className="text-[var(--text)]">macOS (Apple Silicon &amp; Intel)</span>
-                      <span className="text-[var(--text-muted)]">Planned</span>
-                    </div>
-                    <div className="flex items-center justify-between py-1.5">
-                      <span className="text-[var(--text)]">Linux (AppImage / .deb)</span>
-                      <span className="text-[var(--text-muted)]">Planned</span>
-                    </div>
-                  </div>
+                  <a
+                    href={activeInstaller.downloadUrl}
+                    className="flex h-11 w-full items-center justify-center gap-2 rounded-[var(--radius-md)] bg-[#F0B90B] text-sm font-semibold text-[#0B0E11] hover:bg-[#F5C52B] transition-colors"
+                  >
+                    <Download className="w-4 h-4" />
+                    <span>Download {activeInstaller.filename}</span>
+                  </a>
                 </div>
               </div>
             </div>
@@ -905,32 +555,39 @@ export const LandingPage: React.FC = () => {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-[var(--border)] py-8">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[var(--text-muted)]">
-          <div className="flex items-center gap-3">
-            <BrandLogo iconClassName="w-7 h-7" textClassName="text-sm" />
-            <span>Open source under the MIT License · Copyright © 2026 Xakuraii.</span>
+      <footer className="border-t border-[var(--border)] bg-[var(--surface-sunken)] py-10">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 text-xs text-[var(--text-muted)]">
+          <div className="flex items-center gap-2.5">
+            <BrandLogo iconOnly iconClassName="w-6 h-6" />
+            <div>
+              <div className="font-display font-bold text-[var(--text)]">
+                XakuFinance v1.0.0
+              </div>
+              <div>Local-first encrypted personal finance for Windows.</div>
+            </div>
           </div>
+
           <div className="flex flex-wrap items-center gap-5">
-            <a href="#story" className="hover:text-[var(--text)] transition-colors">
-              Why XakuFinance
-            </a>
-            <a href="#capabilities" className="hover:text-[var(--text)] transition-colors">
-              Capabilities
-            </a>
-            <a href="#security" className="hover:text-[var(--text)] transition-colors">
+            <a href="#architecture" className="hover:text-[var(--text)]">
               Architecture
             </a>
-            <a href="#download" className="hover:text-[var(--text)] transition-colors">
+            <a href="#analytics" className="hover:text-[var(--text)]">
+              Analytics
+            </a>
+            <a href="#capabilities" className="hover:text-[var(--text)]">
+              Capabilities
+            </a>
+            <a href="#download" className="hover:text-[var(--text)]">
               Download
             </a>
             <a
-              href={GITHUB_RELEASES_URL}
+              href={GITHUB_REPO_URL}
               target="_blank"
-              rel="noreferrer"
-              className="hover:text-[var(--text)] transition-colors"
+              rel="noopener noreferrer"
+              className="hover:text-[var(--text)] inline-flex items-center gap-1"
             >
-              Releases
+              <Github className="w-3.5 h-3.5" />
+              GitHub
             </a>
           </div>
         </div>

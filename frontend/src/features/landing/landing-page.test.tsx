@@ -7,7 +7,7 @@ describe("LandingPage", () => {
     render(<LandingPage />);
 
     expect(
-      screen.getByRole("heading", { name: /take full control of your monthly money flow/i })
+      screen.getByRole("heading", { name: /master your money\. own your financial future\./i })
     ).toBeInTheDocument();
 
     expect(
