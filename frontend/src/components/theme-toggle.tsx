@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from "react";
-import { flushSync } from "react-dom";
+import React from "react";
 import { Sun, Moon, Laptop } from "lucide-react";
+import { ThemeMode, useTheme } from "@/lib/theme-context";
+import { cn } from "@/lib/utils";
 
-export type ThemeMode = "light" | "dark" | "system";
+export type { ThemeMode };
 
 interface ThemeToggleProps {
   value?: ThemeMode;
@@ -10,124 +11,59 @@ interface ThemeToggleProps {
   className?: string;
 }
 
+const OPTIONS: Array<{
+  value: ThemeMode;
+  label: string;
+  Icon: React.ComponentType<{ className?: string }>;
+}> = [
+  { value: "light", label: "Light", Icon: Sun },
+  { value: "dark", label: "Dark", Icon: Moon },
+  { value: "system", label: "System", Icon: Laptop },
+];
+
 export const ThemeToggle: React.FC<ThemeToggleProps> = ({
   value,
   onChange,
   className = "",
 }) => {
-  const [selected, setSelected] = useState<ThemeMode>(() => {
-    if (value) return value;
-    if (typeof window !== "undefined") {
-      const stored = localStorage.getItem("theme") as ThemeMode | null;
-      if (stored && ["light", "dark", "system"].includes(stored)) return stored;
-    }
-    return "system";
-  });
+  const { theme: contextTheme, setTheme } = useTheme();
+  const selected = value ?? contextTheme;
 
-  useEffect(() => {
-    if (value && value !== selected) {
-      setSelected(value);
-    }
-  }, [value, selected]);
-
-  const applyTheme = (theme: ThemeMode) => {
-    const root = document.documentElement;
-    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    const isDark = theme === "dark" || (theme === "system" && prefersDark);
-
-    if (isDark) {
-      root.classList.add("dark");
-      root.setAttribute("data-theme", "dark");
-    } else {
-      root.classList.remove("dark");
-      root.setAttribute("data-theme", "light");
-    }
-  };
-
-  const handleSelect = (theme: ThemeMode, button: HTMLButtonElement) => {
-    const root = document.documentElement;
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const transition = document as Document & { startViewTransition?: (callback: () => void) => { finished: Promise<void>; ready: Promise<void> } };
-    const apply = () => {
-      setSelected(theme);
-      localStorage.setItem("theme", theme);
-      applyTheme(theme);
-      onChange?.(theme);
-    };
-    if (!reduceMotion && transition.startViewTransition && root.dataset.magicuiThemeVt !== "active") {
-      root.dataset.magicuiThemeVt = "active";
-      const rect = button.getBoundingClientRect();
-      const x = rect.left + rect.width / 2;
-      const y = rect.top + rect.height / 2;
-      const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
-      root.style.setProperty("--magicui-theme-toggle-vt-duration", "450ms");
-      const point = `${(x / window.innerWidth) * 100}% ${(y / window.innerHeight) * 100}%`;
-      const endRadius = (radius / (Math.hypot(window.innerWidth, window.innerHeight) / Math.SQRT2)) * 100;
-      const startClip = `circle(0% at ${point})`;
-      const endClip = `circle(${endRadius}% at ${point})`;
-      root.style.setProperty("--magicui-theme-vt-clip-from", startClip);
-      const view = transition.startViewTransition(() => flushSync(apply));
-      void view.finished.finally(() => {
-        delete root.dataset.magicuiThemeVt;
-        root.style.removeProperty("--magicui-theme-toggle-vt-duration");
-        root.style.removeProperty("--magicui-theme-vt-clip-from");
-      }).catch(() => {});
-      void view.ready.then(() => root.animate({ clipPath: [startClip, endClip] }, { duration: 450, easing: "ease-in-out", pseudoElement: "::view-transition-new(root)" })).catch(() => {});
-    } else {
-      apply();
-    }
+  const handleSelect = (nextMode: ThemeMode, button: HTMLButtonElement) => {
+    setTheme(nextMode, button);
+    onChange?.(nextMode);
   };
 
   return (
     <div
       role="radiogroup"
       aria-label="Theme selection"
-      className={`inline-flex items-center p-1 rounded-xl bg-[var(--surface-raised)] border border-[var(--border)] ${className}`}
+      className={cn(
+        "inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] p-1",
+        className
+      )}
     >
-      <button
-        type="button"
-        role="radio"
-        aria-checked={selected === "light"}
-        onClick={(event) => handleSelect("light", event.currentTarget)}
-        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
-          selected === "light"
-            ? "bg-[var(--surface)] text-[var(--text)] shadow-xs border border-[var(--border)]"
-            : "text-[var(--text-muted)] hover:text-[var(--text)]"
-        }`}
-      >
-        <Sun className="w-3.5 h-3.5" />
-        <span>Light</span>
-      </button>
-
-      <button
-        type="button"
-        role="radio"
-        aria-checked={selected === "dark"}
-        onClick={(event) => handleSelect("dark", event.currentTarget)}
-        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
-          selected === "dark"
-            ? "bg-[var(--surface)] text-[var(--text)] shadow-xs border border-[var(--border)]"
-            : "text-[var(--text-muted)] hover:text-[var(--text)]"
-        }`}
-      >
-        <Moon className="w-3.5 h-3.5" />
-        <span>Dark</span>
-      </button>
-
-      <button
-        type="button"
-        role="radio"
-        aria-checked={selected === "system"}
-        onClick={(event) => handleSelect("system", event.currentTarget)}
-        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
-          selected === "system"
-            ? "bg-[var(--surface)] text-[var(--text)] shadow-xs border border-[var(--border)]"
-            : "text-[var(--text-muted)] hover:text-[var(--text)]"
-        }`}
-      >
-        <Laptop className="w-3.5 h-3.5" />
-        <span>System</span>
-      </button>
+      {OPTIONS.map(({ value: optValue, label, Icon }) => {
+        const active = selected === optValue;
+        return (
+          <button
+            key={optValue}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            onClick={(event) => handleSelect(optValue, event.currentTarget)}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
+              active
+                ? "bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] shadow-xs font-semibold"
+                : "text-[var(--text-muted)] hover:text-[var(--text)] border border-transparent"
+            )}
+          >
+            <Icon className="h-3.5 w-3.5" />
+            <span>{label}</span>
+          </button>
+        );
+      })}
     </div>
   );
 };

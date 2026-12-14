@@ -1,75 +1,163 @@
 :root {
-  /* Light theme tokens (warm alabaster paper & deep brass) */
+  /* ========================================================================
+   * XakuFinance Unified Design Tokens — Light Theme (Warm Alabaster & Brass)
+   * ======================================================================== */
   --bg: #f6f4ef;
   --surface: #ffffff;
-  --surface-raised: #efece4;
-  --surface-muted: #efece4;
-  --surface-hover: #e4dfd4;
-  --border: #e1dccf;
-  --border-strong: #c9c1af;
-  --text: #14171c;
-  --text-muted: #5b636e;
-  --text-faint: #616a77;
+  --surface-raised: #f0ede5;
+  --surface-muted: #f0ede5;
+  --surface-inset: #eae6dc;
+  --surface-hover: #e6e1d6;
+  --border: #e0dacd;
+  --border-subtle: #eae5da;
+  --border-strong: #c6beb0;
 
-  /* Accent: signature gold button with dark text */
+  --text: #14171c;
+  --text-secondary: #37404d;
+  --text-muted: #5a6370;
+  --text-faint: #76808e;
+
+  /* Brand Gold */
   --accent: #f0b90b;
+  --accent-fill: #f0b90b;
   --accent-hover: #e0ac00;
   --accent-press: #c79800;
-  --accent-fill: #f0b90b;
-  --accent-text: #b45309; /* Deep rich golden amber for text on light backgrounds */
-  --on-accent: #0f172a;
+  --accent-text: #8a6508; /* WCAG AA >= 4.8:1 on white/alabaster */
+  --accent-subtle: rgba(184, 134, 11, 0.10);
+  --accent-border: rgba(138, 101, 8, 0.28);
+  --on-accent: #111418;
 
+  /* Semantic Status */
   --positive: #087551;
   --positive-bg: #ecfdf5;
   --positive-border: #a7f3d0;
-  --negative: #e11d48;
+  --negative: #be123c;
   --negative-bg: #fff1f2;
   --negative-border: #fecdd3;
-  --warning: #a24f05;
+  --warning: #9a4a04;
   --warning-bg: #fffbeb;
   --warning-border: #fde68a;
-  --info: #076b9b;
+  --info: #075985;
   --info-bg: #f0f9ff;
   --info-border: #bae6fd;
-  --focus: #965800;
+  --focus: #8a6508;
 
-  --font-serif: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  /* Categorical Chart Palette (Light-accessible, deuteranopia-conscious) */
+  --chart-1: #b8860b;
+  --chart-2: #0f7a5a;
+  --chart-3: #2563eb;
+  --chart-4: #9a5e36;
+  --chart-5: #6d4aff;
+  --chart-6: #0d7490;
+  --chart-7: #be123c;
+  --chart-8: #5a636f;
+
+  --chart-grid: #e8e3d8;
+  --chart-axis: #5a6370;
+  --chart-zero-line: #b6afa1;
+  --chart-crosshair: #8c8475;
+  --chart-tooltip-bg: #14171c;
+  --chart-tooltip-border: #2a313b;
+  --chart-tooltip-text: #f3f1eb;
+
+  /* Typography */
+  --font-display: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
+  --font-serif: var(--font-display);
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* 4px Spacing Scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* Radii (8-12px desktop panels) */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+
+  /* Elevation */
+  --shadow-sm: 0 1px 2px rgba(20, 23, 28, 0.05);
+  --shadow-md: 0 4px 12px -2px rgba(20, 23, 28, 0.08);
+  --shadow-popover: 0 16px 36px -8px rgba(20, 23, 28, 0.16);
+
+  /* Motion */
+  --dur-fast: 120ms;
+  --dur-base: 180ms;
+  --dur-slow: 280ms;
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
 }
 
 html.dark,
 [data-theme="dark"] {
-  /* Obsidian & Gold executive ledger tokens */
+  /* ========================================================================
+   * Obsidian & Gold Dark Theme
+   * ======================================================================== */
   --bg: #0b0e11;
   --surface: #12161c;
   --surface-raised: #181e26;
   --surface-muted: #181e26;
-  --surface-hover: #212934;
-  --border: #252c36;
-  --border-strong: #374150;
+  --surface-inset: #0e1217;
+  --surface-hover: #1f2732;
+  --border: #252d38;
+  --border-subtle: #1d242d;
+  --border-strong: #364152;
+
   --text: #f3f1eb;
-  --text-muted: #9aa3af;
-  --text-faint: #8d97a5;
+  --text-secondary: #cbd2db;
+  --text-muted: #94a0b0;
+  --text-faint: #6e7a8a;
 
   --accent: #f0b90b;
-  --accent-hover: #ffd34e;
-  --accent-press: #d9a600;
   --accent-fill: #f0b90b;
-  --accent-text: #f0b90b; /* Bright gold on dark backgrounds */
-  --on-accent: #0b0e11;
+  --accent-hover: #f7ca36;
+  --accent-press: #d4a100;
+  --accent-text: #f0b90b;
+  --accent-subtle: rgba(240, 185, 11, 0.12);
+  --accent-border: rgba(240, 185, 11, 0.28);
+  --on-accent: #111418;
 
   --positive: #10b981;
   --positive-bg: rgba(16, 185, 129, 0.12);
-  --positive-border: rgba(16, 185, 129, 0.25);
+  --positive-border: rgba(16, 185, 129, 0.28);
   --negative: #f43f5e;
   --negative-bg: rgba(244, 63, 94, 0.12);
-  --negative-border: rgba(244, 63, 94, 0.25);
+  --negative-border: rgba(244, 63, 94, 0.28);
   --warning: #f59e0b;
   --warning-bg: rgba(245, 158, 11, 0.12);
-  --warning-border: rgba(245, 158, 11, 0.25);
+  --warning-border: rgba(245, 158, 11, 0.28);
   --info: #38bdf8;
   --info-bg: rgba(56, 189, 248, 0.12);
-  --info-border: rgba(56, 189, 248, 0.25);
+  --info-border: rgba(56, 189, 248, 0.28);
   --focus: #f0b90b;
+
+  /* Categorical Chart Palette (Dark) */
+  --chart-1: #f0b90b;
+  --chart-2: #10b981;
+  --chart-3: #38bdf8;
+  --chart-4: #d99b66;
+  --chart-5: #a78bfa;
+  --chart-6: #2dd4bf;
+  --chart-7: #f43f5e;
+  --chart-8: #94a3b8;
+
+  --chart-grid: #1e2530;
+  --chart-axis: #94a0b0;
+  --chart-zero-line: #475569;
+  --chart-crosshair: #64748b;
+  --chart-tooltip-bg: #181e26;
+  --chart-tooltip-border: #364152;
+  --chart-tooltip-text: #f3f1eb;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.24);
+  --shadow-md: 0 6px 16px -4px rgba(0, 0, 0, 0.36);
+  --shadow-popover: 0 18px 40px -10px rgba(0, 0, 0, 0.6);
 }
