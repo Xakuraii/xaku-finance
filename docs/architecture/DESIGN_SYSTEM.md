@@ -49,7 +49,8 @@ Reusable primitives live under `app/src/components/ui/`:
 
 - **Layout**: `PageHeader`, `SectionHeader`, `Card` (`CardHeader`, `CardTitle`, `CardDescription`, `CardContent`, `CardFooter`), `DataTableContainer`, `FilterBar`
 - **Actions & Controls**: `Button`, `IconButton`, `SegmentedControl`, `AnimatedThemeToggler`
-- **Data Display**: `MetricCard`, `StatusBadge`, `ProgressIndicator` (supporting values above 100% and optional 80% threshold ticks)
+- **Data Display**: `MetricCard` (with optional `sparkline` slot), `StatusBadge`, `ProgressIndicator` (supporting values above 100% and optional 80% threshold ticks)
+- **Shared Motion Primitives**: [motion-primitives.tsx](../../app/src/components/ui/motion-primitives.tsx) provides `MotionStagger`, `MotionStaggerItem`, `MotionCard`, and `PageFadeIn` wrapped under `<MotionConfig reducedMotion="user">` in [providers.tsx](../../app/src/app/providers.tsx). `SegmentedControl` adds an animated `layoutId` pill.
 - **Overlays & Forms**: `DialogShell`, `DrawerShell` (Radix Dialog-backed), `ConfirmDialog`, `Field` (`TextInput`, `SelectInput`, `TextareaInput`, `CheckboxField`)
 - **Feedback States**: `EmptyState`, `ErrorState`, `Skeleton`
 
@@ -57,7 +58,7 @@ Reusable primitives live under `app/src/components/ui/`:
 
 All charts live in `app/src/components/charts/` and share `chart-theme.ts` and `ChartCard`:
 
-- **Primitives**: `FinancialLineAreaChart`, `GroupedBarChart`, `DivergingBarChart`, `WaterfallChart`, `RankedHorizontalBarChart`, `FinancialDonutChart`, `StackedComparisonBar`.
+- **Primitives**: `KpiSparkline`, `FinancialLineAreaChart` (supporting optional translucent `showBackdropBars` and stroke halos), `CashFlowForecastChart` (3-tab metric selector + animated gradient columns with percentage and compact value cap badges), `GroupedBarChart`, `DivergingBarChart`, `WaterfallChart`, `RankedHorizontalBarChart`, `FinancialDonutChart` (radial sweep entrance + active slice SVG glow filter), and `StackedComparisonBar`.
 - **Financial Accuracy Rules**:
   - Linear segment paths split cleanly across `null` gaps — never smoothed into unsupported intermediate values.
   - Ordinary financial comparisons always anchor to a zero baseline; diverging bars highlight positive vs negative net flow around a crisp zero rule.
@@ -68,5 +69,6 @@ All charts live in `app/src/components/charts/` and share `chart-theme.ts` and `
 ## 6. Theme Synchronization & Motion
 
 - `ThemeProvider` ([theme-context.tsx](../../app/src/lib/theme-context.tsx)) synchronizes `light`, `dark`, and `system` (via `prefers-color-scheme`) across the desktop shell, toolbar, visual preview cards in Settings, floating Radix portals, and the landing page.
-- Theme changes trigger a race-safe View Transitions API circular reveal originating from the toggled button using percentage viewport coordinates (compatible with Windows DPI scaling at 100%, 125%, and 150%), falling back cleanly when unsupported or when `prefers-reduced-motion: reduce` is active.
-- Standard UI interactions use `120–160ms` transitions; modals and drawers use restrained `220–280ms` transitions without delaying input handling.
+- Theme changes trigger a race-safe View Transitions API circular reveal synchronized to `520ms` (`cubic-bezier(0.4, 0, 0.2, 1)`) across both desktop and landing page from the toggled button using percentage viewport coordinates (compatible with Windows DPI scaling at 100%, 125%, and 150%), falling back cleanly when unsupported or when `prefers-reduced-motion: reduce` is active.
+- Standard UI interactions use `120–180ms` transitions; animated charts use `400–780ms` `ease-out` draws/sweeps; desktop sidebar active indicators use spring `layoutId` motion.
+- The public landing page uses a self-contained Three.js WebGL orbital architecture canvas ([hero-three-canvas.tsx](../../app/src/features/landing/components/hero-three-canvas.tsx)) paired with GSAP + `ScrollTrigger` reveals (`useGSAP` + `gsap.matchMedia()`) instead of static application mockups.

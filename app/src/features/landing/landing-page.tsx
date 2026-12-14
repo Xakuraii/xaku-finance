@@ -1,4 +1,7 @@
-import React, { useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useGSAP } from "@gsap/react";
 import {
   Check,
   CheckCircle2,
@@ -10,6 +13,7 @@ import {
   ShieldCheck,
   Sparkles,
   Terminal,
+  TrendingUp,
 } from "lucide-react";
 import {
   BENCHMARK_HIGHLIGHTS,
@@ -21,14 +25,75 @@ import {
   WINDOWS_INSTALLERS,
 } from "./landing-data";
 import { LandingHeader } from "./components/landing-header";
-import { DesktopPreview } from "./components/desktop-preview";
+import { HeroThreeCanvas } from "./components/hero-three-canvas";
 import { BrandLogo } from "@/components/brand-logo";
-import { FinancialLineAreaChart, WaterfallChart } from "@/components/charts";
+import { SegmentedControl } from "@/components/ui";
+import {
+  CashFlowForecastChart,
+  FinancialDonutChart,
+  FinancialLineAreaChart,
+  KpiSparkline,
+  WaterfallChart,
+  formatChartValue,
+} from "@/components/charts";
+import { CurrencyDisplayMode } from "@/lib/currency-context";
 import { cn } from "@/lib/utils";
+
+if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
+  gsap.registerPlugin(ScrollTrigger, useGSAP);
+} else {
+  gsap.registerPlugin(useGSAP);
+}
+
+const SAMPLE_FX_RATE = 4100;
 
 const SAMPLE_NET_WORTH_LABELS = ["Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan (Est)"];
 const SAMPLE_ACTUAL_NET_WORTH = [9400, 10150, 10890, 11420, 12180, 12850, null];
 const SAMPLE_PROJECTED_NET_WORTH = [null, null, null, null, null, 12850, 13620];
+
+const SAMPLE_CASHFLOW_PERIODS = [
+  { label: "Jul", income: 3820, expense: 2390, net: 1430 },
+  { label: "Aug", income: 3940, expense: 2150, net: 1790 },
+  { label: "Sep", income: 4050, expense: 2620, net: 1430 },
+  { label: "Oct", income: 4120, expense: 2290, net: 1830 },
+  { label: "Nov", income: 4210, expense: 2480, net: 1730 },
+  { label: "Dec", income: 4460, expense: 2340, net: 2120 },
+];
+
+const SAMPLE_EXPENSE_SLICES = [
+  {
+    key: "housing",
+    label: "Housing & Utilities",
+    value: 920,
+    percentage: 39.3,
+    displayValue: "$920.00",
+    color: "var(--chart-1)",
+  },
+  {
+    key: "groceries",
+    label: "Groceries & Dining",
+    value: 640,
+    percentage: 27.4,
+    displayValue: "$640.00",
+    color: "var(--chart-2)",
+  },
+  {
+    key: "transport",
+    label: "Transit & Fuel",
+    value: 410,
+    percentage: 17.5,
+    displayValue: "$410.00",
+    color: "var(--chart-3)",
+  },
+  {
+    key: "subs",
+    label: "Subscriptions",
+    value: 370,
+    percentage: 15.8,
+    displayValue: "$370.00",
+    color: "var(--chart-4)",
+  },
+];
 
 const SAMPLE_WATERFALL_STEPS = [
   { key: "liquid", label: "Liquid Cash", value: 4280, kind: "start" as const, color: "var(--chart-1)" },
@@ -37,16 +102,120 @@ const SAMPLE_WATERFALL_STEPS = [
   { key: "safe", label: "Safe-to-Spend", value: 852, kind: "total" as const, color: "var(--chart-income)" },
 ];
 
+const HERO_SPARK_KPIS = [
+  {
+    label: "Sample Net Worth",
+    usd: 12850,
+    delta: "+36.7%",
+    tone: "positive" as const,
+    values: [9400, 10150, 10890, 11420, 12180, 12850],
+  },
+  {
+    label: "Monthly Inflows",
+    usd: 4460,
+    delta: "+16.8%",
+    tone: "accent" as const,
+    values: [3820, 3940, 4050, 4120, 4210, 4460],
+  },
+  {
+    label: "Monthly Outflows",
+    usd: 2340,
+    delta: "-5.6%",
+    tone: "negative" as const,
+    values: [2390, 2150, 2620, 2290, 2480, 2340],
+  },
+  {
+    label: "Safe-to-Spend",
+    usd: 852,
+    delta: "+$28.40 / d",
+    tone: "info" as const,
+    values: [640, 710, 680, 790, 815, 852],
+  },
+];
+
+const CURRENCY_SWITCH_OPTIONS: Array<{ value: CurrencyDisplayMode; label: string }> = [
+  { value: "USD", label: "USD ($)" },
+  { value: "BOTH", label: "Dual" },
+  { value: "KHR", label: "KHR (៛)" },
+];
+
 export const LandingPage: React.FC = () => {
+  const containerRef = useRef<HTMLDivElement>(null);
   const [selectedCapability, setSelectedCapability] =
     useState<(typeof CAPABILITY_PANELS)[number]["id"]>("ledger");
   const [selectedInstallerId, setSelectedInstallerId] = useState<"nsis" | "msi">("nsis");
+  const [sampleCurrencyMode, setSampleCurrencyMode] = useState<CurrencyDisplayMode>("USD");
+  const [highlightedCategory, setHighlightedCategory] = useState<string | null>(null);
   const [copiedSha, setCopiedSha] = useState(false);
 
   const activePanel =
     CAPABILITY_PANELS.find((p) => p.id === selectedCapability) ?? CAPABILITY_PANELS[0];
   const activeInstaller =
     WINDOWS_INSTALLERS.find((i) => i.id === selectedInstallerId) ?? WINDOWS_INSTALLERS[0];
+
+  const localizedExpenseSlices = useMemo(
+    () =>
+      SAMPLE_EXPENSE_SLICES.map((s) => ({
+        ...s,
+        displayValue: formatChartValue(s.value, "USD", sampleCurrencyMode, SAMPLE_FX_RATE),
+      })),
+    [sampleCurrencyMode]
+  );
+
+  useGSAP(
+    () => {
+      if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+        return;
+      }
+      const mm = gsap.matchMedia();
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        // Choreographed Hero Entrance
+        gsap.from(".hero-stagger", {
+          y: 22,
+          opacity: 0,
+          duration: 0.72,
+          stagger: 0.08,
+          ease: "power3.out",
+          clearProps: "transform,opacity",
+        });
+
+        // Scroll-triggered section reveals
+        gsap.utils.toArray<HTMLElement>(".scroll-reveal").forEach((el) => {
+          gsap.from(el, {
+            y: 24,
+            opacity: 0,
+            duration: 0.65,
+            ease: "power3.out",
+            clearProps: "transform,opacity",
+            scrollTrigger: {
+              trigger: el,
+              start: "top 86%",
+              once: true,
+            },
+          });
+        });
+
+        // Benchmark speed bars fill on scroll
+        gsap.utils.toArray<HTMLElement>(".benchmark-fill").forEach((bar) => {
+          gsap.from(bar, {
+            scaleX: 0,
+            transformOrigin: "left center",
+            duration: 0.75,
+            ease: "power3.out",
+            clearProps: "transform",
+            scrollTrigger: {
+              trigger: bar,
+              start: "top 90%",
+              once: true,
+            },
+          });
+        });
+      });
+
+      return () => mm.revert();
+    },
+    { scope: containerRef }
+  );
 
   const handleCopySha = () => {
     void navigator.clipboard?.writeText(activeInstaller.sha256);
@@ -55,32 +224,37 @@ export const LandingPage: React.FC = () => {
   };
 
   return (
-    <div className="landing-page min-h-screen bg-[var(--bg)] text-[var(--text)] antialiased">
+    <div
+      ref={containerRef}
+      className="landing-page min-h-screen bg-[var(--bg)] text-[var(--text)] antialiased overflow-x-clip"
+    >
       <LandingHeader />
 
       <main>
-        {/* Hero Section */}
-        <section className="border-b border-[var(--border-subtle)] pt-12 pb-16 lg:pt-16 lg:pb-20">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-10">
+        {/* Hero Section with Interactive Three.js Architectural Vault Backdrop */}
+        <section className="relative overflow-hidden border-b border-[var(--border-subtle)] pt-14 pb-16 lg:pt-20 lg:pb-24">
+          <HeroThreeCanvas />
+
+          <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-10">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
               <div className="lg:col-span-8 space-y-5">
-                <div className="inline-flex items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2.5 py-1 text-xs font-medium text-[var(--accent-text)]">
+                <div className="hero-stagger inline-flex items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2.5 py-1 text-xs font-medium text-[var(--accent-text)]">
                   <ShieldCheck className="w-3.5 h-3.5" />
                   <span>Local-First Double-Entry Accounting · Windows Desktop</span>
                 </div>
 
-                <h1 className="font-display text-4xl sm:text-5xl lg:text-[54px] font-extrabold tracking-tight text-[var(--text)] leading-[1.08]">
+                <h1 className="hero-stagger font-display text-4xl sm:text-5xl lg:text-[54px] font-extrabold tracking-tight text-[var(--text)] leading-[1.06]">
                   Master your money. Own your financial future.
                 </h1>
 
-                <p className="max-w-2xl text-base sm:text-lg text-[var(--text-secondary)] leading-relaxed">
+                <p className="hero-stagger max-w-2xl text-base sm:text-lg text-[var(--text-secondary)] leading-relaxed">
                   A self-contained personal finance desktop vault powered by Rust and SQLCipher.
                   Track multi-currency USD &amp; KHR accounts in exact integer minor units, plan
                   budgets with Safe-to-Spend pacing, and keep 100% of your financial ledger on your
                   own hardware.
                 </p>
 
-                <div className="flex flex-wrap items-center gap-3 pt-1">
+                <div className="hero-stagger flex flex-wrap items-center gap-3 pt-1">
                   <a
                     href={activeInstaller.downloadUrl}
                     className="inline-flex h-11 items-center gap-2 rounded-[var(--radius-md)] bg-[#F0B90B] px-5 text-sm font-semibold text-[#0B0E11] hover:bg-[#F5C52B] transition-colors shadow-xs"
@@ -108,7 +282,7 @@ export const LandingPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="lg:col-span-4 rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 space-y-3">
+              <div className="hero-stagger lg:col-span-4 rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)]/95 p-4 sm:p-5 space-y-3 shadow-[var(--shadow-sm)]">
                 <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                   Architecture at a Glance
                 </div>
@@ -129,14 +303,47 @@ export const LandingPage: React.FC = () => {
               </div>
             </div>
 
-            <DesktopPreview />
+            {/* Animated Sparkline KPI Telemetry Strip */}
+            <div className="hero-stagger grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {HERO_SPARK_KPIS.map((kpi) => (
+                <div
+                  key={kpi.label}
+                  className="rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)]/92 p-4 space-y-2 shadow-[var(--shadow-sm)] transition-colors hover:border-[var(--border-strong)]"
+                >
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                    <span className="font-medium text-[var(--text-muted)]">{kpi.label}</span>
+                    <span
+                      className={cn(
+                        "font-mono font-semibold px-1.5 py-0.5 rounded-[var(--radius-sm)]",
+                        kpi.tone === "negative"
+                          ? "bg-[var(--negative-bg)] text-[var(--negative)]"
+                          : kpi.tone === "accent"
+                          ? "bg-[var(--accent-subtle)] text-[var(--accent-text)]"
+                          : "bg-[var(--positive-bg)] text-[var(--positive)]"
+                      )}
+                    >
+                      {kpi.delta}
+                    </span>
+                  </div>
+                  <div className="font-tabular text-lg font-bold text-[var(--text)]">
+                    {formatChartValue(kpi.usd, "USD", sampleCurrencyMode, SAMPLE_FX_RATE)}
+                  </div>
+                  <KpiSparkline
+                    values={kpi.values}
+                    tone={kpi.tone}
+                    height={32}
+                    ariaLabel={`${kpi.label} sample sparkline`}
+                  />
+                </div>
+              ))}
+            </div>
           </div>
         </section>
 
         {/* Architecture & Editorial Story Contrast */}
         <section id="architecture" className="py-16 lg:py-20 border-b border-[var(--border-subtle)]">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-10">
-            <div className="max-w-2xl space-y-2">
+            <div className="scroll-reveal max-w-2xl space-y-2">
               <div className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-text)]">
                 Why Local-First Double-Entry
               </div>
@@ -149,7 +356,7 @@ export const LandingPage: React.FC = () => {
               </p>
             </div>
 
-            <div className="rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] divide-y divide-[var(--border-subtle)] overflow-hidden">
+            <div className="scroll-reveal rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] divide-y divide-[var(--border-subtle)] overflow-hidden">
               {STORY_CONTRASTS.map((item) => (
                 <div
                   key={item.problemTitle}
@@ -191,41 +398,53 @@ export const LandingPage: React.FC = () => {
           </div>
         </section>
 
-        {/* Analytics Showcase */}
+        {/* Live Animated Analytics Showcase */}
         <section
           id="analytics"
           className="py-16 lg:py-20 border-b border-[var(--border-subtle)] bg-[var(--surface-sunken)]"
         >
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-8">
-            <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="scroll-reveal flex flex-wrap items-end justify-between gap-4">
               <div className="max-w-2xl space-y-2">
                 <div className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-text)]">
-                  Financial Visualization
+                  Interactive Financial Visualization
                 </div>
                 <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)]">
                   Clarity built directly from double-entry journal postings
                 </h2>
                 <p className="text-sm text-[var(--text-muted)] leading-relaxed">
-                  Historical figures plot as solid lines with exact point geometry; forward projections
-                  use dashed segments so estimates are never confused with posted facts.
+                  Switch display currencies or cash-flow series below to inspect how XakuFinance
+                  visualizes balances, forecasts, and expense share without losing precision.
                 </p>
               </div>
-              <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--info-border)] bg-[var(--info-bg)] px-2.5 py-1 text-[11px] font-semibold text-[var(--info)]">
-                Sample demonstration data
-              </span>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--info-border)] bg-[var(--info-bg)] px-2.5 py-1 text-[11px] font-semibold text-[var(--info)]">
+                  Sample demonstration data
+                </span>
+                <SegmentedControl
+                  ariaLabel="Showcase currency display mode"
+                  options={CURRENCY_SWITCH_OPTIONS}
+                  value={sampleCurrencyMode}
+                  onChange={setSampleCurrencyMode}
+                  size="xs"
+                />
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-              <div className="lg:col-span-7 rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
+            <div className="scroll-reveal grid grid-cols-1 lg:grid-cols-12 gap-5">
+              {/* Primary Hero Area + Backdrop Bar Trend */}
+              <div className="lg:col-span-6 rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <h3 className="text-sm font-semibold text-[var(--text)]">
                       Net Worth History &amp; Estimate
                     </h3>
                     <p className="text-xs text-[var(--text-muted)]">
-                      Actual end-of-month balances vs dashed projected trajectory
+                      Solid ledger snapshots over backdrop volume bars + dashed continuation
                     </p>
                   </div>
+                  <TrendingUp className="w-4 h-4 text-[var(--accent-text)] shrink-0" />
                 </div>
                 <FinancialLineAreaChart
                   labels={SAMPLE_NET_WORTH_LABELS}
@@ -245,16 +464,100 @@ export const LandingPage: React.FC = () => {
                       values: SAMPLE_PROJECTED_NET_WORTH,
                     },
                   ]}
+                  showBackdropBars
                   currency="USD"
-                  currencyMode="USD"
-                  usdToKhrRate={4100}
-                  height={224}
+                  currencyMode={sampleCurrencyMode}
+                  usdToKhrRate={SAMPLE_FX_RATE}
+                  height={232}
                   ariaLabel="Sample net worth history and estimated continuation chart"
                   formatLabel={(raw) => raw}
                 />
               </div>
 
-              <div className="lg:col-span-5 rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
+              {/* Interactive Cash Flow Forecast Columns (Ref 2 pattern) */}
+              <div className="lg:col-span-6 rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
+                <div>
+                  <h3 className="text-sm font-semibold text-[var(--text)]">
+                    Cash Flow Period Breakdown
+                  </h3>
+                  <p className="text-xs text-[var(--text-muted)]">
+                    Select Total income, Total expenses, or Net cash flow to re-animate columns
+                  </p>
+                </div>
+                <CashFlowForecastChart
+                  data={SAMPLE_CASHFLOW_PERIODS}
+                  totalIncome={24600}
+                  totalExpense={14270}
+                  netCashFlow={10330}
+                  currency="USD"
+                  currencyMode={sampleCurrencyMode}
+                  usdToKhrRate={SAMPLE_FX_RATE}
+                  height={208}
+                  ariaLabel="Sample interactive cash flow period chart"
+                />
+              </div>
+
+              {/* Expense Composition Donut + Safe-to-Spend Waterfall */}
+              <div className="lg:col-span-6 rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
+                <div>
+                  <h3 className="text-sm font-semibold text-[var(--text)]">
+                    Spending Breakdown Composition
+                  </h3>
+                  <p className="text-xs text-[var(--text-muted)]">
+                    Hover or focus any arc or category pill to isolate category spend
+                  </p>
+                </div>
+                <div className="flex flex-col sm:flex-row items-center gap-6">
+                  <FinancialDonutChart
+                    items={localizedExpenseSlices}
+                    centerTitle="Monthly Total"
+                    centerValue={formatChartValue(2340, "USD", sampleCurrencyMode, SAMPLE_FX_RATE)}
+                    centerSubtext="4 categories"
+                    highlightedKey={highlightedCategory}
+                    onHighlightKey={setHighlightedCategory}
+                    size={172}
+                    ariaLabel="Sample spending composition donut chart"
+                  />
+                  <div className="grid grid-cols-1 gap-2 flex-1 w-full">
+                    {localizedExpenseSlices.map((slice) => {
+                      const active = highlightedCategory === slice.key;
+                      return (
+                        <button
+                          key={slice.key}
+                          type="button"
+                          onMouseEnter={() => setHighlightedCategory(slice.key)}
+                          onMouseLeave={() => setHighlightedCategory(null)}
+                          className={cn(
+                            "flex items-center justify-between gap-3 rounded-[var(--radius-md)] border px-3 py-2 text-xs transition-colors cursor-pointer text-left",
+                            active
+                              ? "border-[var(--accent-border)] bg-[var(--surface-raised)]"
+                              : "border-[var(--border-subtle)] bg-[var(--surface-sunken)] hover:border-[var(--border)]"
+                          )}
+                        >
+                          <span className="flex items-center gap-2 min-w-0">
+                            <span
+                              aria-hidden="true"
+                              className="h-2.5 w-2.5 rounded-full shrink-0"
+                              style={{ backgroundColor: slice.color }}
+                            />
+                            <span className="font-medium text-[var(--text)] truncate">
+                              {slice.label}
+                            </span>
+                          </span>
+                          <span className="font-tabular font-semibold text-[var(--text)] shrink-0">
+                            {slice.displayValue}{" "}
+                            <span className="text-[11px] font-normal text-[var(--text-muted)]">
+                              ({slice.percentage.toFixed(0)}%)
+                            </span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              <div className="lg:col-span-6 rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
                 <div>
                   <h3 className="text-sm font-semibold text-[var(--text)]">
                     Safe-to-Spend Waterfall Bridge
@@ -266,9 +569,9 @@ export const LandingPage: React.FC = () => {
                 <WaterfallChart
                   steps={SAMPLE_WATERFALL_STEPS}
                   currency="USD"
-                  currencyMode="USD"
-                  usdToKhrRate={4100}
-                  height={224}
+                  currencyMode={sampleCurrencyMode}
+                  usdToKhrRate={SAMPLE_FX_RATE}
+                  height={210}
                   ariaLabel="Sample safe to spend waterfall calculation chart"
                 />
               </div>
@@ -279,7 +582,7 @@ export const LandingPage: React.FC = () => {
         {/* Capabilities Showcase */}
         <section id="capabilities" className="py-16 lg:py-20 border-b border-[var(--border-subtle)]">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-8">
-            <div className="max-w-2xl space-y-2">
+            <div className="scroll-reveal max-w-2xl space-y-2">
               <div className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-text)]">
                 Core Capabilities
               </div>
@@ -291,7 +594,7 @@ export const LandingPage: React.FC = () => {
             <div
               role="tablist"
               aria-label="XakuFinance core capabilities"
-              className="flex flex-wrap gap-2"
+              className="scroll-reveal flex flex-wrap gap-2"
             >
               {CAPABILITY_PANELS.map((panel) => {
                 const selected = panel.id === selectedCapability;
@@ -317,7 +620,7 @@ export const LandingPage: React.FC = () => {
 
             <div
               role="tabpanel"
-              className="grid grid-cols-1 lg:grid-cols-12 gap-6 rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] p-6"
+              className="scroll-reveal grid grid-cols-1 lg:grid-cols-12 gap-6 rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] p-6"
             >
               <div className="lg:col-span-7 space-y-4">
                 <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent-text)]">
@@ -381,7 +684,7 @@ export const LandingPage: React.FC = () => {
         >
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-8">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-              <div className="lg:col-span-5 space-y-3">
+              <div className="scroll-reveal lg:col-span-5 space-y-3">
                 <div className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-text)]">
                   Security &amp; Footprint
                 </div>
@@ -405,7 +708,7 @@ export const LandingPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="lg:col-span-7 space-y-3">
+              <div className="scroll-reveal lg:col-span-7 space-y-3">
                 {BENCHMARK_HIGHLIGHTS.map((b) => (
                   <div
                     key={b.metric}
@@ -421,6 +724,12 @@ export const LandingPage: React.FC = () => {
                         </span>
                       </div>
                     </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-inset)]">
+                      <div
+                        className="benchmark-fill h-full rounded-full bg-[var(--accent)]"
+                        style={{ width: `${b.reductionPercent}%` }}
+                      />
+                    </div>
                     <p className="text-xs text-[var(--text-muted)] leading-relaxed">{b.detail}</p>
                   </div>
                 ))}
@@ -432,7 +741,7 @@ export const LandingPage: React.FC = () => {
         {/* Download & Installer Verification */}
         <section id="download" className="py-16 lg:py-20">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-8">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div className="scroll-reveal grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               <div className="lg:col-span-5 space-y-4">
                 <div className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-text)]">
                   Open-Source Release · v1.0.0

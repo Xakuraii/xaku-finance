@@ -3,12 +3,16 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { LandingPage } from "./landing-page";
 
 describe("LandingPage", () => {
-  it("renders money-flow hero, download CTAs, and switches interactive preview tabs and currency modes", () => {
+  it("renders Three.js/GSAP hero without DesktopPreview and updates interactive sample charts", () => {
     render(<LandingPage />);
 
     expect(
       screen.getByRole("heading", { name: /master your money\. own your financial future\./i })
     ).toBeInTheDocument();
+
+    // Ensure the removed desktop preview tabs are gone
+    expect(screen.queryByRole("button", { name: "Ledger Splits" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "FX & Earmarks" })).not.toBeInTheDocument();
 
     expect(
       screen.getByRole("link", { name: /Download XakuFinance_1\.0\.0_x64-setup\.exe/i })
@@ -17,23 +21,13 @@ describe("LandingPage", () => {
       "https://github.com/Xakuraii/xaku-finance/releases/download/v1.0.0/XakuFinance_1.0.0_x64-setup.exe"
     );
 
-    // Switch top currency mode inside Money Flow preview
-    fireEvent.click(screen.getByRole("button", { name: "KHR" }));
-    expect(screen.getByText(/116,440 KHR \/ day/i)).toBeInTheDocument();
+    // Switch live showcase currency mode and inspect interactive forecast chart tabs
+    fireEvent.click(screen.getByRole("button", { name: /KHR \(៛\)/i }));
+    expect(screen.getAllByText(/9,594,000 ៛/i).length).toBeGreaterThan(0);
 
-    // Switch preview to Ledger Splits
-    fireEvent.click(screen.getByRole("button", { name: "Ledger Splits" }));
-    expect(screen.getByText(/Balanced multi-account posting/i)).toBeInTheDocument();
-
-    // Switch preview to FX & Earmarks and adjust rate
-    fireEvent.click(screen.getByRole("button", { name: "FX & Earmarks" }));
-    expect(screen.getByText(/1,640,000 KHR/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "4,150 KHR" }));
-    expect(screen.getByText(/1 USD = 4,150 KHR/i)).toBeInTheDocument();
-
-    // Switch preview to Local Vault
-    fireEvent.click(screen.getByRole("button", { name: "Local Vault" }));
-    expect(screen.getByText(/SQLCipher 4 \(AES-256\)/i)).toBeInTheDocument();
+    const expenseTab = screen.getByRole("button", { name: /Total expenses/i });
+    fireEvent.click(expenseTab);
+    expect(expenseTab).toHaveAttribute("aria-pressed", "true");
   });
 
   it("switches capability tabs with proof tables and installer packages cleanly", () => {
