@@ -1,31 +1,37 @@
 import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import {
-  Sparkles,
-  Info,
-  ChevronDown,
-  ChevronUp,
-  Clock,
-  ShieldAlert,
-} from "lucide-react";
+import { Sparkles, Info, ChevronDown, ChevronUp, Clock } from "lucide-react";
 import { fetchSafeToSpend } from "../api/analytics-api";
 import { SafeToSpendResponse } from "../types";
 import { formatDualAmount, useCurrency } from "@/lib/currency-context";
+import { Card, CardContent, CardHeader, CardTitle, ErrorState, SegmentedControl, Skeleton, StatusBadge } from "@/components/ui";
+import { WaterfallChart, parseNullableNumber } from "@/components/charts";
+import { cn } from "@/lib/utils";
 
 interface SafeToSpendCardProps {
   initialData?: SafeToSpendResponse;
   currency?: string;
 }
 
+type HorizonKey = "period_end" | "14" | "7";
+
+const HORIZON_OPTIONS: Array<{ value: HorizonKey; label: string }> = [
+  { value: "period_end", label: "End of Month" },
+  { value: "14", label: "14 Days" },
+  { value: "7", label: "7 Days" },
+];
+
 export const SafeToSpendCard: React.FC<SafeToSpendCardProps> = ({
   initialData,
   currency,
 }) => {
   const { mode, usdToKhrRate, isProviderMounted } = useCurrency();
-  const [horizonDays, setHorizonDays] = useState<number | undefined>(undefined);
+  const [horizonKey, setHorizonKey] = useState<HorizonKey>("period_end");
   const [showDetails, setShowDetails] = useState(false);
 
-  const { data, isLoading, isError } = useQuery<SafeToSpendResponse>({
+  const horizonDays = horizonKey === "period_end" ? undefined : Number(horizonKey);
+
+  const { data, isLoading, isError, refetch } = useQuery<SafeToSpendResponse>({
     queryKey: ["analytics", "safe-to-spend", horizonDays, currency],
     queryFn: () =>
       fetchSafeToSpend({
@@ -38,27 +44,21 @@ export const SafeToSpendCard: React.FC<SafeToSpendCardProps> = ({
 
   if (isLoading && !data) {
     return (
-      <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-6 text-muted animate-pulse">
-        <div className="h-6 w-48 bg-[var(--surface-raised)] rounded mb-4" />
-        <div className="h-10 w-64 bg-[var(--surface-raised)] rounded mb-6" />
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          <div className="h-12 bg-[var(--surface-raised)] rounded" />
-          <div className="h-12 bg-[var(--surface-raised)] rounded" />
-          <div className="h-12 bg-[var(--surface-raised)] rounded" />
-          <div className="h-12 bg-[var(--surface-raised)] rounded" />
-        </div>
-      </div>
+      <Card padding="lg" className="space-y-4">
+        <Skeleton className="h-6 w-48" />
+        <Skeleton className="h-10 w-64" />
+        <Skeleton className="h-44 w-full" />
+      </Card>
     );
   }
 
   if (isError || !data) {
     return (
-      <div className="rounded-xl border border-[var(--negative-border)] bg-[var(--negative-bg)] p-6 text-[var(--negative)]">
-        <div className="flex items-center gap-2">
-          <ShieldAlert className="w-5 h-5" />
-          <span className="font-semibold text-sm">Failed to load Safe-to-Spend</span>
-        </div>
-      </div>
+      <ErrorState
+        title="Failed to load Safe-to-Spend"
+        message="Unable to calculate spendable cash for the selected horizon."
+        onRetry={() => void refetch()}
+      />
     );
   }
 
@@ -67,192 +67,241 @@ export const SafeToSpendCard: React.FC<SafeToSpendCardProps> = ({
   const excluded = data.excluded_accounts || [];
   const safeDual = formatDualAmount(data.display, data.currency, mode, usdToKhrRate);
 
+  const spendableNum = parseNullableNumber(comp.spendable_balance) ?? 0;
+  const pendingNum = -(Math.abs(parseNullableNumber(comp.pending_outflows) ?? 0));
+  const billsNum = -(Math.abs(parseNullableNumber(comp.reserved_bills) ?? 0));
+  const savingsNum = -(Math.abs(parseNullableNumber(comp.planned_savings) ?? 0));
+  const safeNum = parseNullableNumber(data.raw) ?? parseNullableNumber(data.display) ?? 0;
+
   return (
-    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--border)] pb-4 mb-5">
-        <div>
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-gold" />
-            <h2 className="text-lg font-semibold text-main tracking-tight">Safe-to-Spend</h2>
-          </div>
-          <p className="text-xs text-muted mt-0.5">
-            Liquid cash available after upcoming bills, savings earmarks, and pending outflows
-          </p>
-        </div>
-
-        {/* Horizon Filter */}
-        <div className="flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] p-0.5 text-xs">
-          <button
-            type="button"
-            onClick={() => setHorizonDays(undefined)}
-            className={`px-2.5 py-1 rounded font-medium transition-colors cursor-pointer ${
-              horizonDays === undefined
-                ? "bg-gold shadow-xs"
-                : "text-muted hover:text-main"
-            }`}
+    <Card padding="lg">
+      <CardHeader>
+        <div className="flex items-start gap-2.5">
+          <span
+            aria-hidden="true"
+            className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] border border-[var(--accent-border)] bg-[var(--accent-subtle)] text-[var(--accent-text)]"
           >
-            End of Month
-          </button>
-          <button
-            type="button"
-            onClick={() => setHorizonDays(14)}
-            className={`px-2.5 py-1 rounded font-medium transition-colors cursor-pointer ${
-              horizonDays === 14
-                ? "bg-gold shadow-xs"
-                : "text-muted hover:text-main"
-            }`}
-          >
-            14 Days
-          </button>
-          <button
-            type="button"
-            onClick={() => setHorizonDays(7)}
-            className={`px-2.5 py-1 rounded font-medium transition-colors cursor-pointer ${
-              horizonDays === 7
-                ? "bg-gold shadow-xs"
-                : "text-muted hover:text-main"
-            }`}
-          >
-            7 Days
-          </button>
-        </div>
-      </div>
-
-      {/* Main Headline */}
-      <div className="mb-6">
-        <div className="flex flex-wrap items-baseline gap-3">
-          <span className="font-mono text-3xl sm:text-4xl font-bold tracking-tight text-main">
-            {isProviderMounted ? safeDual.primary : data.display}
+            <Sparkles className="w-4 h-4" />
           </span>
-          {!isProviderMounted && (
-            <span className="text-sm font-semibold text-muted">{data.currency}</span>
-          )}
-          {data.is_negative && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[var(--negative-bg)] text-[var(--negative)] border border-[var(--negative-border)]">
-              Raw: {data.raw} {data.currency} (Overcommitted)
-            </span>
-          )}
-        </div>
-        {isProviderMounted && safeDual.secondary && (
-          <div className="text-xs font-mono text-muted mt-1">{safeDual.secondary}</div>
-        )}
-        <div className="flex items-center gap-1.5 mt-2 text-xs text-muted">
-          <Clock className="w-3.5 h-3.5 text-gold" />
-          <span>Calculated for horizon: {data.horizon.label} ({data.horizon.start} to {data.horizon.end})</span>
-        </div>
-      </div>
-
-      {/* Equation Breakdown Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-6">
-        <div className="rounded-lg border border-[var(--positive-border)] bg-[var(--positive-bg)] p-3">
-          <div className="text-[10px] font-semibold text-[var(--positive)] uppercase tracking-wider">
-            Spendable Cash
-          </div>
-          <div className="font-mono text-base font-bold text-main mt-1">
-            {comp.spendable_balance}
-          </div>
-          <div className="text-[10px] text-muted mt-0.5">{accounts.length} accounts</div>
-        </div>
-
-        <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] p-3">
-          <div className="text-[10px] font-semibold text-muted uppercase tracking-wider">
-            Pending Outflows
-          </div>
-          <div className="font-mono text-base font-bold text-main mt-1">
-            {comp.pending_outflows}
-          </div>
-          <div className="text-[10px] text-faint mt-0.5">Not yet posted</div>
-        </div>
-
-        <div className="rounded-lg border border-[var(--warning-border)] bg-[var(--warning-bg)] p-3">
-          <div className="text-[10px] font-semibold text-[var(--warning)] uppercase tracking-wider">
-            Reserved Bills
-          </div>
-          <div className="font-mono text-base font-bold text-main mt-1">
-            {comp.reserved_bills}
-          </div>
-          <div className="text-[10px] text-muted mt-0.5">Due in horizon</div>
-        </div>
-
-        <div className="rounded-lg border border-purple-500/20 bg-purple-500/10 p-3">
-          <div className="text-[10px] font-semibold text-purple-600 dark:text-purple-400 uppercase tracking-wider">
-            Planned Savings
-          </div>
-          <div className="font-mono text-base font-bold text-main mt-1">
-            {comp.planned_savings}
-          </div>
-          <div className="text-[10px] text-muted mt-0.5">Earmarks & goals</div>
-        </div>
-      </div>
-
-      {/* How this is calculated toggle */}
-      <button
-        type="button"
-        onClick={() => setShowDetails((prev) => !prev)}
-        className="w-full flex items-center justify-between px-4 py-2.5 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] hover:bg-[var(--surface-hover)] text-xs font-medium text-main transition-colors cursor-pointer"
-        aria-expanded={showDetails}
-      >
-        <span className="flex items-center gap-2">
-          <Info className="w-4 h-4 text-gold" />
-          How this is calculated & Account inclusion
-        </span>
-        {showDetails ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-      </button>
-
-      {/* Collapsible Details Drawer */}
-      {showDetails && (
-        <div className="mt-4 space-y-4 pt-3 border-t border-[var(--border)] text-xs">
-          {/* Notes */}
-          {data.notes && data.notes.length > 0 && (
-            <div className="p-3 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] text-muted italic">
-              {data.notes.map((n, i) => (
-                <div key={i}>• {n}</div>
-              ))}
-            </div>
-          )}
-
-          {/* Included Spendable Accounts */}
           <div>
-            <h4 className="font-semibold text-[var(--positive)] uppercase tracking-wider text-[11px] mb-2">
-              Included Accounts ({accounts.length})
-            </h4>
-            <div className="space-y-1">
-              {accounts.map((acc) => (
-                <div
-                  key={acc.id}
-                  className="flex items-center justify-between py-1.5 px-3 rounded bg-[var(--surface-raised)] border border-[var(--border)]"
-                >
-                  <span className="font-medium text-main">{acc.name}</span>
-                  <span className="font-mono text-[var(--positive)]">
-                    {acc.balance} {data.currency}
-                  </span>
-                </div>
-              ))}
+            <CardTitle className="text-base">Safe-to-Spend</CardTitle>
+            <p className="text-xs text-[var(--text-muted)] mt-0.5">
+              Liquid cash available after upcoming bills, savings earmarks, and pending outflows
+            </p>
+          </div>
+        </div>
+
+        <SegmentedControl
+          ariaLabel="Safe-to-Spend horizon"
+          options={HORIZON_OPTIONS}
+          value={horizonKey}
+          onChange={setHorizonKey}
+          size="xs"
+        />
+      </CardHeader>
+
+      <CardContent className="space-y-6">
+        {/* Headline */}
+        <div>
+          <div className="flex flex-wrap items-baseline gap-3">
+            <span
+              className={cn(
+                "type-kpi-lg",
+                data.is_negative ? "text-[var(--warning)]" : "text-[var(--text)]"
+              )}
+            >
+              {isProviderMounted ? safeDual.primary : data.display}
+            </span>
+            {!isProviderMounted && (
+              <span className="text-sm font-mono font-semibold text-[var(--text-muted)]">
+                {data.currency}
+              </span>
+            )}
+            {data.is_negative && (
+              <StatusBadge tone="negative">
+                Raw: {data.raw} {data.currency} (Overcommitted)
+              </StatusBadge>
+            )}
+          </div>
+          {isProviderMounted && safeDual.secondary && (
+            <div className="text-xs font-mono text-[var(--text-muted)] mt-1">
+              {safeDual.secondary}
+            </div>
+          )}
+          <div className="flex items-center gap-1.5 mt-2 text-xs text-[var(--text-muted)]">
+            <Clock className="w-3.5 h-3.5 text-[var(--accent-text)]" />
+            <span>
+              Horizon: {data.horizon.label} (
+              <span className="font-mono">
+                {data.horizon.start} to {data.horizon.end}
+              </span>
+              )
+            </span>
+          </div>
+        </div>
+
+        {/* Equation Breakdown */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div className="rounded-[var(--radius-md)] border border-[var(--positive-border)] bg-[var(--positive-bg)] p-3">
+            <div className="text-[10px] font-semibold text-[var(--positive)] uppercase tracking-wider">
+              Spendable Cash
+            </div>
+            <div className="font-tabular text-base font-bold text-[var(--text)] mt-1">
+              {comp.spendable_balance}
+            </div>
+            <div className="text-[10px] text-[var(--text-muted)] mt-0.5">
+              {accounts.length} account{accounts.length === 1 ? "" : "s"}
             </div>
           </div>
 
-          {/* Excluded Accounts */}
-          {excluded.length > 0 && (
+          <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)] p-3">
+            <div className="text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-wider">
+              Pending Outflows
+            </div>
+            <div className="font-tabular text-base font-bold text-[var(--text)] mt-1">
+              {comp.pending_outflows}
+            </div>
+            <div className="text-[10px] text-[var(--text-faint)] mt-0.5">Not yet posted</div>
+          </div>
+
+          <div className="rounded-[var(--radius-md)] border border-[var(--warning-border)] bg-[var(--warning-bg)] p-3">
+            <div className="text-[10px] font-semibold text-[var(--warning)] uppercase tracking-wider">
+              Reserved Bills
+            </div>
+            <div className="font-tabular text-base font-bold text-[var(--text)] mt-1">
+              {comp.reserved_bills}
+            </div>
+            <div className="text-[10px] text-[var(--text-muted)] mt-0.5">Due in horizon</div>
+          </div>
+
+          <div className="rounded-[var(--radius-md)] border border-[var(--info-border)] bg-[var(--info-bg)] p-3">
+            <div className="text-[10px] font-semibold text-[var(--info)] uppercase tracking-wider">
+              Planned Savings
+            </div>
+            <div className="font-tabular text-base font-bold text-[var(--text)] mt-1">
+              {comp.planned_savings}
+            </div>
+            <div className="text-[10px] text-[var(--text-muted)] mt-0.5">Earmarks &amp; goals</div>
+          </div>
+        </div>
+
+        {/* Waterfall Visualization */}
+        <div className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface-raised)]/50 p-4">
+          <div className="text-xs font-medium text-[var(--text-muted)] mb-2">
+            Calculation Waterfall ({data.currency})
+          </div>
+          <WaterfallChart
+            currency={data.currency}
+            currencyMode={mode}
+            usdToKhrRate={usdToKhrRate}
+            height={196}
+            ariaLabel="Safe-to-Spend waterfall chart"
+            steps={[
+              {
+                key: "cash",
+                label: "Cash",
+                value: spendableNum,
+                kind: "start",
+                color: "var(--positive)",
+              },
+              {
+                key: "pending",
+                label: "Pending",
+                value: pendingNum,
+                kind: "delta",
+                color: "var(--chart-8)",
+              },
+              {
+                key: "bills",
+                label: "Bills",
+                value: billsNum,
+                kind: "delta",
+                color: "var(--warning)",
+              },
+              {
+                key: "savings",
+                label: "Savings",
+                value: savingsNum,
+                kind: "delta",
+                color: "var(--info)",
+              },
+              {
+                key: "safe",
+                label: "Available",
+                value: safeNum,
+                kind: "total",
+                color: safeNum < 0 ? "var(--negative)" : "var(--accent)",
+              },
+            ]}
+          />
+        </div>
+
+        {/* Details Drawer Toggle */}
+        <button
+          type="button"
+          onClick={() => setShowDetails((prev) => !prev)}
+          className="w-full flex items-center justify-between px-4 py-2.5 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)] hover:bg-[var(--surface-hover)] text-xs font-medium text-[var(--text)] transition-colors cursor-pointer"
+          aria-expanded={showDetails}
+        >
+          <span className="flex items-center gap-2">
+            <Info className="w-4 h-4 text-[var(--accent-text)]" />
+            How this is calculated &amp; Account inclusion
+          </span>
+          {showDetails ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+        </button>
+
+        {showDetails && (
+          <div className="space-y-4 pt-3 border-t border-[var(--border)] text-xs">
+            {data.notes && data.notes.length > 0 && (
+              <div className="p-3 rounded-[var(--radius-md)] bg-[var(--surface-raised)] border border-[var(--border)] text-[var(--text-muted)] space-y-1">
+                {data.notes.map((n, i) => (
+                  <div key={i}>• {n}</div>
+                ))}
+              </div>
+            )}
+
             <div>
-              <h4 className="font-semibold text-muted uppercase tracking-wider text-[11px] mb-2">
-                Excluded Accounts ({excluded.length})
+              <h4 className="font-semibold text-[var(--positive)] uppercase tracking-wider text-[11px] mb-2">
+                Included Accounts ({accounts.length})
               </h4>
               <div className="space-y-1">
-                {excluded.map((acc) => (
+                {accounts.map((acc) => (
                   <div
                     key={acc.id}
-                    className="flex items-center justify-between py-1.5 px-3 rounded bg-[var(--surface-raised)]/60 border border-[var(--border)] text-muted"
+                    className="flex items-center justify-between py-1.5 px-3 rounded-[var(--radius-sm)] bg-[var(--surface-raised)] border border-[var(--border)]"
                   >
-                    <span>{acc.name}</span>
-                    <span className="capitalize text-[10px] text-faint">{acc.reason.replace("_", " ")}</span>
+                    <span className="font-medium text-[var(--text)]">{acc.name}</span>
+                    <span className="font-tabular font-semibold text-[var(--positive)]">
+                      {acc.balance} {data.currency}
+                    </span>
                   </div>
                 ))}
               </div>
             </div>
-          )}
-        </div>
-      )}
-    </div>
+
+            {excluded.length > 0 && (
+              <div>
+                <h4 className="font-semibold text-[var(--text-muted)] uppercase tracking-wider text-[11px] mb-2">
+                  Excluded Accounts ({excluded.length})
+                </h4>
+                <div className="space-y-1">
+                  {excluded.map((acc) => (
+                    <div
+                      key={acc.id}
+                      className="flex items-center justify-between py-1.5 px-3 rounded-[var(--radius-sm)] bg-[var(--surface-raised)]/60 border border-[var(--border)] text-[var(--text-muted)]"
+                    >
+                      <span>{acc.name}</span>
+                      <span className="capitalize text-[10px] text-[var(--text-faint)]">
+                        {acc.reason.replace("_", " ")}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 };

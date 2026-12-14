@@ -7,15 +7,20 @@ import {
   fetchRecurringObligations,
   updateRecurringObligation,
 } from "../api/analytics-api";
+import { Button, Card, CardContent, CardHeader, CardTitle, EmptyState, ErrorState, SelectInput, StatusBadge, TextInput } from "@/components/ui";
+import { cn } from "@/lib/utils";
+
+type ObligationKind = "bill" | "subscription" | "reserved" | "savings_plan";
+type ObligationCadence = "weekly" | "monthly" | "quarterly" | "yearly" | "one_off";
 
 export const RecurringObligationsPanel: React.FC<{ currency?: string }> = ({
   currency = "USD",
 }) => {
   const queryClient = useQueryClient();
   const [name, setName] = useState("");
-  const [kind, setKind] = useState<"bill" | "subscription" | "reserved" | "savings_plan">("bill");
+  const [kind, setKind] = useState<ObligationKind>("bill");
   const [amount, setAmount] = useState("");
-  const [cadence, setCadence] = useState<"weekly" | "monthly" | "quarterly" | "yearly" | "one_off">("monthly");
+  const [cadence, setCadence] = useState<ObligationCadence>("monthly");
   const [nextDueDate, setNextDueDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -74,157 +79,185 @@ export const RecurringObligationsPanel: React.FC<{ currency?: string }> = ({
   };
 
   return (
-    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--border)] pb-4">
-        <div>
-          <h2 className="text-base font-semibold text-main flex items-center gap-2">
-            <CalendarClock className="w-5 h-5 text-gold" />
-            Recurring Obligations &amp; Planned Commitments
-          </h2>
-          <p className="text-xs text-muted mt-0.5">
-            Reserved bills, subscriptions, and planned savings deducted cleanly inside Safe-to-Spend.
-          </p>
-        </div>
-      </div>
-
-      {errorMsg && (
-        <div className="p-3 rounded-lg bg-[var(--negative-bg)] border border-[var(--negative-border)] text-xs text-[var(--negative)]">
-          {errorMsg}
-        </div>
-      )}
-
-      <form
-        onSubmit={handleSubmit}
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 items-end bg-[var(--surface-raised)] p-3.5 rounded-xl border border-[var(--border)] text-xs"
-      >
-        <div className="lg:col-span-2">
-          <label className="block text-[11px] text-muted mb-1">Commitment Name</label>
-          <input
-            type="text"
-            placeholder="e.g. Apartment Rent"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="w-full rounded-lg bg-[var(--surface)] border border-[var(--border)] px-2.5 py-1.5 text-main focus:outline-none focus:border-gold"
-          />
-        </div>
-
-        <div>
-          <label className="block text-[11px] text-muted mb-1">Kind</label>
-          <select
-            value={kind}
-            onChange={(e) => setKind(e.target.value as any)}
-            className="w-full rounded-lg bg-[var(--surface)] border border-[var(--border)] px-2 py-1.5 text-main"
+    <Card padding="lg">
+      <CardHeader>
+        <div className="flex items-start gap-2.5">
+          <span
+            aria-hidden="true"
+            className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] border border-[var(--accent-border)] bg-[var(--accent-subtle)] text-[var(--accent-text)]"
           >
-            <option value="bill">Bill</option>
-            <option value="subscription">Subscription</option>
-            <option value="reserved">Reserved</option>
-            <option value="savings_plan">Savings Plan</option>
-          </select>
+            <CalendarClock className="w-4 h-4" />
+          </span>
+          <div>
+            <CardTitle className="text-base">Recurring Obligations &amp; Planned Commitments</CardTitle>
+            <p className="text-xs text-[var(--text-muted)] mt-0.5">
+              Reserved bills, subscriptions, and planned savings deducted inside Safe-to-Spend.
+            </p>
+          </div>
         </div>
+      </CardHeader>
 
-        <div>
-          <label className="block text-[11px] text-muted mb-1">Amount ({currency})</label>
-          <input
-            type="text"
-            placeholder="0.00"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            className="w-full rounded-lg bg-[var(--surface)] border border-[var(--border)] px-2.5 py-1.5 text-main font-mono focus:outline-none focus:border-gold"
-          />
-        </div>
+      <CardContent className="space-y-4">
+        {errorMsg && <ErrorState message={errorMsg} />}
 
-        <div>
-          <label className="block text-[11px] text-muted mb-1">Next Due Date</label>
-          <input
-            type="date"
-            value={nextDueDate}
-            onChange={(e) => setNextDueDate(e.target.value)}
-            className="w-full rounded-lg bg-[var(--surface)] border border-[var(--border)] px-2 py-1.5 text-main"
-          />
-        </div>
+        <form
+          onSubmit={handleSubmit}
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 items-end bg-[var(--surface-raised)] p-3.5 rounded-[var(--radius-lg)] border border-[var(--border)] text-xs"
+        >
+          <div className="lg:col-span-2">
+            <label htmlFor="ob-name" className="block text-[11px] font-medium text-[var(--text-muted)] mb-1">
+              Commitment Name
+            </label>
+            <TextInput
+              id="ob-name"
+              compact
+              type="text"
+              placeholder="e.g. Apartment Rent"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </div>
 
-        <div className="flex gap-2">
-          <select
-            value={cadence}
-            onChange={(e) => setCadence(e.target.value as any)}
-            aria-label="Cadence"
-            className="rounded-lg bg-[var(--surface)] border border-[var(--border)] px-2 py-1.5 text-main"
-          >
-            <option value="monthly">Monthly</option>
-            <option value="weekly">Weekly</option>
-            <option value="quarterly">Quarterly</option>
-            <option value="yearly">Yearly</option>
-            <option value="one_off">Once</option>
-          </select>
-          <button
-            type="submit"
-            disabled={createMutation.isPending}
-            className="inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg bg-gold text-black font-semibold hover:opacity-90 cursor-pointer disabled:opacity-50 shrink-0"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Add
-          </button>
-        </div>
-      </form>
-
-      {isLoading ? (
-        <div className="text-xs text-muted py-6 text-center">Loading obligations...</div>
-      ) : obligations.length === 0 ? (
-        <div className="text-xs text-muted py-6 text-center">
-          No recurring obligations tracked yet. Add upcoming rent, utilities, or automatic savings plans above.
-        </div>
-      ) : (
-        <div className="divide-y divide-[var(--border)] text-xs">
-          {obligations.map((ob) => (
-            <div
-              key={ob.id}
-              className={`py-2.5 flex flex-wrap items-center justify-between gap-3 ${
-                ob.is_active ? "" : "opacity-50"
-              }`}
+          <div>
+            <label htmlFor="ob-kind" className="block text-[11px] font-medium text-[var(--text-muted)] mb-1">
+              Kind
+            </label>
+            <SelectInput
+              id="ob-kind"
+              compact
+              value={kind}
+              onChange={(e) => setKind(e.target.value as ObligationKind)}
             >
-              <div>
-                <div className="font-semibold text-main flex items-center gap-2">
-                  <span>{ob.name}</span>
-                  <span className="text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-[var(--surface-raised)] border border-[var(--border)] text-muted">
-                    {ob.kind.replace("_", " ")}
-                  </span>
-                </div>
-                <div className="text-[11px] text-muted mt-0.5">
-                  Due {ob.next_due_date} • {ob.cadence}
-                </div>
-              </div>
+              <option value="bill">Bill</option>
+              <option value="subscription">Subscription</option>
+              <option value="reserved">Reserved</option>
+              <option value="savings_plan">Savings Plan</option>
+            </SelectInput>
+          </div>
 
-              <div className="flex items-center gap-3">
-                <span className="font-mono font-bold text-main">
-                  {ob.amount} {ob.currency_code}
-                </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    toggleMutation.mutate({ id: ob.id, isActive: ob.is_active })
-                  }
-                  title={ob.is_active ? "Pause obligation" : "Resume obligation"}
-                  className="p-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--surface-raised)] text-muted hover:text-main cursor-pointer"
-                >
-                  {ob.is_active ? (
-                    <PauseCircle className="w-3.5 h-3.5" />
-                  ) : (
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[var(--positive)]" />
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => deleteMutation.mutate(ob.id)}
-                  title="Delete obligation"
-                  className="p-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--negative-bg)] text-muted hover:text-[var(--negative)] cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
+          <div>
+            <label htmlFor="ob-amount" className="block text-[11px] font-medium text-[var(--text-muted)] mb-1">
+              Amount ({currency})
+            </label>
+            <TextInput
+              id="ob-amount"
+              compact
+              type="text"
+              inputMode="decimal"
+              placeholder="0.00"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              className="font-tabular"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="ob-date" className="block text-[11px] font-medium text-[var(--text-muted)] mb-1">
+              Next Due Date
+            </label>
+            <TextInput
+              id="ob-date"
+              compact
+              type="date"
+              value={nextDueDate}
+              onChange={(e) => setNextDueDate(e.target.value)}
+            />
+          </div>
+
+          <div className="flex gap-2">
+            <SelectInput
+              compact
+              value={cadence}
+              onChange={(e) => setCadence(e.target.value as ObligationCadence)}
+              aria-label="Cadence"
+            >
+              <option value="monthly">Monthly</option>
+              <option value="weekly">Weekly</option>
+              <option value="quarterly">Quarterly</option>
+              <option value="yearly">Yearly</option>
+              <option value="one_off">Once</option>
+            </SelectInput>
+            <Button
+              type="submit"
+              variant="primary"
+              size="sm"
+              loading={createMutation.isPending}
+              leftIcon={<Plus className="w-3.5 h-3.5" />}
+            >
+              Add
+            </Button>
+          </div>
+        </form>
+
+        {isLoading ? (
+          <div className="text-xs text-[var(--text-muted)] py-6 text-center">
+            Loading obligations...
+          </div>
+        ) : obligations.length === 0 ? (
+          <EmptyState
+            title="No recurring obligations tracked yet"
+            description="Add upcoming rent, utilities, or planned savings commitments above."
+            dashed
+          />
+        ) : (
+          <div className="divide-y divide-[var(--border)] text-xs">
+            {obligations.map((ob) => (
+              <div
+                key={ob.id}
+                className={cn(
+                  "py-2.5 flex flex-wrap items-center justify-between gap-3",
+                  !ob.is_active && "opacity-55"
+                )}
+              >
+                <div className="min-w-0">
+                  <div className="font-semibold text-[var(--text)] flex items-center gap-2">
+                    <span className="truncate">{ob.name}</span>
+                    <StatusBadge tone="neutral" className="uppercase text-[10px]">
+                      {ob.kind.replace("_", " ")}
+                    </StatusBadge>
+                  </div>
+                  <div className="text-[11px] text-[var(--text-muted)] mt-0.5 font-mono">
+                    Due {ob.next_due_date} · {ob.cadence}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2.5">
+                  <span className="font-tabular font-semibold text-sm text-[var(--text)]">
+                    {ob.amount}{" "}
+                    <span className="text-xs font-mono font-normal text-[var(--text-muted)]">
+                      {ob.currency_code}
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      toggleMutation.mutate({ id: ob.id, isActive: ob.is_active })
+                    }
+                    title={ob.is_active ? "Pause obligation" : "Resume obligation"}
+                    aria-label={ob.is_active ? "Pause obligation" : "Resume obligation"}
+                    className="p-1.5 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-raised)] hover:bg-[var(--surface-hover)] text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer transition-colors"
+                  >
+                    {ob.is_active ? (
+                      <PauseCircle className="w-3.5 h-3.5" />
+                    ) : (
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[var(--positive)]" />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => deleteMutation.mutate(ob.id)}
+                    title="Delete obligation"
+                    aria-label="Delete obligation"
+                    className="p-1.5 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-raised)] hover:bg-[var(--negative-bg)] text-[var(--text-muted)] hover:text-[var(--negative)] cursor-pointer transition-colors"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 };
