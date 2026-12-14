@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { X, AlertCircle } from "lucide-react";
+import { PlusCircle } from "lucide-react";
 import { createTransaction } from "../api";
 import { TransactionType, TransactionStatus, SpendingNecessity } from "../types";
 import { SplitEditor, SplitItem } from "./split-editor";
@@ -9,13 +9,26 @@ import { fetchCategories, fetchTags, CategoryItem } from "@/features/categories/
 import { queryKeys } from "@/lib/query-keys";
 import { IpcError } from "@/lib/ipc/client";
 import { formatMinorPlain, parseMoneyInput } from "@/lib/money";
+import {
+  Button,
+  CheckboxField,
+  DrawerShell,
+  ErrorState,
+  Field,
+  SelectInput,
+  TextareaInput,
+  TextInput,
+} from "@/components/ui";
+import { cn } from "@/lib/utils";
 
 interface CreateTransactionDrawerProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
-function flattenCategories(items: CategoryItem[]): Array<{ id: string; name: string; kind: "income" | "expense" }> {
+function flattenCategories(
+  items: CategoryItem[]
+): Array<{ id: string; name: string; kind: "income" | "expense" }> {
   const flat: Array<{ id: string; name: string; kind: "income" | "expense" }> = [];
   for (const item of items) {
     flat.push({ id: item.id, name: item.name, kind: item.kind });
@@ -84,7 +97,6 @@ export const CreateTransactionDrawer: React.FC<CreateTransactionDrawerProps> = (
       queryClient.invalidateQueries({ queryKey: ["dashboard-data"] });
       queryClient.invalidateQueries({ queryKey: ["budgets"] });
       onClose();
-      // Reset
       setTitle("");
       setAmount("");
       setCategoryId("");
@@ -103,8 +115,6 @@ export const CreateTransactionDrawer: React.FC<CreateTransactionDrawerProps> = (
       }
     },
   });
-
-  if (!isOpen) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -164,284 +174,295 @@ export const CreateTransactionDrawer: React.FC<CreateTransactionDrawerProps> = (
   const totalMinor = parsedPreview.ok ? parsedPreview.amountMinor : 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-xs">
-      <div className="w-full max-w-lg bg-[var(--surface)] border-l border-[var(--border)] h-full overflow-y-auto p-6 shadow-2xl flex flex-col justify-between">
-        <div>
-          <div className="flex items-center justify-between border-b border-[var(--border)] pb-4 mb-6">
-            <div>
-              <h2 className="text-lg font-medium text-main">Record Transaction</h2>
-              <p className="text-xs text-muted mt-0.5">
-                Every transaction posts directly to the double-entry ledger.
-              </p>
-            </div>
-            <button onClick={onClose} className="text-muted hover:text-main cursor-pointer" aria-label="Close">
-              <X className="w-5 h-5" />
+    <DrawerShell
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      title="Record Transaction"
+      description="Every completed transaction posts directly to the double-entry ledger."
+      icon={<PlusCircle className="w-4 h-4" />}
+      footer={
+        <div className="flex items-center justify-end gap-2.5">
+          <Button variant="ghost" size="sm" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            form="tx-form"
+            variant="primary"
+            size="sm"
+            loading={mutation.isPending}
+          >
+            {mutation.isPending ? "Recording..." : "Record Transaction"}
+          </Button>
+        </div>
+      }
+    >
+      <div className="space-y-4">
+        {errorMessage && <ErrorState message={errorMessage} />}
+
+        <form id="tx-form" onSubmit={handleSubmit} className="space-y-4">
+          {/* Type Switcher */}
+          <div
+            role="group"
+            aria-label="Transaction type"
+            className="flex rounded-[var(--radius-md)] bg-[var(--surface-raised)] border border-[var(--border)] p-1"
+          >
+            <button
+              type="button"
+              aria-pressed={txType === "expense"}
+              onClick={() => {
+                setTxType("expense");
+                setCategoryId("");
+              }}
+              className={cn(
+                "flex-1 py-1.5 text-xs font-medium rounded-[calc(var(--radius-md)-2px)] transition-colors cursor-pointer",
+                txType === "expense"
+                  ? "bg-[var(--negative-bg)] text-[var(--negative)] font-semibold border border-[var(--negative-border)]"
+                  : "text-[var(--text-muted)] hover:text-[var(--text)]"
+              )}
+            >
+              Expense
+            </button>
+            <button
+              type="button"
+              aria-pressed={txType === "income"}
+              onClick={() => {
+                setTxType("income");
+                setCategoryId("");
+              }}
+              className={cn(
+                "flex-1 py-1.5 text-xs font-medium rounded-[calc(var(--radius-md)-2px)] transition-colors cursor-pointer",
+                txType === "income"
+                  ? "bg-[var(--positive-bg)] text-[var(--positive)] font-semibold border border-[var(--positive-border)]"
+                  : "text-[var(--text-muted)] hover:text-[var(--text)]"
+              )}
+            >
+              Income
             </button>
           </div>
 
-          {errorMessage && (
-            <div className="mb-4 flex items-center gap-2 rounded-lg bg-[var(--negative-bg)] border border-[var(--negative-border)] p-3 text-xs text-[var(--negative)]">
-              <AlertCircle className="w-4 h-4 shrink-0 text-[var(--negative)]" />
-              <span>{errorMessage}</span>
-            </div>
-          )}
-
-          <form id="tx-form" onSubmit={handleSubmit} className="space-y-4">
-            {/* Type selector */}
-            <div className="flex rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] p-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setTxType("expense");
-                  setCategoryId("");
-                }}
-                className={`flex-1 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-                  txType === "expense"
-                    ? "bg-[var(--negative-bg)] text-[var(--negative)] font-semibold border border-[var(--negative-border)]"
-                    : "text-muted hover:text-main"
-                }`}
-              >
-                Expense
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setTxType("income");
-                  setCategoryId("");
-                }}
-                className={`flex-1 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-                  txType === "income"
-                    ? "bg-[var(--positive-bg)] text-[var(--positive)] font-semibold border border-[var(--positive-border)]"
-                    : "text-muted hover:text-main"
-                }`}
-              >
-                Income
-              </button>
-            </div>
-
-            {/* Account, Date & Status */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="sm:col-span-1">
-                <label className="block text-xs font-medium text-muted mb-1">Account</label>
-                <select
+          {/* Account, Date & Status */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <Field label="Account">
+              {({ id }) => (
+                <SelectInput
+                  id={id}
+                  compact
                   value={accountId || selectedAccount?.id || ""}
                   onChange={(e) => setAccountId(e.target.value)}
-                  className="w-full rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] px-3 py-2 text-sm text-main focus:border-[var(--accent)] focus:outline-none"
                 >
                   {accounts.map((acc) => (
                     <option key={acc.id} value={acc.id}>
                       {acc.name} ({acc.currency})
                     </option>
                   ))}
-                </select>
-              </div>
+                </SelectInput>
+              )}
+            </Field>
 
-              <div>
-                <label className="block text-xs font-medium text-muted mb-1">Date</label>
-                <input
+            <Field label="Date">
+              {({ id }) => (
+                <TextInput
+                  id={id}
+                  compact
                   type="date"
                   required
                   value={occurredOn}
                   onChange={(e) => setOccurredOn(e.target.value)}
-                  className="w-full rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] px-3 py-2 text-sm text-main focus:border-[var(--accent)] focus:outline-none"
+                  className="font-mono"
                 />
-              </div>
+              )}
+            </Field>
 
-              <div>
-                <label className="block text-xs font-medium text-muted mb-1">Status</label>
-                <select
+            <Field label="Status">
+              {({ id }) => (
+                <SelectInput
+                  id={id}
+                  compact
                   value={txStatus}
                   onChange={(e) => setTxStatus(e.target.value as TransactionStatus)}
-                  className="w-full rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] px-3 py-2 text-sm text-main focus:border-[var(--accent)] focus:outline-none"
                 >
                   <option value="completed">Completed</option>
                   <option value="pending">Pending</option>
-                </select>
-              </div>
-            </div>
+                </SelectInput>
+              )}
+            </Field>
+          </div>
 
-            {/* Title & Amount */}
-            <div className="grid grid-cols-3 gap-3">
-              <div className="col-span-2">
-                <label className="block text-xs font-medium text-muted mb-1">Title</label>
-                <input
+          {/* Title & Amount */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <Field label="Title" required className="sm:col-span-2">
+              {({ id }) => (
+                <TextInput
+                  id={id}
                   type="text"
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g. Weekly Groceries, Monthly Rent"
-                  className="w-full rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] px-3 py-2 text-sm text-main focus:border-[var(--accent)] focus:outline-none"
                 />
-              </div>
+              )}
+            </Field>
 
-              <div>
-                <label className="block text-xs font-medium text-muted mb-1">Amount</label>
+            <Field label="Amount" required>
+              {({ id }) => (
                 <div className="relative">
-                  <input
+                  <TextInput
+                    id={id}
                     type="text"
+                    inputMode="decimal"
                     required
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
                     placeholder="0.00"
-                    className="w-full rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] pl-3 pr-11 py-2 text-sm text-main font-tabular focus:border-[var(--accent)] focus:outline-none"
+                    className="pr-12 font-tabular"
                   />
-                  <span className="absolute right-2.5 top-2.5 text-[11px] text-muted font-mono">
+                  <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] text-[var(--text-muted)] font-mono">
                     {currency}
                   </span>
                 </div>
-              </div>
-            </div>
-
-            {/* Splits toggle or Category */}
-            <div className="pt-2">
-              <div className="flex items-center justify-between mb-2">
-                <label className="text-xs font-medium text-muted">Category Allocation</label>
-                <label className="flex items-center gap-1.5 text-xs text-gold cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={isSplit}
-                    onChange={(e) => {
-                      setIsSplit(e.target.checked);
-                      if (e.target.checked && splits.length === 0) {
-                        setSplits([
-                          { category_id: availableCategories[0]?.id || "", amount: Math.round(totalMinor * 0.6) },
-                          { category_id: availableCategories[1]?.id || "", amount: Math.round(totalMinor * 0.4) },
-                        ]);
-                      }
-                    }}
-                    className="rounded border-[var(--border)] bg-[var(--surface)] accent-[var(--accent)]"
-                  />
-                  Split into multiple categories
-                </label>
-              </div>
-
-              {isSplit ? (
-                <SplitEditor
-                  total={totalMinor}
-                  currency={currency}
-                  value={splits}
-                  onChange={setSplits}
-                  categories={availableCategories}
-                />
-              ) : (
-                <select
-                  value={categoryId}
-                  onChange={(e) => setCategoryId(e.target.value)}
-                  className="w-full rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] px-3 py-2 text-sm text-main focus:border-[var(--accent)] focus:outline-none"
-                >
-                  <option value="">Uncategorized</option>
-                  {availableCategories.map((cat) => (
-                    <option key={cat.id} value={cat.id}>
-                      {cat.name}
-                    </option>
-                  ))}
-                </select>
               )}
+            </Field>
+          </div>
+
+          {/* Category / Splits */}
+          <div className="space-y-2 pt-1">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-[var(--text-muted)]">
+                Category Allocation
+              </span>
+              <CheckboxField
+                checked={isSplit}
+                onChange={(e) => {
+                  setIsSplit(e.target.checked);
+                  if (e.target.checked && splits.length === 0) {
+                    setSplits([
+                      {
+                        category_id: availableCategories[0]?.id || "",
+                        amount: Math.round(totalMinor * 0.6),
+                      },
+                      {
+                        category_id: availableCategories[1]?.id || "",
+                        amount: Math.round(totalMinor * 0.4),
+                      },
+                    ]);
+                  }
+                }}
+                label={<span className="text-[var(--accent-text)]">Split across categories</span>}
+              />
             </div>
 
-            {/* Necessity & Merchant */}
-            <div className="grid grid-cols-2 gap-3 pt-1">
-              <div>
-                <label className="block text-xs font-medium text-muted mb-1">
-                  Spending Necessity <span className="text-faint font-normal">(Optional)</span>
-                </label>
-                <select
+            {isSplit ? (
+              <SplitEditor
+                total={totalMinor}
+                currency={currency}
+                value={splits}
+                onChange={setSplits}
+                categories={availableCategories}
+              />
+            ) : (
+              <SelectInput
+                aria-label="Category"
+                value={categoryId}
+                onChange={(e) => setCategoryId(e.target.value)}
+              >
+                <option value="">Uncategorized</option>
+                {availableCategories.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.name}
+                  </option>
+                ))}
+              </SelectInput>
+            )}
+          </div>
+
+          {/* Necessity & Merchant */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <Field label="Spending Necessity" optional>
+              {({ id }) => (
+                <SelectInput
+                  id={id}
+                  compact
                   value={necessity}
                   onChange={(e) => setNecessity(e.target.value as SpendingNecessity)}
-                  className="w-full rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] px-3 py-2 text-sm text-main focus:border-[var(--accent)] focus:outline-none"
                 >
                   <option value="">Unclassified</option>
                   <option value="essential">Essential (Needs)</option>
                   <option value="important">Important</option>
                   <option value="lifestyle">Lifestyle (Wants)</option>
                   <option value="unplanned">Unplanned</option>
-                </select>
-              </div>
+                </SelectInput>
+              )}
+            </Field>
 
-              <div>
-                <label className="block text-xs font-medium text-muted mb-1">
-                  Merchant / Payee <span className="text-faint font-normal">(Optional)</span>
-                </label>
-                <input
+            <Field label="Merchant / Payee" optional>
+              {({ id }) => (
+                <TextInput
+                  id={id}
+                  compact
                   type="text"
                   value={merchant}
                   onChange={(e) => setMerchant(e.target.value)}
                   placeholder="e.g. Supermarket, Landlord"
-                  className="w-full rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] px-3 py-2 text-sm text-main focus:border-[var(--accent)] focus:outline-none"
                 />
-              </div>
-            </div>
-
-            {/* Tags */}
-            <div>
-              <label className="block text-xs font-medium text-muted mb-1">
-                Tags <span className="text-faint font-normal">(Comma-separated, optional)</span>
-              </label>
-              <input
-                type="text"
-                value={tagsInput}
-                onChange={(e) => setTagsInput(e.target.value)}
-                placeholder="e.g. home, recurring, deductible"
-                className="w-full rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] px-3 py-2 text-sm text-main focus:border-[var(--accent)] focus:outline-none"
-              />
-              {existingTags.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 mt-2">
-                  {existingTags.slice(0, 12).map((t) => (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => {
-                        const current = tagsInput
-                          .split(",")
-                          .map((x) => x.trim())
-                          .filter(Boolean);
-                        if (!current.includes(t.name)) {
-                          setTagsInput([...current, t.name].join(", "));
-                        }
-                      }}
-                      className="px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--surface-raised)] hover:border-[var(--accent)] text-[11px] text-muted hover:text-main cursor-pointer"
-                    >
-                      #{t.name}
-                    </button>
-                  ))}
-                </div>
               )}
-            </div>
+            </Field>
+          </div>
 
-            {/* Notes */}
-            <div>
-              <label className="block text-xs font-medium text-muted mb-1">
-                Notes <span className="text-faint font-normal">(Optional)</span>
-              </label>
-              <textarea
+          {/* Tags */}
+          <Field label="Tags" optional hint="Comma-separated labels for spending analytics.">
+            {({ id, describedBy }) => (
+              <div className="space-y-2">
+                <TextInput
+                  id={id}
+                  compact
+                  type="text"
+                  aria-describedby={describedBy}
+                  value={tagsInput}
+                  onChange={(e) => setTagsInput(e.target.value)}
+                  placeholder="e.g. home, recurring, deductible"
+                />
+                {existingTags.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {existingTags.slice(0, 12).map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => {
+                          const current = tagsInput
+                            .split(",")
+                            .map((x) => x.trim())
+                            .filter(Boolean);
+                          if (!current.includes(t.name)) {
+                            setTagsInput([...current, t.name].join(", "));
+                          }
+                        }}
+                        className="px-2 py-0.5 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-raised)] hover:border-[var(--accent)] text-[11px] text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer transition-colors"
+                      >
+                        #{t.name}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </Field>
+
+          <Field label="Notes" optional>
+            {({ id }) => (
+              <TextareaInput
+                id={id}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 rows={2}
                 placeholder="Additional financial details..."
-                className="w-full rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] px-3 py-2 text-sm text-main focus:border-[var(--accent)] focus:outline-none"
               />
-            </div>
-          </form>
-        </div>
-
-        <div className="flex items-center justify-end gap-3 pt-4 border-t border-[var(--border)] mt-6">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg px-4 py-2 text-xs font-medium text-muted hover:text-main cursor-pointer"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            form="tx-form"
-            disabled={mutation.isPending}
-            className="rounded-lg bg-gold px-5 py-2 text-xs font-semibold cursor-pointer disabled:opacity-50 shadow-xs"
-          >
-            {mutation.isPending ? "Recording..." : "Record Transaction"}
-          </button>
-        </div>
+            )}
+          </Field>
+        </form>
       </div>
-    </div>
+    </DrawerShell>
   );
 };

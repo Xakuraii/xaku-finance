@@ -3,7 +3,9 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { Transaction } from "../types";
 import { MoneyDisplay } from "@/components/money";
 import { formatDate } from "@/lib/format";
-import { History, Split } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, History, Split } from "lucide-react";
+import { DataTableContainer, EmptyState, Skeleton, StatusBadge } from "@/components/ui";
+import { cn } from "@/lib/utils";
 
 interface TransactionsTableProps {
   transactions: Transaction[];
@@ -55,145 +57,180 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
       : 0;
 
   return (
-    <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] overflow-hidden shadow-xs">
-      <div ref={scrollContainerRef} className="overflow-auto max-h-[620px]" tabIndex={0} role="region" aria-label="Transaction table">
-        <table className="w-full text-left text-sm min-w-[650px]">
-          <thead className="sticky top-0 z-10 border-b border-[var(--border)] bg-[var(--surface-raised)] text-xs font-medium text-[var(--text-muted)]">
+    <DataTableContainer
+      ariaLabel="Transaction table"
+      scrollRef={scrollContainerRef}
+      maxHeightClass="max-h-[620px]"
+    >
+      <table className="w-full text-left text-sm min-w-[680px]">
+        <thead className="sticky top-0 z-10 border-b border-[var(--border)] bg-[var(--surface-raised)] text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+          <tr>
+            <th scope="col" className="py-3 px-4">Date</th>
+            <th scope="col" className="py-3 px-4">Title / Merchant</th>
+            <th scope="col" className="py-3 px-4">Account</th>
+            <th scope="col" className="py-3 px-4">Category</th>
+            <th scope="col" className="py-3 px-4">Status</th>
+            <th scope="col" className="py-3 px-4 text-right">Amount</th>
+            <th scope="col" className="py-3 px-4 text-right">Audit</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-[var(--border)] font-normal">
+          {isLoading ? (
             <tr>
-              <th className="py-3 px-4">Date</th>
-              <th className="py-3 px-4">Title / Merchant</th>
-              <th className="py-3 px-4">Account</th>
-              <th className="py-3 px-4">Category</th>
-              <th className="py-3 px-4">Status</th>
-              <th className="py-3 px-4 text-right">Amount</th>
-              <th className="py-3 px-4 text-right">Audit</th>
+              <td colSpan={7} className="p-4">
+                <div className="space-y-2">
+                  <Skeleton className="h-10 w-full" />
+                  <Skeleton className="h-10 w-full" />
+                  <Skeleton className="h-10 w-full" />
+                </div>
+              </td>
             </tr>
-          </thead>
-          <tbody className="divide-y divide-[var(--border)] font-normal">
-            {isLoading ? (
-              <tr>
-                <td colSpan={7} className="py-8 text-center text-xs text-muted">
-                  Loading transactions...
-                </td>
-              </tr>
-            ) : transactions.length === 0 ? (
-              <tr>
-                <td colSpan={7} className="py-12 text-center text-muted">
-                  <p className="text-sm font-medium text-main">{hasFilters ? "No matching transactions" : "No transactions recorded yet"}</p>
-                  <p className="text-xs text-faint mt-1">
-                    {hasFilters ? "Try changing or clearing your filters." : "Add income or expenses to begin tracking your cash flow."}
-                  </p>
-                </td>
-              </tr>
-            ) : (
-              <>
-                {paddingTop > 0 && (
-                  <tr aria-hidden="true">
-                    <td colSpan={7} style={{ height: paddingTop, padding: 0, border: 0 }} />
-                  </tr>
-                )}
-                {virtualItems.map((virtualRow) => {
-                  const tx = transactions[virtualRow.index];
-                  if (!tx) return null;
-                  const isPending = tx.status === "pending";
-                  const isExpense = tx.type === "expense";
-                  const isIncome = tx.type === "income";
+          ) : transactions.length === 0 ? (
+            <tr>
+              <td colSpan={7} className="p-4">
+                <EmptyState
+                  title={hasFilters ? "No matching transactions" : "No transactions recorded yet"}
+                  description={
+                    hasFilters
+                      ? "Try changing or clearing your active search filters."
+                      : "Add income or expenses to begin tracking your cash flow."
+                  }
+                />
+              </td>
+            </tr>
+          ) : (
+            <>
+              {paddingTop > 0 && (
+                <tr aria-hidden="true">
+                  <td colSpan={7} style={{ height: paddingTop, padding: 0, border: 0 }} />
+                </tr>
+              )}
+              {virtualItems.map((virtualRow) => {
+                const tx = transactions[virtualRow.index];
+                if (!tx) return null;
+                const isPending = tx.status === "pending";
+                const isExpense = tx.type === "expense";
+                const isIncome = tx.type === "income";
 
-                  return (
-                    <tr
-                      key={tx.id}
-                      data-index={virtualRow.index}
-                      onClick={() => onSelectTransaction(tx)}
-                      className={`hover:bg-[var(--surface-raised)] transition-colors cursor-pointer ${
-                        isPending ? "border-dashed" : ""
-                      } ${tx.is_archived ? "opacity-50" : ""}`}
-                    >
-                      <td className="py-3 px-4 text-xs font-tabular text-muted whitespace-nowrap">
-                        {formatDate(tx.occurred_on)}
-                      </td>
+                return (
+                  <tr
+                    key={tx.id}
+                    data-index={virtualRow.index}
+                    tabIndex={0}
+                    onClick={() => onSelectTransaction(tx)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        onSelectTransaction(tx);
+                      }
+                    }}
+                    className={cn(
+                      "hover:bg-[var(--surface-raised)]/80 focus-visible:bg-[var(--surface-raised)] transition-colors cursor-pointer focus-visible:outline-none",
+                      isPending && "border-l-2 border-l-[var(--warning)]",
+                      tx.is_archived && "opacity-55"
+                    )}
+                  >
+                    <td className="py-3 px-4 text-xs font-mono text-[var(--text-muted)] whitespace-nowrap">
+                      {formatDate(tx.occurred_on)}
+                    </td>
 
-                      <td className="py-3 px-4">
-                        <div className="font-medium text-main flex items-center gap-1.5">
-                          {tx.title}
-                          {tx.is_split && (
-                            <span
-                              className="inline-flex items-center gap-0.5 text-[10px] rounded bg-gold/10 text-gold border border-gold/30 px-1 py-0.2"
-                              title="Split transaction"
-                            >
-                              <Split className="w-2.5 h-2.5" />
-                              Split
-                            </span>
+                    <td className="py-3 px-4">
+                      <div className="font-medium text-[var(--text)] flex items-center gap-2">
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[var(--radius-sm)]",
+                            isIncome
+                              ? "bg-[var(--positive-bg)] text-[var(--positive)]"
+                              : isExpense
+                              ? "bg-[var(--negative-bg)] text-[var(--negative)]"
+                              : "bg-[var(--surface-raised)] text-[var(--text-muted)]"
                           )}
-                        </div>
-                        {tx.merchant && (
-                          <div className="text-[11px] text-faint">{tx.merchant}</div>
-                        )}
-                      </td>
-
-                      <td className="py-3 px-4 text-xs text-muted whitespace-nowrap">
-                        {tx.account_name}
-                      </td>
-
-                      <td className="py-3 px-4 text-xs text-muted">
-                        {tx.is_split
-                          ? `${tx.splits.length} splits`
-                          : tx.category_name || "Uncategorized"}
-                      </td>
-
-                      <td className="py-3 px-4">
-                        {tx.status === "pending" ? (
-                          <span className="inline-flex text-[10px] rounded bg-[var(--warning-bg)] border border-[var(--warning-border)] px-2 py-0.5 text-[var(--warning)] font-medium">
-                            Pending
-                          </span>
-                        ) : tx.status === "cancelled" ? (
-                          <span className="inline-flex text-[10px] rounded bg-[var(--surface-raised)] border border-[var(--border)] px-2 py-0.5 text-faint">
-                            Cancelled
-                          </span>
-                        ) : (
-                          <span className="inline-flex text-[10px] rounded bg-[var(--positive-bg)] border border-[var(--positive-border)] px-2 py-0.5 text-[var(--positive)] font-medium">
-                            Completed
-                          </span>
-                        )}
-                      </td>
-
-                      <td className="py-3 px-4 text-right whitespace-nowrap">
-                        <MoneyDisplay
-                          amountMinor={tx.amount_minor}
-                          currency={tx.currency}
-                          minorUnit={tx.minor_unit}
-                          showSign={isIncome || isExpense}
-                          colored
-                          className="font-medium text-sm"
-                        />
-                      </td>
-
-                      <td className="py-3 px-4 text-right">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onSelectTransaction(tx);
-                          }}
-                          className="inline-flex items-center gap-1 text-xs text-muted hover:text-gold cursor-pointer"
-                          title="View audit revision history"
                         >
-                          <History className="w-3.5 h-3.5" />
-                          <span className="text-[11px]">v{tx.version}</span>
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-                {paddingBottom > 0 && (
-                  <tr aria-hidden="true">
-                    <td colSpan={7} style={{ height: paddingBottom, padding: 0, border: 0 }} />
+                          {isIncome ? (
+                            <ArrowDownLeft className="w-3 h-3" />
+                          ) : (
+                            <ArrowUpRight className="w-3 h-3" />
+                          )}
+                        </span>
+                        <span className="truncate max-w-[240px]">{tx.title}</span>
+                        {tx.is_split && (
+                          <StatusBadge tone="accent" icon={<Split className="w-2.5 h-2.5" />}>
+                            Split
+                          </StatusBadge>
+                        )}
+                      </div>
+                      {tx.merchant && (
+                        <div className="text-[11px] text-[var(--text-faint)] pl-7 truncate max-w-[260px]">
+                          {tx.merchant}
+                        </div>
+                      )}
+                    </td>
+
+                    <td className="py-3 px-4 text-xs text-[var(--text-muted)] whitespace-nowrap">
+                      {tx.account_name}
+                    </td>
+
+                    <td className="py-3 px-4 text-xs text-[var(--text-muted)]">
+                      {tx.is_split
+                        ? `${tx.splits.length} splits`
+                        : tx.category_name || "Uncategorized"}
+                    </td>
+
+                    <td className="py-3 px-4">
+                      {tx.status === "pending" ? (
+                        <StatusBadge tone="warning" dot>
+                          Pending
+                        </StatusBadge>
+                      ) : tx.status === "cancelled" ? (
+                        <StatusBadge tone="neutral" dot>
+                          Cancelled
+                        </StatusBadge>
+                      ) : (
+                        <StatusBadge tone="positive" dot>
+                          Completed
+                        </StatusBadge>
+                      )}
+                    </td>
+
+                    <td className="py-3 px-4 text-right whitespace-nowrap">
+                      <MoneyDisplay
+                        amountMinor={tx.amount_minor}
+                        currency={tx.currency}
+                        minorUnit={tx.minor_unit}
+                        showSign={isIncome || isExpense}
+                        colored
+                        className="font-semibold text-sm"
+                      />
+                    </td>
+
+                    <td className="py-3 px-4 text-right">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onSelectTransaction(tx);
+                        }}
+                        className="inline-flex items-center gap-1 text-xs font-mono text-[var(--text-muted)] hover:text-[var(--accent-text)] cursor-pointer transition-colors"
+                        title="View audit revision history"
+                        aria-label={`Inspect ${tx.title} audit history (v${tx.version})`}
+                      >
+                        <History className="w-3.5 h-3.5" />
+                        <span className="text-[11px]">v{tx.version}</span>
+                      </button>
+                    </td>
                   </tr>
-                )}
-              </>
-            )}
-          </tbody>
-        </table>
-      </div>
-    </div>
+                );
+              })}
+              {paddingBottom > 0 && (
+                <tr aria-hidden="true">
+                  <td colSpan={7} style={{ height: paddingBottom, padding: 0, border: 0 }} />
+                </tr>
+              )}
+            </>
+          )}
+        </tbody>
+      </table>
+    </DataTableContainer>
   );
 };

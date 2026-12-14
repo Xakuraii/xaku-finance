@@ -1,10 +1,18 @@
-import React, { useState, useEffect } from "react";
+import React, { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import * as Dialog from "@radix-ui/react-dialog";
-import { ArrowRightLeft, X, AlertCircle, RefreshCw } from "lucide-react";
+import { ArrowRightLeft, RefreshCw } from "lucide-react";
 import { Account } from "@/features/accounts/types";
 import { createTransfer } from "../api/transfers-api";
 import { queryKeys } from "@/lib/query-keys";
+import {
+  Button,
+  DialogShell,
+  ErrorState,
+  Field,
+  SelectInput,
+  TextareaInput,
+  TextInput,
+} from "@/components/ui";
 
 interface TransferDialogProps {
   open: boolean;
@@ -28,7 +36,7 @@ export const TransferDialog: React.FC<TransferDialogProps> = ({
   );
   const [amount, setAmount] = useState<string>("");
   const [rate, setRate] = useState<string>("");
-  const [destinationAmount, setDestinationAmount] = useState<string>("");
+  const [customDestAmount, setCustomDestAmount] = useState<string | null>(null);
   const [referenceRate, setReferenceRate] = useState<string>("");
   const [transferFee, setTransferFee] = useState<string>("0.00");
   const [occurredOn, setOccurredOn] = useState<string>(
@@ -43,18 +51,26 @@ export const TransferDialog: React.FC<TransferDialogProps> = ({
     sourceAccount && destAccount && sourceAccount.currency !== destAccount.currency
   );
 
-  // Sync destination amount when amount or rate changes in cross-currency
-  useEffect(() => {
-    if (isCrossCurrency && amount && rate) {
-      const parsedAmt = parseFloat(amount);
-      const parsedRate = parseFloat(rate);
-      if (!isNaN(parsedAmt) && !isNaN(parsedRate) && parsedRate > 0) {
-        setDestinationAmount((parsedAmt * parsedRate).toFixed(2));
-      }
-    } else if (!isCrossCurrency) {
-      setDestinationAmount(amount);
+  const derivedDestAmount = useMemo(() => {
+    if (!isCrossCurrency) return amount;
+    if (customDestAmount !== null) return customDestAmount;
+    const parsedAmt = parseFloat(amount);
+    const parsedRate = parseFloat(rate);
+    if (!Number.isNaN(parsedAmt) && !Number.isNaN(parsedRate) && parsedRate > 0) {
+      return (parsedAmt * parsedRate).toFixed(2);
     }
-  }, [amount, rate, isCrossCurrency]);
+    return "";
+  }, [amount, rate, isCrossCurrency, customDestAmount]);
+
+  const resetForm = () => {
+    setAmount("");
+    setRate("");
+    setCustomDestAmount(null);
+    setReferenceRate("");
+    setTransferFee("0.00");
+    setNotes("");
+    setErrorMessage(null);
+  };
 
   const mutation = useMutation({
     mutationFn: createTransfer,
@@ -65,24 +81,14 @@ export const TransferDialog: React.FC<TransferDialogProps> = ({
       onOpenChange(false);
       resetForm();
     },
-    onError: (err: any) => {
-      setErrorMessage(
-        err?.response?.data?.error?.message ||
-          err?.message ||
-          "Failed to execute transfer. Please check input parameters."
-      );
+    onError: (err: unknown) => {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Failed to execute transfer. Please check input parameters.";
+      setErrorMessage(msg);
     },
   });
-
-  const resetForm = () => {
-    setAmount("");
-    setRate("");
-    setDestinationAmount("");
-    setReferenceRate("");
-    setTransferFee("0.00");
-    setNotes("");
-    setErrorMessage(null);
-  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -109,7 +115,7 @@ export const TransferDialog: React.FC<TransferDialogProps> = ({
       source_account_id: sourceAccountId,
       destination_account_id: destAccountId,
       amount,
-      destination_amount: isCrossCurrency ? destinationAmount : undefined,
+      destination_amount: isCrossCurrency ? derivedDestAmount : undefined,
       rate: isCrossCurrency ? rate : undefined,
       reference_rate: isCrossCurrency && referenceRate ? referenceRate : undefined,
       transfer_fee: transferFee,
@@ -119,202 +125,195 @@ export const TransferDialog: React.FC<TransferDialogProps> = ({
   };
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 animate-fade-in" />
-        <Dialog.Content className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg bg-[var(--surface)] border border-[var(--border)] rounded-xl shadow-2xl p-6 z-50 focus:outline-hidden max-h-[90vh] overflow-y-auto">
-          <div className="flex items-center justify-between border-b border-[var(--border)] pb-4 mb-4">
-            <div className="flex items-center gap-2 text-gold">
-              <ArrowRightLeft className="w-5 h-5" />
-              <Dialog.Title className="font-display font-semibold text-lg text-main">
-                Internal Account Transfer
-              </Dialog.Title>
-            </div>
-            <Dialog.Close asChild>
-              <button
-                type="button"
-                className="text-muted hover:text-main cursor-pointer"
-                aria-label="Close"
+    <DialogShell
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Internal Account Transfer"
+      description="Move funds between accounts without distorting income or expense reports."
+      icon={<ArrowRightLeft className="w-4 h-4" />}
+      size="lg"
+      footer={
+        <>
+          <Button variant="ghost" size="sm" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            form="transfer-dialog-form"
+            variant="primary"
+            size="sm"
+            loading={mutation.isPending}
+          >
+            {mutation.isPending ? "Transferring..." : "Execute Transfer"}
+          </Button>
+        </>
+      }
+    >
+      <form id="transfer-dialog-form" onSubmit={handleSubmit} className="space-y-4">
+        {errorMessage && <ErrorState message={errorMessage} />}
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <Field label="From Account">
+            {({ id }) => (
+              <SelectInput
+                id={id}
+                compact
+                value={sourceAccountId}
+                onChange={(e) => setSourceAccountId(e.target.value)}
               >
-                <X className="w-4 h-4" />
-              </button>
-            </Dialog.Close>
-          </div>
-
-          {errorMessage && (
-            <div className="flex items-start gap-2 p-3 mb-4 rounded-md bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{errorMessage}</span>
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Account selection row */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-medium text-muted mb-1">
-                  From Account
-                </label>
-                <select
-                  value={sourceAccountId}
-                  onChange={(e) => setSourceAccountId(e.target.value)}
-                  className="w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs text-main focus:border-[var(--accent)] focus:outline-hidden"
-                >
-                  {spendableAccounts.map((acc) => (
-                    <option key={acc.id} value={acc.id}>
-                      {acc.name} ({acc.currency})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-muted mb-1">
-                  To Account
-                </label>
-                <select
-                  value={destAccountId}
-                  onChange={(e) => setDestAccountId(e.target.value)}
-                  className="w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs text-main focus:border-[var(--accent)] focus:outline-hidden"
-                >
-                  {spendableAccounts.map((acc) => (
-                    <option key={acc.id} value={acc.id}>
-                      {acc.name} ({acc.currency})
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            {/* Transfer Amount */}
-            <div>
-              <label className="block text-xs font-medium text-muted mb-1">
-                Transfer Amount ({sourceAccount?.currency || "USD"})
-              </label>
-              <input
-                type="text"
-                placeholder="100.00"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                className="w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm font-mono text-main focus:border-[var(--accent)] focus:outline-hidden"
-              />
-            </div>
-
-            {/* FX Section when currencies differ */}
-            {isCrossCurrency && (
-              <div className="rounded-lg bg-[var(--bg)] border border-[var(--border)] p-4 space-y-3">
-                <div className="flex items-center gap-2 text-xs font-medium text-gold">
-                  <RefreshCw className="w-3.5 h-3.5 animate-spin-slow" />
-                  <span>Currency Conversion ({sourceAccount?.currency} → {destAccount?.currency})</span>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-[11px] text-muted mb-1">
-                      Exchange Rate (1 {sourceAccount?.currency} = ? {destAccount?.currency})
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="4050.00"
-                      value={rate}
-                      onChange={(e) => setRate(e.target.value)}
-                      className="w-full rounded border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-mono text-main focus:border-[var(--accent)] focus:outline-hidden"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] text-muted mb-1">
-                      Receiving Amount ({destAccount?.currency})
-                    </label>
-                    <input
-                      type="text"
-                      value={destinationAmount}
-                      onChange={(e) => setDestinationAmount(e.target.value)}
-                      className="w-full rounded border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-mono text-main focus:border-[var(--accent)] focus:outline-hidden"
-                      placeholder="405000.00"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-[11px] text-muted mb-1">
-                    Market Reference Rate (Optional, for spread calculation)
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="4100.00"
-                    value={referenceRate}
-                    onChange={(e) => setReferenceRate(e.target.value)}
-                    className="w-full rounded border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-mono text-main focus:border-[var(--accent)] focus:outline-hidden"
-                  />
-                  <p className="text-[10px] text-muted mt-1">
-                    Difference between market reference and exchange rate is recorded as an explicit conversion fee.
-                  </p>
-                </div>
-              </div>
+                {spendableAccounts.map((acc) => (
+                  <option key={acc.id} value={acc.id}>
+                    {acc.name} ({acc.currency})
+                  </option>
+                ))}
+              </SelectInput>
             )}
+          </Field>
 
-            {/* Transfer Fee & Date */}
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-medium text-muted mb-1">
-                  Bank Transfer Fee ({sourceAccount?.currency})
-                </label>
-                <input
+          <Field label="To Account">
+            {({ id }) => (
+              <SelectInput
+                id={id}
+                compact
+                value={destAccountId}
+                onChange={(e) => setDestAccountId(e.target.value)}
+              >
+                {spendableAccounts.map((acc) => (
+                  <option key={acc.id} value={acc.id}>
+                    {acc.name} ({acc.currency})
+                  </option>
+                ))}
+              </SelectInput>
+            )}
+          </Field>
+        </div>
+
+        <Field label={`Transfer Amount (${sourceAccount?.currency || "USD"})`}>
+          {({ id }) => (
+            <TextInput
+              id={id}
+              type="text"
+              inputMode="decimal"
+              placeholder="100.00"
+              value={amount}
+              onChange={(e) => {
+                setAmount(e.target.value);
+                setCustomDestAmount(null);
+              }}
+              className="font-tabular"
+            />
+          )}
+        </Field>
+
+        {isCrossCurrency && (
+          <div className="rounded-[var(--radius-lg)] bg-[var(--surface-raised)] border border-[var(--border)] p-4 space-y-3">
+            <div className="flex items-center gap-2 text-xs font-semibold text-[var(--accent-text)]">
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>
+                Currency Conversion ({sourceAccount?.currency} → {destAccount?.currency})
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Field
+                label={`Exchange Rate (1 ${sourceAccount?.currency} = ? ${destAccount?.currency})`}
+              >
+                {({ id }) => (
+                  <TextInput
+                    id={id}
+                    compact
+                    type="text"
+                    inputMode="decimal"
+                    placeholder="4050.00"
+                    value={rate}
+                    onChange={(e) => {
+                      setRate(e.target.value);
+                      setCustomDestAmount(null);
+                    }}
+                    className="font-mono"
+                  />
+                )}
+              </Field>
+
+              <Field label={`Receiving Amount (${destAccount?.currency})`}>
+                {({ id }) => (
+                  <TextInput
+                    id={id}
+                    compact
+                    type="text"
+                    inputMode="decimal"
+                    placeholder="405000.00"
+                    value={derivedDestAmount}
+                    onChange={(e) => setCustomDestAmount(e.target.value)}
+                    className="font-tabular"
+                  />
+                )}
+              </Field>
+            </div>
+
+            <Field
+              label="Market Reference Rate"
+              optional
+              hint="Difference between market reference and exchange rate is recorded as an explicit conversion fee."
+            >
+              {({ id, describedBy }) => (
+                <TextInput
+                  id={id}
+                  compact
                   type="text"
-                  value={transferFee}
-                  onChange={(e) => setTransferFee(e.target.value)}
-                  className="w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-mono text-main focus:border-[var(--accent)] focus:outline-hidden"
+                  inputMode="decimal"
+                  aria-describedby={describedBy}
+                  placeholder="4100.00"
+                  value={referenceRate}
+                  onChange={(e) => setReferenceRate(e.target.value)}
+                  className="font-mono"
                 />
-              </div>
+              )}
+            </Field>
+          </div>
+        )}
 
-              <div>
-                <label className="block text-xs font-medium text-muted mb-1">
-                  Transfer Date
-                </label>
-                <input
-                  type="date"
-                  value={occurredOn}
-                  onChange={(e) => setOccurredOn(e.target.value)}
-                  className="w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs text-main focus:border-[var(--accent)] focus:outline-hidden"
-                />
-              </div>
-            </div>
-
-            {/* Notes */}
-            <div>
-              <label className="block text-xs font-medium text-muted mb-1">
-                Notes (Optional)
-              </label>
-              <textarea
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="Reason or reference for transfer"
-                rows={2}
-                className="w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs text-main focus:border-[var(--accent)] focus:outline-hidden"
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <Field label={`Bank Transfer Fee (${sourceAccount?.currency || "USD"})`}>
+            {({ id }) => (
+              <TextInput
+                id={id}
+                compact
+                type="text"
+                inputMode="decimal"
+                value={transferFee}
+                onChange={(e) => setTransferFee(e.target.value)}
+                className="font-tabular"
               />
-            </div>
+            )}
+          </Field>
 
-            {/* Actions */}
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-[var(--border)]">
-              <button
-                type="button"
-                onClick={() => onOpenChange(false)}
-                className="px-4 py-2 text-xs font-medium text-muted hover:text-main cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={mutation.isPending}
-                className="flex items-center gap-2 rounded bg-gold px-4 py-2 text-xs font-medium cursor-pointer shadow-sm hover:opacity-90 disabled:opacity-50"
-              >
-                {mutation.isPending ? "Transferring..." : "Execute Transfer"}
-              </button>
-            </div>
-          </form>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+          <Field label="Transfer Date">
+            {({ id }) => (
+              <TextInput
+                id={id}
+                compact
+                type="date"
+                value={occurredOn}
+                onChange={(e) => setOccurredOn(e.target.value)}
+                className="font-mono"
+              />
+            )}
+          </Field>
+        </div>
+
+        <Field label="Notes" optional>
+          {({ id }) => (
+            <TextareaInput
+              id={id}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Reason or reference for transfer"
+              rows={2}
+            />
+          )}
+        </Field>
+      </form>
+    </DialogShell>
   );
 };

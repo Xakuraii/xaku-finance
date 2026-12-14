@@ -1,6 +1,7 @@
 import React from "react";
 import { Plus, Trash2, AlertCircle } from "lucide-react";
 import { formatMoney } from "@/lib/money";
+import { Button, SelectInput, TextInput } from "@/components/ui";
 
 export interface SplitItem {
   category_id?: string;
@@ -27,14 +28,13 @@ export const SplitEditor: React.FC<SplitEditorProps> = ({
   onSave,
   isSaving = false,
 }) => {
-  // Convert all split amounts to minor units for calculation
   const sumMinor = value.reduce((sum, item) => {
     let minor = 0;
     if (typeof item.amount === "number") {
       minor = item.amount;
     } else if (typeof item.amount === "string") {
       const parsed = parseFloat(item.amount);
-      if (!isNaN(parsed)) {
+      if (!Number.isNaN(parsed)) {
         minor = Math.round(parsed * 100);
       }
     }
@@ -66,10 +66,10 @@ export const SplitEditor: React.FC<SplitEditorProps> = ({
   };
 
   return (
-    <div className="space-y-3 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] p-4">
-      <div className="flex items-center justify-between text-xs font-medium text-main border-b border-[var(--border)] pb-2">
+    <div className="space-y-3 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface-raised)] p-4">
+      <div className="flex items-center justify-between text-xs font-medium text-[var(--text)] border-b border-[var(--border)] pb-2">
         <span>Split Allocations</span>
-        <span className="font-tabular text-muted">
+        <span className="font-tabular text-[var(--text-muted)]">
           Total: {formatMoney(total, currency)}
         </span>
       </div>
@@ -83,10 +83,12 @@ export const SplitEditor: React.FC<SplitEditorProps> = ({
 
           return (
             <div key={idx} className="flex items-center gap-2">
-              <select
+              <SelectInput
+                compact
                 value={split.category_id || ""}
                 onChange={(e) => handleUpdateSplit(idx, { category_id: e.target.value })}
-                className="flex-1 rounded bg-[var(--surface)] border border-[var(--border)] px-2.5 py-1.5 text-xs text-main focus:border-[var(--accent)] focus:outline-none"
+                className="flex-1 bg-[var(--surface)]"
+                aria-label={`Split ${idx + 1} category`}
               >
                 <option value="">Select Category</option>
                 {categories.map((cat) => (
@@ -94,34 +96,39 @@ export const SplitEditor: React.FC<SplitEditorProps> = ({
                     {cat.name}
                   </option>
                 ))}
-              </select>
+              </SelectInput>
 
               <div className="relative w-28">
-                <input
+                <TextInput
+                  compact
                   type="text"
+                  inputMode="decimal"
                   placeholder="0.00"
                   value={splitAmount}
                   onChange={(e) => {
                     const parsed = parseFloat(e.target.value);
-                    const minor = isNaN(parsed) ? 0 : Math.round(parsed * 100);
+                    const minor = Number.isNaN(parsed) ? 0 : Math.round(parsed * 100);
                     handleUpdateSplit(idx, { amount: minor });
                   }}
-                  className="w-full rounded bg-[var(--surface)] border border-[var(--border)] px-2.5 py-1.5 text-xs text-main font-tabular focus:border-[var(--accent)] focus:outline-none"
+                  className="bg-[var(--surface)] font-tabular"
+                  aria-label={`Split ${idx + 1} amount`}
                 />
               </div>
 
-              <input
+              <TextInput
+                compact
                 type="text"
                 placeholder="Memo"
                 value={split.memo || ""}
                 onChange={(e) => handleUpdateSplit(idx, { memo: e.target.value })}
-                className="w-32 rounded bg-[var(--surface)] border border-[var(--border)] px-2.5 py-1.5 text-xs text-main focus:border-[var(--accent)] focus:outline-none"
+                className="w-28 bg-[var(--surface)]"
+                aria-label={`Split ${idx + 1} memo`}
               />
 
               <button
                 type="button"
                 onClick={() => handleRemoveSplit(idx)}
-                className="text-muted hover:text-negative cursor-pointer p-1"
+                className="text-[var(--text-muted)] hover:text-[var(--negative)] cursor-pointer p-1 transition-colors"
                 aria-label="Remove split"
               >
                 <Trash2 className="w-3.5 h-3.5" />
@@ -131,21 +138,22 @@ export const SplitEditor: React.FC<SplitEditorProps> = ({
         })}
       </div>
 
-      <div className="flex items-center justify-between pt-2">
+      <div className="flex items-center justify-between pt-1">
         <button
           type="button"
           onClick={handleAddSplit}
-          className="inline-flex items-center gap-1 text-xs text-gold hover:underline cursor-pointer"
+          className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-text)] hover:underline cursor-pointer"
         >
           <Plus className="w-3.5 h-3.5" />
           Add Split Line
         </button>
 
         {!isBalanced && (
-          <div className="flex items-center gap-1.5 text-xs text-warning">
+          <div className="flex items-center gap-1.5 text-xs text-[var(--warning)]">
             <AlertCircle className="w-3.5 h-3.5 shrink-0" />
             <span className="font-tabular font-medium">
-              {formatMoney(Math.abs(diffMinor), currency)} {diffMinor > 0 ? "unallocated" : "over-allocated"}
+              {formatMoney(Math.abs(diffMinor), currency)}{" "}
+              {diffMinor > 0 ? "unallocated" : "over-allocated"}
             </span>
           </div>
         )}
@@ -153,14 +161,15 @@ export const SplitEditor: React.FC<SplitEditorProps> = ({
 
       {onSave && (
         <div className="pt-2 border-t border-[var(--border)] flex justify-end">
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            size="sm"
             onClick={onSave}
             disabled={!isBalanced || isSaving}
-            className="rounded bg-gold px-4 py-2 text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shadow-xs"
+            loading={isSaving}
           >
             {isSaving ? "Saving..." : "Save Transaction"}
-          </button>
+          </Button>
         </div>
       )}
     </div>
