@@ -50,9 +50,9 @@ export const MoneyDisplay: React.FC<MoneyProps> = ({
   if (supportsConversion) {
     if (mode === "KHR") {
       return (
-        <span className={`font-tabular inline-flex flex-wrap items-center gap-1.5 ${colorClass} ${className}`}>
+        <span className={`font-tabular inline-flex flex-wrap items-center justify-end gap-1.5 ${colorClass} ${className}`}>
           <span>{khrStr}</span>
-          <span className="text-[11px] font-mono font-normal px-1.5 py-0.5 rounded bg-[var(--surface-raised)] border border-[var(--border)] text-[var(--text-muted)]">
+          <span className="text-[11px] font-mono font-normal px-1.5 py-0.5 rounded-[var(--radius-sm)] bg-[var(--surface-raised)] border border-[var(--border)] text-[var(--text-muted)]">
             {usdStr}
           </span>
         </span>
@@ -61,9 +61,9 @@ export const MoneyDisplay: React.FC<MoneyProps> = ({
 
     if (mode === "BOTH") {
       return (
-        <span className={`font-tabular inline-flex flex-wrap items-center gap-1.5 ${colorClass} ${className}`}>
+        <span className={`font-tabular inline-flex flex-wrap items-center justify-end gap-1.5 ${colorClass} ${className}`}>
           <span>{usdStr}</span>
-          <span className="text-[11px] font-mono font-normal px-1.5 py-0.5 rounded bg-[var(--surface-raised)] border border-[var(--border)] text-[var(--text-muted)]">
+          <span className="text-[11px] font-mono font-normal px-1.5 py-0.5 rounded-[var(--radius-sm)] bg-[var(--surface-raised)] border border-[var(--border)] text-[var(--text-muted)]">
             {khrStr}
           </span>
         </span>
@@ -72,16 +72,18 @@ export const MoneyDisplay: React.FC<MoneyProps> = ({
   }
 
   return (
-    <span className={`font-tabular inline-flex flex-wrap items-center gap-1.5 ${colorClass} ${className}`}>
-      <span className="inline-flex items-center gap-1">
+    <span className={`font-tabular inline-flex flex-wrap items-center justify-end gap-1.5 ${colorClass} ${className}`}>
+      <span className="inline-flex items-baseline gap-1">
         <span>
           {signStr}
           {formatted}
         </span>
-        <span className="text-muted text-xs tracking-wider font-normal">{currency}</span>
+        <span className="text-[var(--text-muted)] text-[11px] font-mono font-normal">
+          {currency}
+        </span>
       </span>
       {supportsConversion && mode === "USD" && code === "KHR" && (
-        <span className="text-[11px] font-mono font-normal px-1.5 py-0.5 rounded bg-[var(--surface-raised)] border border-[var(--border)] text-[var(--text-muted)]">
+        <span className="text-[11px] font-mono font-normal px-1.5 py-0.5 rounded-[var(--radius-sm)] bg-[var(--surface-raised)] border border-[var(--border)] text-[var(--text-muted)]">
           ≈ {usdStr}
         </span>
       )}
