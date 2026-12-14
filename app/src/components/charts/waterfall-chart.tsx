@@ -1,5 +1,7 @@
 import React, { useMemo, useRef, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { CurrencyDisplayMode } from "@/lib/currency-context";
+import { UI_EASE_OUT } from "@/components/ui/motion-primitives";
 import { formatChartValue, formatCompactAxis, useChartWidth } from "./chart-theme";
 
 export interface WaterfallStep {
@@ -33,6 +35,7 @@ export const WaterfallChart: React.FC<WaterfallChartProps> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const svgWidth = useChartWidth(containerRef, 620);
+  const reduced = useReducedMotion();
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   const computed = useMemo(() => {
@@ -191,7 +194,7 @@ export const WaterfallChart: React.FC<WaterfallChartProps> = ({
                 />
               )}
 
-              <rect
+              <motion.rect
                 x={x}
                 y={rectY}
                 width={barW}
@@ -199,6 +202,14 @@ export const WaterfallChart: React.FC<WaterfallChartProps> = ({
                 rx="4"
                 fill={fill}
                 opacity={isHov ? 1 : 0.88}
+                initial={reduced ? false : { scaleY: 0 }}
+                animate={{ scaleY: 1 }}
+                transition={
+                  reduced
+                    ? { duration: 0 }
+                    : { duration: 0.4, delay: i * 0.05, ease: UI_EASE_OUT }
+                }
+                style={{ transformOrigin: `${cx}px ${rectY + rectH}px` }}
               />
 
               {/* Value label above/below bar */}

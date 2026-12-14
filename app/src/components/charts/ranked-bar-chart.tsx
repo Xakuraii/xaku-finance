@@ -1,5 +1,7 @@
 import React from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/utils";
+import { UI_EASE_OUT } from "@/components/ui/motion-primitives";
 import { getCategoryColor } from "./chart-theme";
 
 export interface RankedBarItem {
@@ -29,6 +31,7 @@ export const RankedHorizontalBarChart: React.FC<RankedHorizontalBarChartProps> =
   maxItems = 8,
   className,
 }) => {
+  const reduced = useReducedMotion();
   const visible = items.slice(0, maxItems);
   const maxVal = Math.max(...visible.map((i) => Math.abs(i.value)), 1);
 
@@ -75,9 +78,16 @@ export const RankedHorizontalBarChart: React.FC<RankedHorizontalBarChartProps> =
             </div>
 
             <div className="h-2 w-full rounded-full bg-[var(--surface-inset)] border border-[var(--border-subtle)] overflow-hidden">
-              <div
-                className="h-full rounded-full transition-[width] duration-300"
-                style={{ width: `${pctWidth}%`, backgroundColor: color }}
+              <motion.div
+                className="h-full rounded-full"
+                style={{ backgroundColor: color }}
+                initial={reduced ? false : { width: 0 }}
+                animate={{ width: `${pctWidth}%` }}
+                transition={
+                  reduced
+                    ? { duration: 0 }
+                    : { duration: 0.48, delay: idx * 0.035, ease: UI_EASE_OUT }
+                }
               />
             </div>
           </div>

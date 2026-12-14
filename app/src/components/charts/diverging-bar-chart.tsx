@@ -1,6 +1,8 @@
 import React from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { CurrencyDisplayMode } from "@/lib/currency-context";
 import { cn } from "@/lib/utils";
+import { UI_EASE_OUT } from "@/components/ui/motion-primitives";
 import { formatChartValue } from "./chart-theme";
 
 export interface DivergingBarItem {
@@ -32,6 +34,7 @@ export const DivergingBarChart: React.FC<DivergingBarChartProps> = ({
   ariaLabel = "Cash flow comparison",
   className,
 }) => {
+  const reduced = useReducedMotion();
   const maxAbs = Math.max(...items.map((item) => Math.abs(item.value)), 1);
 
   return (
@@ -83,18 +86,22 @@ export const DivergingBarChart: React.FC<DivergingBarChartProps> = ({
               {/* Negative half (right-aligned toward center axis) */}
               <div className="h-full flex justify-end border-r border-[var(--chart-zero-line)]">
                 {isNeg && (
-                  <div
-                    className={cn("h-full transition-[width] duration-300", barColor)}
-                    style={{ width: `${pct}%` }}
+                  <motion.div
+                    className={cn("h-full", barColor)}
+                    initial={reduced ? false : { width: 0 }}
+                    animate={{ width: `${pct}%` }}
+                    transition={reduced ? { duration: 0 } : { duration: 0.45, ease: UI_EASE_OUT }}
                   />
                 )}
               </div>
               {/* Positive half (left-aligned from center axis) */}
               <div className="h-full flex justify-start">
                 {!isNeg && item.value !== 0 && (
-                  <div
-                    className={cn("h-full transition-[width] duration-300", barColor)}
-                    style={{ width: `${pct}%` }}
+                  <motion.div
+                    className={cn("h-full", barColor)}
+                    initial={reduced ? false : { width: 0 }}
+                    animate={{ width: `${pct}%` }}
+                    transition={reduced ? { duration: 0 } : { duration: 0.45, ease: UI_EASE_OUT }}
                   />
                 )}
               </div>

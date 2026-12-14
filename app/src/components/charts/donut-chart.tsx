@@ -1,5 +1,7 @@
-import React, { useMemo, useState } from "react";
+import React, { useId, useMemo, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/utils";
+import { UI_EASE_OUT } from "@/components/ui/motion-primitives";
 import { getCategoryColor } from "./chart-theme";
 
 export interface DonutSliceInput {
@@ -41,6 +43,8 @@ export const FinancialDonutChart: React.FC<FinancialDonutChartProps> = ({
   className,
 }) => {
   const [internalHover, setInternalHover] = useState<string | null>(null);
+  const filterId = useId().replace(/:/g, "");
+  const reduced = useReducedMotion();
   const activeKey = highlightedKey !== undefined ? highlightedKey : internalHover;
 
   const setActive = (key: string | null) => {
@@ -97,6 +101,12 @@ export const FinancialDonutChart: React.FC<FinancialDonutChartProps> = ({
         role="img"
         aria-label={ariaLabel}
       >
+        <defs>
+          <filter id={`donut-glow-${filterId}`} x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="3.2" result="blur" />
+            <feComposite in="SourceGraphic" in2="blur" operator="over" />
+          </filter>
+        </defs>
         <circle
           cx="90"
           cy="90"
@@ -105,10 +115,11 @@ export const FinancialDonutChart: React.FC<FinancialDonutChartProps> = ({
           stroke="var(--surface-inset)"
           strokeWidth="22"
         />
-        {slices.map((slice) => {
+        {slices.map((slice, idx) => {
           const isActive = activeKey === slice.key;
+          const isDimmed = activeKey !== null && !isActive;
           return (
-            <circle
+            <motion.circle
               key={slice.key}
               cx="90"
               cy="90"
@@ -117,10 +128,20 @@ export const FinancialDonutChart: React.FC<FinancialDonutChartProps> = ({
               stroke={slice.color}
               strokeWidth={isActive ? 26 : 22}
               strokeDasharray={slice.dashArray}
-              strokeDashoffset={slice.dashOffset}
+              filter={isActive ? `url(#donut-glow-${filterId})` : undefined}
               tabIndex={0}
               aria-label={`${slice.label}: ${slice.percentage.toFixed(1)}% (${slice.displayValue})`}
-              className="transition-[stroke-width] duration-150 cursor-pointer focus:outline-none"
+              className="transition-[stroke-width,opacity] duration-150 cursor-pointer focus:outline-none"
+              initial={reduced ? false : { opacity: 0, strokeDashoffset: slice.dashOffset + 48 }}
+              animate={{
+                opacity: isDimmed ? 0.35 : 1,
+                strokeDashoffset: slice.dashOffset,
+              }}
+              transition={
+                reduced
+                  ? { duration: 0 }
+                  : { duration: 0.6, delay: idx * 0.045, ease: UI_EASE_OUT }
+              }
               onMouseEnter={() => setActive(slice.key)}
               onMouseLeave={() => setActive(null)}
               onFocus={() => setActive(slice.key)}

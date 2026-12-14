@@ -1,5 +1,7 @@
 import React, { useId, useMemo, useRef, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { CurrencyDisplayMode } from "@/lib/currency-context";
+import { UI_EASE_OUT } from "@/components/ui/motion-primitives";
 import { formatChartValue, formatCompactAxis, useChartWidth } from "./chart-theme";
 
 export interface LineSeriesConfig {
@@ -19,6 +21,7 @@ export interface FinancialLineAreaChartProps {
   usdToKhrRate?: number;
   height?: number;
   ariaLabel: string;
+  showBackdropBars?: boolean;
   onPointInspect?: (index: number | null) => void;
   formatLabel?: (raw: string) => string;
 }
@@ -38,12 +41,14 @@ export const FinancialLineAreaChart: React.FC<FinancialLineAreaChartProps> = ({
   usdToKhrRate = 4100,
   height = 248,
   ariaLabel,
+  showBackdropBars = false,
   onPointInspect,
   formatLabel = (raw) => (raw.length >= 10 ? raw.slice(5) : raw),
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const svgWidth = useChartWidth(containerRef, 680);
   const gradId = useId().replace(/:/g, "");
+  const reduced = useReducedMotion();
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
   const setInspect = (idx: number | null) => {
@@ -129,6 +134,15 @@ export const FinancialLineAreaChart: React.FC<FinancialLineAreaChartProps> = ({
           <span className="font-mono font-semibold">{inspectedLabel}</span>
           {series.map((s) => {
             const val = s.values[activeIndex];
+            const prevVal = activeIndex > 0 ? s.values[activeIndex - 1] : null;
+            const deltaPct =
+              val !== null &&
+              val !== undefined &&
+              prevVal !== null &&
+              prevVal !== undefined &&
+              prevVal !== 0
+                ? ((val - prevVal) / Math.abs(prevVal)) * 100
+                : null;
             return (
               <span key={s.key} className="inline-flex items-center gap-1.5 font-tabular">
                 <span
@@ -142,6 +156,18 @@ export const FinancialLineAreaChart: React.FC<FinancialLineAreaChartProps> = ({
                     ? "No data"
                     : formatChartValue(val, currency, currencyMode, usdToKhrRate)}
                 </span>
+                {deltaPct !== null && Number.isFinite(deltaPct) && (
+                  <span
+                    className={`text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded ${
+                      deltaPct >= 0
+                        ? "bg-[var(--positive-bg)] text-[var(--positive)]"
+                        : "bg-[var(--negative-bg)] text-[var(--negative)]"
+                    }`}
+                  >
+                    {deltaPct >= 0 ? "+" : ""}
+                    {deltaPct.toFixed(1)}%
+                  </span>
+                )}
               </span>
             );
           })}
@@ -160,7 +186,8 @@ export const FinancialLineAreaChart: React.FC<FinancialLineAreaChartProps> = ({
           {series.map((s) =>
             s.areaFill ? (
               <linearGradient key={s.key} id={`${gradId}-${s.key}`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={s.color} stopOpacity="0.22" />
+                <stop offset="0%" stopColor={s.color} stopOpacity="0.28" />
+                <stop offset="55%" stopColor={s.color} stopOpacity="0.09" />
                 <stop offset="100%" stopColor={s.color} stopOpacity="0.01" />
               </linearGradient>
             ) : null
@@ -204,6 +231,38 @@ export const FinancialLineAreaChart: React.FC<FinancialLineAreaChartProps> = ({
           />
         )}
 
+        {/* Optional subtle backdrop column bars behind primary trend (Ref 1 BudgetPlanner style) */}
+        {showBackdropBars &&
+          series[0] &&
+          series[0].values.map((v, idx) => {
+            if (v === null || !Number.isFinite(v)) return null;
+            const xCenter = toX(idx);
+            const barWidth = Math.min(20, Math.max(5, (plotW / Math.max(labels.length, 1)) * 0.45));
+            const topY = Math.min(toY(v), baselineY);
+            const barHeight = Math.max(2, baselineY - topY);
+            const isActive = activeIndex === idx;
+            return (
+              <motion.rect
+                key={`bgbar-${idx}`}
+                x={xCenter - barWidth / 2}
+                y={topY}
+                width={barWidth}
+                height={barHeight}
+                rx="3"
+                fill={series[0].color}
+                fillOpacity={isActive ? 0.2 : 0.08}
+                initial={reduced ? false : { scaleY: 0 }}
+                animate={{ scaleY: 1 }}
+                transition={
+                  reduced
+                    ? { duration: 0 }
+                    : { duration: 0.45, delay: Math.min(0.4, idx * 0.025), ease: UI_EASE_OUT }
+                }
+                style={{ transformOrigin: `${xCenter}px ${baselineY}px` }}
+              />
+            );
+          })}
+
         {/* Contiguous line & area segments (preserving null gaps) */}
         {series.map((s) => {
           const segments: Array<Array<{ x: number; y: number; idx: number }>> = [];
@@ -232,15 +291,39 @@ export const FinancialLineAreaChart: React.FC<FinancialLineAreaChartProps> = ({
 
                 return (
                   <g key={segIdx}>
-                    {s.areaFill && <path d={areaD} fill={`url(#${gradId}-${s.key})`} />}
-                    <path
+                    {s.areaFill && (
+                      <motion.path
+                        d={areaD}
+                        fill={`url(#${gradId}-${s.key})`}
+                        initial={reduced ? false : { opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        transition={reduced ? { duration: 0 } : { duration: 0.55, delay: 0.1 }}
+                      />
+                    )}
+                    {!s.dashed && (
+                      <path
+                        d={lineD}
+                        fill="none"
+                        stroke={s.color}
+                        strokeWidth={5.5}
+                        strokeOpacity={0.12}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    )}
+                    <motion.path
                       d={lineD}
                       fill="none"
                       stroke={s.color}
-                      strokeWidth={s.dashed ? 1.75 : 2.25}
+                      strokeWidth={s.dashed ? 1.75 : 2.35}
                       strokeDasharray={s.dashed ? "5 4" : undefined}
                       strokeLinecap="round"
                       strokeLinejoin="round"
+                      initial={reduced || s.dashed ? false : { pathLength: 0 }}
+                      animate={s.dashed ? undefined : { pathLength: 1 }}
+                      transition={
+                        reduced ? { duration: 0 } : { duration: 0.78, ease: UI_EASE_OUT }
+                      }
                     />
                   </g>
                 );
@@ -255,15 +338,25 @@ export const FinancialLineAreaChart: React.FC<FinancialLineAreaChartProps> = ({
                 const showMarker = isActive || labels.length <= 18;
                 if (!showMarker) return null;
                 return (
-                  <circle
-                    key={idx}
-                    cx={x}
-                    cy={y}
-                    r={isActive ? 4.5 : s.dashed ? 2.5 : 3}
-                    fill={isActive ? s.color : "var(--surface)"}
-                    stroke={s.color}
-                    strokeWidth={isActive ? 2 : 1.75}
-                  />
+                  <g key={idx}>
+                    {isActive && (
+                      <circle
+                        cx={x}
+                        cy={y}
+                        r={8}
+                        fill={s.color}
+                        fillOpacity={0.22}
+                      />
+                    )}
+                    <circle
+                      cx={x}
+                      cy={y}
+                      r={isActive ? 4.5 : s.dashed ? 2.5 : 3}
+                      fill={isActive ? s.color : "var(--surface)"}
+                      stroke={s.color}
+                      strokeWidth={isActive ? 2 : 1.75}
+                    />
+                  </g>
                 );
               })}
             </g>

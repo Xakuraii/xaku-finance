@@ -1,5 +1,7 @@
 import React, { useMemo, useRef, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { CurrencyDisplayMode } from "@/lib/currency-context";
+import { UI_EASE_OUT } from "@/components/ui/motion-primitives";
 import { formatChartValue, formatCompactAxis, useChartWidth } from "./chart-theme";
 
 export interface GroupedBarPeriod {
@@ -32,6 +34,7 @@ export const GroupedBarChart: React.FC<GroupedBarChartProps> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const svgWidth = useChartWidth(containerRef, 680);
+  const reduced = useReducedMotion();
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   const { minY, maxY } = useMemo(() => {
@@ -182,7 +185,7 @@ export const GroupedBarChart: React.FC<GroupedBarChartProps> = ({
                 rx="4"
               />
               {incH > 0 && (
-                <rect
+                <motion.rect
                   x={center - barW - 2}
                   y={incTop}
                   width={barW}
@@ -190,10 +193,18 @@ export const GroupedBarChart: React.FC<GroupedBarChartProps> = ({
                   rx="3"
                   fill="var(--positive)"
                   opacity={isHov ? 1 : 0.88}
+                  initial={reduced ? false : { scaleY: 0 }}
+                  animate={{ scaleY: 1 }}
+                  transition={
+                    reduced
+                      ? { duration: 0 }
+                      : { duration: 0.42, delay: i * 0.035, ease: UI_EASE_OUT }
+                  }
+                  style={{ transformOrigin: `${center - barW / 2 - 2}px ${zeroY}px` }}
                 />
               )}
               {expH > 0 && (
-                <rect
+                <motion.rect
                   x={center + 2}
                   y={expTop}
                   width={barW}
@@ -201,6 +212,14 @@ export const GroupedBarChart: React.FC<GroupedBarChartProps> = ({
                   rx="3"
                   fill="var(--negative)"
                   opacity={isHov ? 1 : 0.88}
+                  initial={reduced ? false : { scaleY: 0 }}
+                  animate={{ scaleY: 1 }}
+                  transition={
+                    reduced
+                      ? { duration: 0 }
+                      : { duration: 0.42, delay: i * 0.035 + 0.04, ease: UI_EASE_OUT }
+                  }
+                  style={{ transformOrigin: `${center + barW / 2 + 2}px ${zeroY}px` }}
                 />
               )}
               <text

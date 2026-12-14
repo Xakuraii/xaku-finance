@@ -9,6 +9,8 @@ import {
   RankedHorizontalBarChart,
   FinancialDonutChart,
   StackedComparisonBar,
+  KpiSparkline,
+  CashFlowForecastChart,
   parseNullableNumber,
   formatCompactAxis,
 } from "./index";
@@ -134,5 +136,32 @@ describe("Financial Data Visualization System", () => {
     expect(screen.getByLabelText(/Other \(3\)/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "View accessible data table" }));
     expect(screen.getByText("Accessible Table Fallback")).toBeInTheDocument();
+  });
+
+  it("renders KpiSparkline and switches CashFlowForecastChart metrics interactively", () => {
+    render(
+      <div>
+        <KpiSparkline
+          values={[1200, 1450, 1380, 1890]}
+          tone="positive"
+          ariaLabel="Balance trend sparkline"
+        />
+        <CashFlowForecastChart
+          data={[
+            { label: "Jul", income: 8420, expense: 5360, net: 3060 },
+            { label: "Aug", income: 6800, expense: 4200, net: 2600 },
+          ]}
+          totalIncome={15220}
+          totalExpense={9560}
+          netCashFlow={5660}
+        />
+      </div>
+    );
+
+    expect(screen.getByRole("img", { name: "Balance trend sparkline" })).toBeInTheDocument();
+    const expenseTab = screen.getByRole("button", { name: /Total expenses/i });
+    fireEvent.click(expenseTab);
+    expect(expenseTab).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("img", { name: /Cash flow forecast column chart \(Total expenses\)/i })).toBeInTheDocument();
   });
 });

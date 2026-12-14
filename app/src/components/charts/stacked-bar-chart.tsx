@@ -1,5 +1,7 @@
 import React from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/utils";
+import { UI_EASE_OUT } from "@/components/ui/motion-primitives";
 
 export interface StackedSegment {
   key: string;
@@ -24,6 +26,7 @@ export const StackedComparisonBar: React.FC<StackedComparisonBarProps> = ({
   showLegend = true,
   className,
 }) => {
+  const reduced = useReducedMotion();
   const total = segments.reduce((sum, s) => sum + Math.max(0, s.value), 0);
 
   return (
@@ -41,11 +44,14 @@ export const StackedComparisonBar: React.FC<StackedComparisonBarProps> = ({
             const pct = (Math.max(0, seg.value) / total) * 100;
             if (pct <= 0) return null;
             return (
-              <div
+              <motion.div
                 key={seg.key}
                 title={`${seg.label}: ${seg.displayValue} (${pct.toFixed(1)}%)`}
-                className="h-full transition-[width] duration-300"
-                style={{ width: `${pct}%`, backgroundColor: seg.color }}
+                className="h-full"
+                style={{ backgroundColor: seg.color }}
+                initial={reduced ? false : { width: 0 }}
+                animate={{ width: `${pct}%` }}
+                transition={reduced ? { duration: 0 } : { duration: 0.45, ease: UI_EASE_OUT }}
               />
             );
           })}

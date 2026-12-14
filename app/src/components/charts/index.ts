@@ -7,3 +7,5 @@ export * from "./waterfall-chart";
 export * from "./ranked-bar-chart";
 export * from "./donut-chart";
 export * from "./stacked-bar-chart";
+export * from "./kpi-sparkline";
+export * from "./cashflow-forecast-chart";
