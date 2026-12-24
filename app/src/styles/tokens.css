@@ -171,3 +171,10 @@ html.dark,
   --shadow-popover: 0 18px 40px -10px rgba(0, 0, 0, 0.6);
   --shadow-lg: var(--shadow-popover);
 }
+
+/* Khmer script: prefer bundled Noto Sans Khmer (Latin glyphs fall back to Inter) */
+html[lang="km"] {
+  --font-display: "Noto Sans Khmer", "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --font-sans: "Noto Sans Khmer", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+

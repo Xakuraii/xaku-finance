@@ -4,6 +4,7 @@ import { MotionConfig } from "motion/react";
 import { WorkspaceProvider } from "@/lib/workspace-context";
 import { CurrencyProvider } from "@/lib/currency-context";
 import { ThemeProvider } from "@/lib/theme-context";
+import { I18nProvider } from "@/lib/i18n/i18n-context";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -26,13 +27,15 @@ const queryClient = new QueryClient({
 export const AppProviders: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   return (
     <MotionConfig reducedMotion="user">
-      <QueryClientProvider client={queryClient}>
-        <ThemeProvider>
-          <WorkspaceProvider>
-            <CurrencyProvider>{children}</CurrencyProvider>
-          </WorkspaceProvider>
-        </ThemeProvider>
-      </QueryClientProvider>
+      <I18nProvider>
+        <QueryClientProvider client={queryClient}>
+          <ThemeProvider>
+            <WorkspaceProvider>
+              <CurrencyProvider>{children}</CurrencyProvider>
+            </WorkspaceProvider>
+          </ThemeProvider>
+        </QueryClientProvider>
+      </I18nProvider>
     </MotionConfig>
   );
 };
