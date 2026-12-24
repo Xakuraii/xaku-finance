@@ -25,8 +25,10 @@ import {
 } from "@/components/ui";
 import { useCurrency } from "@/lib/currency-context";
 import { formatMoney } from "@/lib/money";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 export const SavingsPage: React.FC = () => {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const { mode } = useCurrency();
   const primaryCurrency = mode === "KHR" ? "KHR" : "USD";
@@ -84,18 +86,20 @@ export const SavingsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Savings Goals & Reserves"
-        subtitle="Organize dedicated savings accounts and non-transfer virtual earmarks with milestone projections."
+        title={t("Savings Goals & Reserves")}
+        subtitle={t(
+          "Organize dedicated savings accounts and non-transfer virtual earmarks with milestone projections."
+        )}
         actions={
           <div className="flex flex-wrap items-center gap-2.5">
             <SegmentedControl
               value={showArchived ? "archived" : "active"}
               onChange={(v) => setShowArchived(v === "archived")}
               options={[
-                { value: "active", label: "Active" },
-                { value: "archived", label: "Archived" },
+                { value: "active", label: t("Active") },
+                { value: "archived", label: t("Archived") },
               ]}
-              ariaLabel="Filter savings goals"
+              ariaLabel={t("Filter savings goals")}
             />
             <Button
               variant="primary"
@@ -103,7 +107,7 @@ export const SavingsPage: React.FC = () => {
               onClick={() => setCreateOpen(true)}
               leftIcon={<Plus className="w-4 h-4" />}
             >
-              New Savings Goal
+              {t("New Savings Goal")}
             </Button>
           </div>
         }
@@ -112,26 +116,38 @@ export const SavingsPage: React.FC = () => {
       {!showArchived && visibleGoals.length > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <MetricCard
-            label={`Saved in ${primaryCurrency}`}
+            label={t("Saved in {currency}", { currency: primaryCurrency })}
             value={formatMoney(totalSavedMinor, primaryCurrency, "en-US", minorUnit)}
             tone="accent"
-            hint={`${sameCurrencyGoals.length} ${primaryCurrency} goal${sameCurrencyGoals.length === 1 ? "" : "s"}`}
+            hint={
+              sameCurrencyGoals.length === 1
+                ? t("1 {currency} goal", { currency: primaryCurrency })
+                : t("{count} {currency} goals", {
+                    count: sameCurrencyGoals.length,
+                    currency: primaryCurrency,
+                  })
+            }
           />
           <MetricCard
-            label={`Target in ${primaryCurrency}`}
+            label={t("Target in {currency}", { currency: primaryCurrency })}
             value={formatMoney(totalTargetMinor, primaryCurrency, "en-US", minorUnit)}
             tone="default"
             hint={
               totalTargetMinor > 0
-                ? `${Math.min(100, (totalSavedMinor / totalTargetMinor) * 100).toFixed(1)}% funded overall`
-                : "No target set"
+                ? t("{percent}% funded overall", {
+                    percent: Math.min(100, (totalSavedMinor / totalTargetMinor) * 100).toFixed(1),
+                  })
+                : t("No target set")
             }
           />
           <MetricCard
-            label="Allocation Breakdown"
-            value={`${visibleGoals.length} Goals`}
+            label={t("Allocation Breakdown")}
+            value={t("{count} Goals", { count: visibleGoals.length })}
             tone="info"
-            hint={`${earmarkedCount} reserved earmark · ${visibleGoals.length - earmarkedCount} dedicated account`}
+            hint={t("{earmarked} reserved earmark · {dedicated} dedicated account", {
+              earmarked: earmarkedCount,
+              dedicated: visibleGoals.length - earmarkedCount,
+            })}
           />
         </div>
       )}
@@ -148,18 +164,20 @@ export const SavingsPage: React.FC = () => {
         </div>
       ) : error ? (
         <ErrorState
-          title="Unable to load savings goals"
-          message={error instanceof Error ? error.message : "Failed to load savings goals."}
+          title={t("Unable to load savings goals")}
+          message={error instanceof Error ? error.message : t("Failed to load savings goals.")}
           onRetry={() => refetch()}
         />
       ) : visibleGoals.length === 0 ? (
         <EmptyState
           icon={<PiggyBank className="w-7 h-7" />}
-          title={showArchived ? "No archived savings goals" : "No savings goals yet"}
+          title={showArchived ? t("No archived savings goals") : t("No savings goals yet")}
           description={
             showArchived
-              ? "Goals you archive will appear here."
-              : "Create your first savings goal to separate dedicated savings from everyday spending or reserve earmarks."
+              ? t("Goals you archive will appear here.")
+              : t(
+                  "Create your first savings goal to separate dedicated savings from everyday spending or reserve earmarks."
+                )
           }
           action={
             !showArchived ? (
@@ -169,7 +187,7 @@ export const SavingsPage: React.FC = () => {
                 onClick={() => setCreateOpen(true)}
                 leftIcon={<Plus className="w-4 h-4" />}
               >
-                Create First Goal
+                {t("Create First Goal")}
               </Button>
             ) : undefined
           }
@@ -212,9 +230,9 @@ export const SavingsPage: React.FC = () => {
       <ConfirmDialog
         open={Boolean(confirmArchiveGoal)}
         onOpenChange={(open) => !open && setConfirmArchiveGoal(null)}
-        title={`Archive savings goal "${confirmArchiveGoal?.name}"?`}
-        description="Archived goals remain in your ledger history and can be restored anytime."
-        confirmLabel="Archive Goal"
+        title={t('Archive savings goal "{name}"?', { name: confirmArchiveGoal?.name ?? "" })}
+        description={t("Archived goals remain in your ledger history and can be restored anytime.")}
+        confirmLabel={t("Archive Goal")}
         tone="danger"
         loading={archiveMutation.isPending}
         onConfirm={() => confirmArchiveGoal && archiveMutation.mutate(confirmArchiveGoal.id)}

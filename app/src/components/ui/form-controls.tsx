@@ -1,5 +1,6 @@
 import React, { useId } from "react";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 const INPUT_BASE_CLASS =
   "w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-2 text-sm text-[var(--text)] placeholder:text-[var(--text-faint)] transition-colors focus:border-[var(--accent)] focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed";
@@ -25,6 +26,7 @@ export const Field: React.FC<FieldProps> = ({
   className,
   children,
 }) => {
+  const { t } = useI18n();
   const autoId = useId();
   const id = htmlFor || autoId;
   const hintId = hint ? `${id}-hint` : undefined;
@@ -40,7 +42,7 @@ export const Field: React.FC<FieldProps> = ({
             *
           </span>
         )}
-        {optional && <span className="text-[var(--text-faint)] font-normal ml-1">(Optional)</span>}
+        {optional && <span className="text-[var(--text-faint)] font-normal ml-1">{t("(Optional)")}</span>}
       </label>
       {children({ id, describedBy, invalid: Boolean(error) })}
       {error && (

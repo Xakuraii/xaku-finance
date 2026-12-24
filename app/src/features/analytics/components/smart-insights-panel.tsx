@@ -3,10 +3,12 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { Lightbulb, AlertTriangle, AlertCircle, Info, ArrowRight, RefreshCw } from "lucide-react";
 import { fetchInsights, FinancialInsight } from "../api/analytics-api";
+import { useI18n } from "@/lib/i18n/i18n-context";
 import { Button, Card, EmptyState, SectionHeader, Skeleton, StatusBadge } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
 export const SmartInsightsPanel: React.FC = () => {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const {
     data: insights = [],
@@ -21,8 +23,8 @@ export const SmartInsightsPanel: React.FC = () => {
   return (
     <div className="space-y-4">
       <SectionHeader
-        title="Offline Financial Insights"
-        description="Deterministic, privacy-preserving analysis computed 100% locally from your SQLCipher ledger."
+        title={t("Offline Financial Insights")}
+        description={t("Deterministic, privacy-preserving analysis computed 100% locally from your SQLCipher ledger.")}
         icon={<Lightbulb className="w-4 h-4" />}
         actions={
           <Button
@@ -39,7 +41,7 @@ export const SmartInsightsPanel: React.FC = () => {
             disabled={isFetching}
             onClick={() => void refetch()}
           >
-            Refresh
+            {t("Refresh")}
           </Button>
         }
       />
@@ -53,8 +55,8 @@ export const SmartInsightsPanel: React.FC = () => {
       ) : insights.length === 0 ? (
         <EmptyState
           icon={<Lightbulb className="w-5 h-5" />}
-          title="Ledger balanced with no alerts"
-          description="No spending spikes, overdue items, or missing exchange rates detected."
+          title={t("Ledger balanced with no alerts")}
+          description={t("No spending spikes, overdue items, or missing exchange rates detected.")}
         />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -102,7 +104,7 @@ export const SmartInsightsPanel: React.FC = () => {
                     onClick={() => navigate(`/app${item.action_route}`)}
                     className="inline-flex items-center gap-1 font-semibold text-[var(--accent-text)] hover:underline cursor-pointer"
                   >
-                    Inspect
+                    {t("Inspect")}
                     <ArrowRight className="w-3 h-3" />
                   </button>
                 </div>

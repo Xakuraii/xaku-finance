@@ -9,6 +9,7 @@ import {
   updateNotificationPreferences,
 } from "@/features/notifications/api/notifications-api";
 import { queryKeys } from "@/lib/query-keys";
+import { useI18n } from "@/lib/i18n/i18n-context";
 import {
   Button,
   Card,
@@ -35,6 +36,7 @@ const CATEGORY_TITLES: Record<NotificationCategory, string> = {
 export const NotificationsSection: React.FC<NotificationsSectionProps> = ({
   onFeedback,
 }) => {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const [localPrefs, setLocalPrefs] = useState<NotificationPreferenceItem[]>([]);
 
@@ -54,12 +56,12 @@ export const NotificationsSection: React.FC<NotificationsSectionProps> = ({
     onSuccess: (saved) => {
       setLocalPrefs(saved);
       queryClient.setQueryData(["settings", "notification-preferences"], saved);
-      onFeedback({ type: "success", message: "Notification preferences saved." });
+      onFeedback({ type: "success", message: t("Notification preferences saved.") });
     },
     onError: (err: unknown) => {
       onFeedback({
         type: "error",
-        message: err instanceof Error ? err.message : "Failed to update notification settings.",
+        message: err instanceof Error ? err.message : t("Failed to update notification settings."),
       });
     },
   });
@@ -105,10 +107,10 @@ export const NotificationsSection: React.FC<NotificationsSectionProps> = ({
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <Bell className="w-4 h-4 text-[var(--accent-text)]" />
-            Delivery Channels
+            {t("Delivery Channels")}
           </CardTitle>
           <p className="text-xs text-[var(--text-muted)] mt-1">
-            Control in-app drawer alerts, OS desktop push notifications, and quiet hours per category.
+            {t("Control in-app drawer alerts, OS desktop push notifications, and quiet hours per category.")}
           </p>
         </CardHeader>
 
@@ -123,11 +125,11 @@ export const NotificationsSection: React.FC<NotificationsSectionProps> = ({
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-xs font-semibold text-[var(--text)]">
-                      {CATEGORY_TITLES[pref.category] ?? pref.category}
+                      {CATEGORY_TITLES[pref.category] ? t(CATEGORY_TITLES[pref.category]) : pref.category}
                     </span>
                     {isSecurityLocked && (
                       <StatusBadge tone="negative" icon={<Lock className="w-3 h-3" />}>
-                        Security notifications are locked to active
+                        {t("Security notifications are locked to active")}
                       </StatusBadge>
                     )}
                   </div>
@@ -142,7 +144,7 @@ export const NotificationsSection: React.FC<NotificationsSectionProps> = ({
                       onChange={() => handleToggle(pref.category, "in_app")}
                       className="rounded border-[var(--border)] accent-[var(--accent)] w-4 h-4 disabled:opacity-60"
                     />
-                    <span>In-App</span>
+                    <span>{t("In-App")}</span>
                   </label>
 
                   <label className="flex items-center gap-2 text-xs font-medium text-[var(--text)] cursor-pointer">
@@ -152,18 +154,18 @@ export const NotificationsSection: React.FC<NotificationsSectionProps> = ({
                       onChange={() => handleToggle(pref.category, "desktop_push")}
                       className="rounded border-[var(--border)] accent-[var(--accent)] w-4 h-4"
                     />
-                    <span>OS Push</span>
+                    <span>{t("OS Push")}</span>
                   </label>
 
                   <div className="flex items-center gap-1 text-[11px] text-[var(--text-muted)]">
-                    <span>Quiet:</span>
+                    <span>{t("Quiet:")}</span>
                     <input
                       type="time"
                       value={pref.quiet_hours_start ?? ""}
                       onChange={(e) =>
                         handleField(pref.category, "quiet_hours_start", e.target.value)
                       }
-                      aria-label={`${pref.category} quiet start`}
+                      aria-label={t("{category} quiet start", { category: t(pref.category) })}
                       className="px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] font-mono"
                     />
                     <span>–</span>
@@ -173,7 +175,7 @@ export const NotificationsSection: React.FC<NotificationsSectionProps> = ({
                       onChange={(e) =>
                         handleField(pref.category, "quiet_hours_end", e.target.value)
                       }
-                      aria-label={`${pref.category} quiet end`}
+                      aria-label={t("{category} quiet end", { category: t(pref.category) })}
                       className="px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] font-mono"
                     />
                   </div>
@@ -192,7 +194,7 @@ export const NotificationsSection: React.FC<NotificationsSectionProps> = ({
           loading={updateMutation.isPending}
           leftIcon={<Save className="w-4 h-4" />}
         >
-          {updateMutation.isPending ? "Saving..." : "Save Preferences"}
+          {updateMutation.isPending ? t("Saving...") : t("Save Preferences")}
         </Button>
 
         <Button
@@ -205,13 +207,15 @@ export const NotificationsSection: React.FC<NotificationsSectionProps> = ({
               queryClient.invalidateQueries({ queryKey: queryKeys.notifications.unreadCount });
               onFeedback({
                 type: "success",
-                message: `Evaluated alert rules (${res.created_count} new alert(s)).`,
+                message: t("Evaluated alert rules ({count} new alert(s)).", {
+                  count: res.created_count,
+                }),
               });
             })
           }
           leftIcon={<Bell className="w-4 h-4 text-[var(--accent-text)]" />}
         >
-          Evaluate Alerts Now
+          {t("Evaluate Alerts Now")}
         </Button>
       </div>
     </form>

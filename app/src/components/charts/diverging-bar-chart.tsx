@@ -4,6 +4,7 @@ import { CurrencyDisplayMode } from "@/lib/currency-context";
 import { cn } from "@/lib/utils";
 import { UI_EASE_OUT } from "@/components/ui/motion-primitives";
 import { formatChartValue } from "./chart-theme";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 export interface DivergingBarItem {
   key: string;
@@ -31,14 +32,15 @@ export const DivergingBarChart: React.FC<DivergingBarChartProps> = ({
   currency = "USD",
   currencyMode = "USD",
   usdToKhrRate = 4100,
-  ariaLabel = "Cash flow comparison",
+  ariaLabel,
   className,
 }) => {
+  const { t } = useI18n();
   const reduced = useReducedMotion();
   const maxAbs = Math.max(...items.map((item) => Math.abs(item.value)), 1);
 
   return (
-    <div role="region" aria-label={ariaLabel} className={cn("space-y-3", className)}>
+    <div role="region" aria-label={ariaLabel ?? t("Cash flow comparison")} className={cn("space-y-3", className)}>
       {items.map((item) => {
         const isNeg = item.value < 0;
         const pct = Math.min(100, (Math.abs(item.value) / maxAbs) * 100);
@@ -110,9 +112,9 @@ export const DivergingBarChart: React.FC<DivergingBarChartProps> = ({
         );
       })}
       <div className="flex justify-between text-[10px] font-mono text-[var(--text-faint)] pt-0.5">
-        <span>Outflows / Deficit</span>
-        <span>0 baseline</span>
-        <span>Inflows / Surplus</span>
+        <span>{t("Outflows / Deficit")}</span>
+        <span>{t("0 baseline")}</span>
+        <span>{t("Inflows / Surplus")}</span>
       </div>
     </div>
   );

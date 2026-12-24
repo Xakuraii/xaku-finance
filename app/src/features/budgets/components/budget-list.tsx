@@ -16,8 +16,10 @@ import {
   Skeleton,
 } from "@/components/ui";
 import { useCurrency } from "@/lib/currency-context";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 export const BudgetList: React.FC = () => {
+  const { t } = useI18n();
   const { mode } = useCurrency();
   const primaryCurrency = mode === "KHR" ? "KHR" : "USD";
   const [showArchived, setShowArchived] = useState(false);
@@ -65,18 +67,20 @@ export const BudgetList: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Budgets & Spending Limits"
-        subtitle="Track monthly envelopes, rollover balances, and flexible allowances feeding Safe-to-Spend."
+        title={t("Budgets & Spending Limits")}
+        subtitle={t(
+          "Track monthly envelopes, rollover balances, and flexible allowances feeding Safe-to-Spend."
+        )}
         actions={
           <div className="flex flex-wrap items-center gap-2.5">
             <SegmentedControl
               value={showArchived ? "archived" : "active"}
               onChange={(val) => setShowArchived(val === "archived")}
               options={[
-                { value: "active", label: "Active" },
-                { value: "archived", label: "Archived" },
+                { value: "active", label: t("Active") },
+                { value: "archived", label: t("Archived") },
               ]}
-              ariaLabel="Filter budgets by status"
+              ariaLabel={t("Filter budgets by status")}
             />
             <Button
               variant="primary"
@@ -84,7 +88,7 @@ export const BudgetList: React.FC = () => {
               onClick={handleOpenCreate}
               leftIcon={<Plus className="w-4 h-4" />}
             >
-              New Budget
+              {t("New Budget")}
             </Button>
           </div>
         }
@@ -93,26 +97,34 @@ export const BudgetList: React.FC = () => {
       {overview && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <MetricCard
-            label={`Total Allocated (${overview.currency})`}
+            label={t("Total Allocated ({currency})", { currency: overview.currency })}
             value={`${overview.total_budgeted} ${overview.currency}`}
             tone="accent"
-            hint={`${overview.budgets.length} tracked envelope${overview.budgets.length === 1 ? "" : "s"}`}
+            hint={
+              overview.budgets.length === 1
+                ? t("1 tracked envelope")
+                : t("{count} tracked envelopes", { count: overview.budgets.length })
+            }
           />
           <MetricCard
-            label={`Total Spent (${overview.currency})`}
+            label={t("Total Spent ({currency})", { currency: overview.currency })}
             value={`${overview.total_spent} ${overview.currency}`}
             tone={overview.total_remaining_minor < 0 ? "negative" : "default"}
           />
           <MetricCard
-            label={`Remaining (${overview.currency})`}
+            label={t("Remaining ({currency})", { currency: overview.currency })}
             value={`${overview.total_remaining} ${overview.currency}`}
             tone={overview.total_remaining_minor >= 0 ? "positive" : "negative"}
           />
           <MetricCard
-            label="Over-Budget Alerts"
+            label={t("Over-Budget Alerts")}
             value={String(overBudgetCount)}
             tone={overBudgetCount > 0 ? "negative" : "positive"}
-            hint={overBudgetCount > 0 ? "Envelopes exceeded limit" : "All active budgets within cap"}
+            hint={
+              overBudgetCount > 0
+                ? t("Envelopes exceeded limit")
+                : t("All active budgets within cap")
+            }
             icon={<AlertCircle className="w-4 h-4" />}
           />
         </div>
@@ -126,18 +138,20 @@ export const BudgetList: React.FC = () => {
         </div>
       ) : error ? (
         <ErrorState
-          title="Unable to load budgets"
-          message={error instanceof Error ? error.message : "Failed to load budget data."}
+          title={t("Unable to load budgets")}
+          message={error instanceof Error ? error.message : t("Failed to load budget data.")}
           onRetry={() => refetch()}
         />
       ) : visibleBudgets.length === 0 ? (
         <EmptyState
           icon={<PieChart className="w-7 h-7" />}
-          title={showArchived ? "No archived budgets" : "No active budgets yet"}
+          title={showArchived ? t("No archived budgets") : t("No active budgets yet")}
           description={
             showArchived
-              ? "Budgets you archive will appear here for reference."
-              : "Create a category budget to monitor spending limits, carry forward positive rollovers, and fund your daily spending allowance."
+              ? t("Budgets you archive will appear here for reference.")
+              : t(
+                  "Create a category budget to monitor spending limits, carry forward positive rollovers, and fund your daily spending allowance."
+                )
           }
           action={
             !showArchived ? (
@@ -147,7 +161,7 @@ export const BudgetList: React.FC = () => {
                 onClick={handleOpenCreate}
                 leftIcon={<Plus className="w-4 h-4" />}
               >
-                Create First Budget
+                {t("Create First Budget")}
               </Button>
             ) : undefined
           }

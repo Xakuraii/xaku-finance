@@ -6,6 +6,7 @@ import { formatDate } from "@/lib/format";
 import { ArrowDownLeft, ArrowUpRight, History, Split } from "lucide-react";
 import { DataTableContainer, EmptyState, Skeleton, StatusBadge } from "@/components/ui";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 interface TransactionsTableProps {
   transactions: Transaction[];
@@ -22,6 +23,7 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
   hasFilters = false,
   onSelectTransaction,
 }) => {
+  const { t } = useI18n();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   const rowVirtualizer = useVirtualizer({
@@ -58,20 +60,20 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
 
   return (
     <DataTableContainer
-      ariaLabel="Transaction table"
+      ariaLabel={t("Transaction table")}
       scrollRef={scrollContainerRef}
       maxHeightClass="max-h-[620px]"
     >
       <table className="w-full text-left text-sm min-w-[680px]">
         <thead className="sticky top-0 z-10 border-b border-[var(--border)] bg-[var(--surface-raised)] text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
           <tr>
-            <th scope="col" className="py-3 px-4">Date</th>
-            <th scope="col" className="py-3 px-4">Title / Merchant</th>
-            <th scope="col" className="py-3 px-4">Account</th>
-            <th scope="col" className="py-3 px-4">Category</th>
-            <th scope="col" className="py-3 px-4">Status</th>
-            <th scope="col" className="py-3 px-4 text-right">Amount</th>
-            <th scope="col" className="py-3 px-4 text-right">Audit</th>
+            <th scope="col" className="py-3 px-4">{t("Date")}</th>
+            <th scope="col" className="py-3 px-4">{t("Title / Merchant")}</th>
+            <th scope="col" className="py-3 px-4">{t("Account")}</th>
+            <th scope="col" className="py-3 px-4">{t("Category")}</th>
+            <th scope="col" className="py-3 px-4">{t("Status")}</th>
+            <th scope="col" className="py-3 px-4 text-right">{t("Amount")}</th>
+            <th scope="col" className="py-3 px-4 text-right">{t("Audit")}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-[var(--border)] font-normal">
@@ -89,11 +91,15 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
             <tr>
               <td colSpan={7} className="p-4">
                 <EmptyState
-                  title={hasFilters ? "No matching transactions" : "No transactions recorded yet"}
+                  title={
+                    hasFilters
+                      ? t("No matching transactions")
+                      : t("No transactions recorded yet")
+                  }
                   description={
                     hasFilters
-                      ? "Try changing or clearing your active search filters."
-                      : "Add income or expenses to begin tracking your cash flow."
+                      ? t("Try changing or clearing your active search filters.")
+                      : t("Add income or expenses to begin tracking your cash flow.")
                   }
                 />
               </td>
@@ -156,7 +162,7 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
                         <span className="truncate max-w-[240px]">{tx.title}</span>
                         {tx.is_split && (
                           <StatusBadge tone="accent" icon={<Split className="w-2.5 h-2.5" />}>
-                            Split
+                            {t("Split")}
                           </StatusBadge>
                         )}
                       </div>
@@ -173,22 +179,22 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
 
                     <td className="py-3 px-4 text-xs text-[var(--text-muted)]">
                       {tx.is_split
-                        ? `${tx.splits.length} splits`
-                        : tx.category_name || "Uncategorized"}
+                        ? t("{count} splits", { count: tx.splits.length })
+                        : tx.category_name || t("Uncategorized")}
                     </td>
 
                     <td className="py-3 px-4">
                       {tx.status === "pending" ? (
                         <StatusBadge tone="warning" dot>
-                          Pending
+                          {t("Pending")}
                         </StatusBadge>
                       ) : tx.status === "cancelled" ? (
                         <StatusBadge tone="neutral" dot>
-                          Cancelled
+                          {t("Cancelled")}
                         </StatusBadge>
                       ) : (
                         <StatusBadge tone="positive" dot>
-                          Completed
+                          {t("Completed")}
                         </StatusBadge>
                       )}
                     </td>
@@ -212,8 +218,11 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
                           onSelectTransaction(tx);
                         }}
                         className="inline-flex items-center gap-1 text-xs font-mono text-[var(--text-muted)] hover:text-[var(--accent-text)] cursor-pointer transition-colors"
-                        title="View audit revision history"
-                        aria-label={`Inspect ${tx.title} audit history (v${tx.version})`}
+                        title={t("View audit revision history")}
+                        aria-label={t("Inspect {title} audit history (v{version})", {
+                          title: tx.title,
+                          version: tx.version,
+                        })}
                       >
                         <History className="w-3.5 h-3.5" />
                         <span className="text-[11px]">v{tx.version}</span>

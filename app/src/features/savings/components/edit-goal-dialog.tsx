@@ -10,6 +10,7 @@ import {
   TextInput,
   TextareaInput,
 } from "@/components/ui";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 interface EditGoalDialogProps {
   goal: SavingsGoal | null;
@@ -22,6 +23,7 @@ export const EditGoalDialog: React.FC<EditGoalDialogProps> = ({
   open,
   onOpenChange,
 }) => {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const [name, setName] = useState("");
   const [targetAmount, setTargetAmount] = useState("");
@@ -42,11 +44,11 @@ export const EditGoalDialog: React.FC<EditGoalDialogProps> = ({
 
   const mutation = useMutation({
     mutationFn: () => {
-      if (!goal) throw new Error("No goal selected");
+      if (!goal) throw new Error(t("No goal selected"));
       const trimmedName = name.trim();
       const trimmedTarget = targetAmount.trim();
-      if (!trimmedName) throw new Error("Goal name is required");
-      if (!trimmedTarget) throw new Error("Target amount is required");
+      if (!trimmedName) throw new Error(t("Goal name is required"));
+      if (!trimmedTarget) throw new Error(t("Target amount is required"));
       return updateSavingsGoal(goal.id, {
         name: trimmedName,
         target_amount: trimmedTarget,
@@ -61,7 +63,7 @@ export const EditGoalDialog: React.FC<EditGoalDialogProps> = ({
       onOpenChange(false);
     },
     onError: (err: unknown) => {
-      setError(err instanceof Error ? err.message : "Failed to update savings goal");
+      setError(err instanceof Error ? err.message : t("Failed to update savings goal"));
     },
   });
 
@@ -71,8 +73,8 @@ export const EditGoalDialog: React.FC<EditGoalDialogProps> = ({
     <DialogShell
       open={open}
       onOpenChange={onOpenChange}
-      title="Edit Savings Goal"
-      description={`Adjust target details or status for ${goal.name}.`}
+      title={t("Edit Savings Goal")}
+      description={t("Adjust target details or status for {name}.", { name: goal.name })}
       icon={<Pencil className="w-4 h-4" />}
       size="md"
     >
@@ -90,7 +92,7 @@ export const EditGoalDialog: React.FC<EditGoalDialogProps> = ({
           </div>
         )}
 
-        <Field label="Goal Name" required>
+        <Field label={t("Goal Name")} required>
           {({ id, describedBy, invalid }) => (
             <TextInput
               id={id}
@@ -105,7 +107,7 @@ export const EditGoalDialog: React.FC<EditGoalDialogProps> = ({
         </Field>
 
         <div className="grid grid-cols-2 gap-3">
-          <Field label={`Target (${goal.currency})`} required>
+          <Field label={t("Target ({currency})", { currency: goal.currency })} required>
             {({ id, describedBy, invalid }) => (
               <TextInput
                 id={id}
@@ -120,7 +122,7 @@ export const EditGoalDialog: React.FC<EditGoalDialogProps> = ({
               />
             )}
           </Field>
-          <Field label="Target Date">
+          <Field label={t("Target Date")}>
             {({ id, describedBy }) => (
               <TextInput
                 id={id}
@@ -133,7 +135,7 @@ export const EditGoalDialog: React.FC<EditGoalDialogProps> = ({
           </Field>
         </div>
 
-        <Field label="Status">
+        <Field label={t("Status")}>
           {({ id, describedBy }) => (
             <SelectInput
               id={id}
@@ -141,13 +143,13 @@ export const EditGoalDialog: React.FC<EditGoalDialogProps> = ({
               value={status}
               onChange={(e) => setStatus(e.target.value as "active" | "paused")}
             >
-              <option value="active">Active</option>
-              <option value="paused">Paused</option>
+              <option value="active">{t("Active")}</option>
+              <option value="paused">{t("Paused")}</option>
             </SelectInput>
           )}
         </Field>
 
-        <Field label="Notes">
+        <Field label={t("Notes")}>
           {({ id, describedBy }) => (
             <TextareaInput
               id={id}
@@ -155,17 +157,17 @@ export const EditGoalDialog: React.FC<EditGoalDialogProps> = ({
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Optional target notes..."
+              placeholder={t("Optional target notes...")}
             />
           )}
         </Field>
 
         <div className="flex justify-end gap-2.5 pt-3 border-t border-[var(--border-subtle)]">
           <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button type="submit" variant="primary" disabled={mutation.isPending}>
-            {mutation.isPending ? "Saving..." : "Save Goal"}
+            {mutation.isPending ? t("Saving...") : t("Save Goal")}
           </Button>
         </div>
       </form>

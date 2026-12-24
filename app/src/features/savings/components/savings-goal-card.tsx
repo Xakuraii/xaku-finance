@@ -20,6 +20,7 @@ import {
   ProgressIndicator,
   StatusBadge,
 } from "@/components/ui";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 interface SavingsGoalCardProps {
   goal: SavingsGoal;
@@ -40,6 +41,7 @@ export const SavingsGoalCard: React.FC<SavingsGoalCardProps> = ({
   onArchive,
   onRestore,
 }) => {
+  const { t } = useI18n();
   const minorUnit = goal.minor_unit ?? 2;
   const remainingMinor = Math.max(0, goal.target_amount_minor - goal.current_amount_minor);
   const progressTone = goal.is_overfunded
@@ -72,8 +74,10 @@ export const SavingsGoalCard: React.FC<SavingsGoalCardProps> = ({
                 <h3 className="font-semibold text-[15px] text-[var(--text)] truncate">
                   {goal.name}
                 </h3>
-                {goal.status === "paused" && <StatusBadge tone="warning">Paused</StatusBadge>}
-                {goal.status === "achieved" && <StatusBadge tone="positive">Achieved</StatusBadge>}
+                {goal.status === "paused" && <StatusBadge tone="warning">{t("Paused")}</StatusBadge>}
+                {goal.status === "achieved" && (
+                  <StatusBadge tone="positive">{t("Achieved")}</StatusBadge>
+                )}
               </div>
 
               <div className="flex items-center gap-2 mt-1 flex-wrap text-xs text-[var(--text-muted)]">
@@ -81,12 +85,12 @@ export const SavingsGoalCard: React.FC<SavingsGoalCardProps> = ({
                   {isEarmark ? (
                     <>
                       <BookmarkCheck className="w-3 h-3 text-[var(--info)]" />
-                      Reserved Earmark
+                      {t("Reserved Earmark")}
                     </>
                   ) : (
                     <>
                       <Landmark className="w-3 h-3 text-[var(--accent-text)]" />
-                      Dedicated Account
+                      {t("Dedicated Account")}
                     </>
                   )}
                 </span>
@@ -109,8 +113,10 @@ export const SavingsGoalCard: React.FC<SavingsGoalCardProps> = ({
                 data-testid="overfunded-pill"
                 className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--warning-border)] bg-[var(--warning-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--warning)] font-tabular"
               >
-                <AlertTriangle className="w-3 h-3" />+
-                {formatMoney(goal.overfunded_amount_minor, goal.currency, "en-US", minorUnit)} Over
+                <AlertTriangle className="w-3 h-3" />
+                {t("+{amount} Over", {
+                  amount: formatMoney(goal.overfunded_amount_minor, goal.currency, "en-US", minorUnit),
+                })}
               </span>
             )}
           </div>
@@ -119,7 +125,7 @@ export const SavingsGoalCard: React.FC<SavingsGoalCardProps> = ({
         <div className="grid grid-cols-3 gap-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-raised)] p-3">
           <div>
             <div className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
-              Saved
+              {t("Saved")}
             </div>
             <div className="mt-0.5 text-base font-bold font-tabular text-[var(--text)]">
               {goal.current_amount}
@@ -129,7 +135,7 @@ export const SavingsGoalCard: React.FC<SavingsGoalCardProps> = ({
 
           <div>
             <div className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
-              Remaining
+              {t("Remaining")}
             </div>
             <div className="mt-0.5 text-sm font-semibold font-tabular text-[var(--text)]">
               {formatMoney(remainingMinor, goal.currency, "en-US", minorUnit)}
@@ -138,10 +144,13 @@ export const SavingsGoalCard: React.FC<SavingsGoalCardProps> = ({
 
           <div className="text-right">
             <div className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
-              Target Goal
+              {t("Target Goal")}
             </div>
             <div className="mt-0.5 text-xs font-medium font-tabular text-[var(--text-secondary)]">
-              Target: {goal.target_amount} {goal.currency}
+              {t("Target: {amount} {currency}", {
+                amount: goal.target_amount,
+                currency: goal.currency,
+              })}
             </div>
           </div>
         </div>
@@ -149,13 +158,13 @@ export const SavingsGoalCard: React.FC<SavingsGoalCardProps> = ({
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-xs">
             <span className="font-semibold font-tabular text-[var(--text)]">
-              {goal.progress_percent.toFixed(1)}% funded
+              {t("{percent}% funded", { percent: goal.progress_percent.toFixed(1) })}
             </span>
             {goal.unallocated_capacity > 0 && (
               <span className="text-[11px] text-[var(--text-muted)] font-tabular">
-                Capacity:{" "}
-                {formatMoney(goal.unallocated_capacity, goal.currency, "en-US", minorUnit)}{" "}
-                available
+                {t("Capacity: {amount} available", {
+                  amount: formatMoney(goal.unallocated_capacity, goal.currency, "en-US", minorUnit),
+                })}
               </span>
             )}
           </div>
@@ -163,15 +172,19 @@ export const SavingsGoalCard: React.FC<SavingsGoalCardProps> = ({
             value={goal.progress_percent}
             max={100}
             tone={progressTone}
-            label={`${goal.name} savings progress`}
+            label={t("{name} savings progress", { name: goal.name })}
             height="md"
           />
         </div>
 
         <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
           {isEarmark
-            ? "Reserved inside a shared account balance without altering net worth or physical transfers."
-            : "Funded against its designated account allocation; contributions remain separate from Safe-to-Spend."}
+            ? t(
+                "Reserved inside a shared account balance without altering net worth or physical transfers."
+              )
+            : t(
+                "Funded against its designated account allocation; contributions remain separate from Safe-to-Spend."
+              )}
         </p>
 
         <div
@@ -187,7 +200,7 @@ export const SavingsGoalCard: React.FC<SavingsGoalCardProps> = ({
                 onClick={() => onContribute(goal)}
                 leftIcon={<Plus className="w-3.5 h-3.5" />}
               >
-                Contribute
+                {t("Contribute")}
               </Button>
             )}
             {onEdit && !goal.is_archived && (
@@ -197,7 +210,7 @@ export const SavingsGoalCard: React.FC<SavingsGoalCardProps> = ({
                 onClick={() => onEdit(goal)}
                 leftIcon={<Pencil className="w-3.5 h-3.5" />}
               >
-                Edit
+                {t("Edit")}
               </Button>
             )}
           </div>
@@ -211,7 +224,7 @@ export const SavingsGoalCard: React.FC<SavingsGoalCardProps> = ({
                   onClick={() => onRestore(goal)}
                   leftIcon={<RotateCcw className="w-3.5 h-3.5" />}
                 >
-                  Restore
+                  {t("Restore")}
                 </Button>
               )
             ) : (
@@ -219,8 +232,8 @@ export const SavingsGoalCard: React.FC<SavingsGoalCardProps> = ({
                 <IconButton
                   variant="ghost"
                   size="sm"
-                  aria-label={`Archive ${goal.name}`}
-                  title="Archive goal"
+                  aria-label={t("Archive {name}", { name: goal.name })}
+                  title={t("Archive goal")}
                   onClick={() => onArchive(goal)}
                   className="text-[var(--text-muted)] hover:text-[var(--negative)]"
                 >

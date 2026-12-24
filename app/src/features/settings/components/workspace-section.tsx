@@ -19,6 +19,7 @@ import {
 } from "../api/settings-api";
 import { reconcileLedger, ReconciliationReport } from "@/features/transactions/api";
 import { useCurrency } from "@/lib/currency-context";
+import { useI18n } from "@/lib/i18n/i18n-context";
 import { ThemePreviewPicker } from "./theme-preview-picker";
 import {
   Button,
@@ -44,6 +45,7 @@ export const WorkspaceSection: React.FC<WorkspaceSectionProps> = ({
   onOpenCategories,
   onOpenMigration,
 }) => {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const { setUsdToKhrRate } = useCurrency();
 
@@ -92,12 +94,12 @@ export const WorkspaceSection: React.FC<WorkspaceSectionProps> = ({
     onSuccess: (updated) => {
       queryClient.setQueryData(["settings", "workspace"], updated);
       queryClient.invalidateQueries({ queryKey: ["settings", "workspace-summary"] });
-      onFeedback({ type: "success", message: "Workspace configuration updated." });
+      onFeedback({ type: "success", message: t("Workspace configuration updated.") });
     },
     onError: (err: unknown) => {
       onFeedback({
         type: "error",
-        message: err instanceof Error ? err.message : "Failed to save workspace settings.",
+        message: err instanceof Error ? err.message : t("Failed to save workspace settings."),
       });
     },
   });
@@ -106,7 +108,7 @@ export const WorkspaceSection: React.FC<WorkspaceSectionProps> = ({
     mutationFn: () => {
       const numeric = parseFloat(fxRateInput);
       if (!Number.isFinite(numeric) || numeric <= 0) {
-        throw new Error("Exchange rate must be a positive number.");
+        throw new Error(t("Exchange rate must be a positive number."));
       }
       return upsertExchangeRate({
         base_currency: "USD",
@@ -121,12 +123,15 @@ export const WorkspaceSection: React.FC<WorkspaceSectionProps> = ({
       if (Number.isFinite(num) && num > 0) setUsdToKhrRate(num);
       queryClient.invalidateQueries({ queryKey: ["settings", "exchange-rates"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-      onFeedback({ type: "success", message: `USD/KHR reference rate updated to ${saved.rate}.` });
+      onFeedback({
+        type: "success",
+        message: t("USD/KHR reference rate updated to {rate}.", { rate: saved.rate }),
+      });
     },
     onError: (err: unknown) => {
       onFeedback({
         type: "error",
-        message: err instanceof Error ? err.message : "Failed to save exchange rate.",
+        message: err instanceof Error ? err.message : t("Failed to save exchange rate."),
       });
     },
   });
@@ -139,13 +144,17 @@ export const WorkspaceSection: React.FC<WorkspaceSectionProps> = ({
       onFeedback({
         type: report.balanced ? "success" : "error",
         message: report.balanced
-          ? `Ledger verified balanced across ${report.checked_entries} journal entries.`
-          : `Reconciliation detected ${report.drift_details.length} discrepancy(ies).`,
+          ? t("Ledger verified balanced across {count} journal entries.", {
+              count: report.checked_entries,
+            })
+          : t("Reconciliation detected {count} discrepancy(ies).", {
+              count: report.drift_details.length,
+            }),
       });
     } catch (err: unknown) {
       onFeedback({
         type: "error",
-        message: err instanceof Error ? err.message : "Ledger reconciliation failed.",
+        message: err instanceof Error ? err.message : t("Ledger reconciliation failed."),
       });
     } finally {
       setIsReconciling(false);
@@ -163,10 +172,10 @@ export const WorkspaceSection: React.FC<WorkspaceSectionProps> = ({
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <Palette className="w-4 h-4 text-[var(--accent-text)]" />
-            Interface Appearance
+            {t("Interface Appearance")}
           </CardTitle>
           <p className="text-xs text-[var(--text-muted)] mt-1">
-            Synchronized immediately across your desktop workspace, financial charts, and dialogs.
+            {t("Synchronized immediately across your desktop workspace, financial charts, and dialogs.")}
           </p>
         </CardHeader>
         <CardContent>
@@ -183,10 +192,10 @@ export const WorkspaceSection: React.FC<WorkspaceSectionProps> = ({
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <Building2 className="w-4 h-4 text-[var(--accent-text)]" />
-            Workspace Configuration
+            {t("Workspace Configuration")}
           </CardTitle>
           <p className="text-xs text-[var(--text-muted)] mt-1">
-            Configure your primary workspace identity, reporting currency, and calendar week boundary.
+            {t("Configure your primary workspace identity, reporting currency, and calendar week boundary.")}
           </p>
         </CardHeader>
         <CardContent>
@@ -197,7 +206,7 @@ export const WorkspaceSection: React.FC<WorkspaceSectionProps> = ({
             }}
             className="space-y-4 max-w-xl"
           >
-            <Field label="Workspace Name" required>
+            <Field label={t("Workspace Name")} required>
               {({ id, describedBy }) => (
                 <TextInput
                   id={id}
@@ -211,7 +220,7 @@ export const WorkspaceSection: React.FC<WorkspaceSectionProps> = ({
             </Field>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Field label="Primary Reporting Currency">
+              <Field label={t("Primary Reporting Currency")}>
                 {({ id, describedBy }) => (
                   <SelectInput
                     id={id}
@@ -225,7 +234,7 @@ export const WorkspaceSection: React.FC<WorkspaceSectionProps> = ({
                 )}
               </Field>
 
-              <Field label="First Day of Week">
+              <Field label={t("First Day of Week")}>
                 {({ id, describedBy }) => (
                   <SelectInput
                     id={id}
@@ -233,9 +242,9 @@ export const WorkspaceSection: React.FC<WorkspaceSectionProps> = ({
                     value={String(weekStart)}
                     onChange={(e) => setWeekStart(parseInt(e.target.value, 10))}
                   >
-                    <option value="1">Monday</option>
-                    <option value="0">Sunday</option>
-                    <option value="6">Saturday</option>
+                    <option value="1">{t("Monday")}</option>
+                    <option value="0">{t("Sunday")}</option>
+                    <option value="6">{t("Saturday")}</option>
                   </SelectInput>
                 )}
               </Field>
@@ -249,7 +258,7 @@ export const WorkspaceSection: React.FC<WorkspaceSectionProps> = ({
                 loading={saveWorkspaceMutation.isPending}
                 leftIcon={<Save className="w-4 h-4" />}
               >
-                Save Workspace
+                {t("Save Workspace")}
               </Button>
               <Button
                 type="button"
@@ -258,7 +267,7 @@ export const WorkspaceSection: React.FC<WorkspaceSectionProps> = ({
                 onClick={onOpenCategories}
                 leftIcon={<Tags className="w-4 h-4" />}
               >
-                Manage Categories &amp; Tags
+                {t("Manage Categories & Tags")}
               </Button>
               <Button
                 type="button"
@@ -267,7 +276,7 @@ export const WorkspaceSection: React.FC<WorkspaceSectionProps> = ({
                 onClick={onOpenMigration}
                 leftIcon={<Database className="w-4 h-4" />}
               >
-                Migrate 0.1.0 JSON
+                {t("Migrate 0.1.0 JSON")}
               </Button>
             </div>
           </form>
@@ -277,9 +286,9 @@ export const WorkspaceSection: React.FC<WorkspaceSectionProps> = ({
       {/* USD / KHR Exchange Rate */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">USD ↔ KHR Exchange Rate</CardTitle>
+          <CardTitle className="text-base">{t("USD ↔ KHR Exchange Rate")}</CardTitle>
           <p className="text-xs text-[var(--text-muted)] mt-1">
-            Used strictly for combined USD/KHR display summaries. Underlying ledger amounts stay fixed in their native currency.
+            {t("Used strictly for combined USD/KHR display summaries. Underlying ledger amounts stay fixed in their native currency.")}
           </p>
         </CardHeader>
         <CardContent>
@@ -291,7 +300,7 @@ export const WorkspaceSection: React.FC<WorkspaceSectionProps> = ({
             className="flex flex-wrap items-end gap-3 max-w-md"
           >
             <div className="flex-1 min-w-[180px]">
-              <Field label="1 USD equals (KHR)">
+              <Field label={t("1 USD equals (KHR)")}>
                 {({ id, describedBy }) => (
                   <TextInput
                     id={id}
@@ -313,7 +322,7 @@ export const WorkspaceSection: React.FC<WorkspaceSectionProps> = ({
               loading={saveFxMutation.isPending}
               leftIcon={<RefreshCw className="w-4 h-4" />}
             >
-              Update Rate
+              {t("Update Rate")}
             </Button>
           </form>
         </CardContent>
@@ -326,10 +335,10 @@ export const WorkspaceSection: React.FC<WorkspaceSectionProps> = ({
             <div>
               <CardTitle className="flex items-center gap-2 text-base">
                 <Activity className="w-4 h-4 text-[var(--accent-text)]" />
-                Workspace Diagnostics
+                {t("Workspace Diagnostics")}
               </CardTitle>
               <p className="text-xs text-[var(--text-muted)] mt-1">
-                Live record counts and local double-entry balance reconciliation check.
+                {t("Live record counts and local double-entry balance reconciliation check.")}
               </p>
             </div>
             <Button
@@ -340,7 +349,7 @@ export const WorkspaceSection: React.FC<WorkspaceSectionProps> = ({
               onClick={() => void handleRunReconcile()}
               leftIcon={<ShieldCheck className="w-4 h-4" />}
             >
-              Verify Ledger Balance
+              {t("Verify Ledger Balance")}
             </Button>
           </div>
         </CardHeader>
@@ -359,7 +368,7 @@ export const WorkspaceSection: React.FC<WorkspaceSectionProps> = ({
                   key={String(label)}
                   className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-raised)] p-3"
                 >
-                  <div className="text-[11px] text-[var(--text-muted)]">{label}</div>
+                  <div className="text-[11px] text-[var(--text-muted)]">{t(String(label))}</div>
                   <div className="mt-0.5 text-base font-bold font-tabular text-[var(--text)]">
                     {val}
                   </div>
@@ -372,11 +381,13 @@ export const WorkspaceSection: React.FC<WorkspaceSectionProps> = ({
             <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)] p-3 text-xs flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <StatusBadge tone={reconcileReport.balanced ? "positive" : "negative"}>
-                  {reconcileReport.balanced ? "Balanced" : "Mismatch"}
+                  {reconcileReport.balanced ? t("Balanced") : t("Mismatch")}
                 </StatusBadge>
                 <span className="text-[var(--text-secondary)] font-tabular">
-                  {reconcileReport.checked_entries} journal entries &middot;{" "}
-                  {reconcileReport.checked_postings} postings verified
+                  {t("{entries} journal entries · {postings} postings verified", {
+                    entries: reconcileReport.checked_entries,
+                    postings: reconcileReport.checked_postings,
+                  })}
                 </span>
               </div>
             </div>

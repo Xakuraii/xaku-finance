@@ -15,6 +15,7 @@ import {
   SelectInput,
   TextInput,
 } from "@/components/ui";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 interface EmergencyConfigDialogProps {
   open: boolean;
@@ -31,6 +32,7 @@ export const EmergencyConfigDialog: React.FC<EmergencyConfigDialogProps> = ({
   accounts,
   goals,
 }) => {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const activeAccounts = accounts.filter((a) => !a.is_archived);
   const activeGoals = goals.filter((g) => !g.is_archived);
@@ -82,7 +84,7 @@ export const EmergencyConfigDialog: React.FC<EmergencyConfigDialogProps> = ({
     },
     onError: (err: unknown) => {
       const msg =
-        err instanceof Error ? err.message : "Failed to update emergency fund settings.";
+        err instanceof Error ? err.message : t("Failed to update emergency fund settings.");
       setErrorMessage(msg);
     },
   });
@@ -92,14 +94,14 @@ export const EmergencyConfigDialog: React.FC<EmergencyConfigDialogProps> = ({
     setErrorMessage(null);
 
     if (targetMonths <= 0) {
-      setErrorMessage("Target months must be at least 1.");
+      setErrorMessage(t("Target months must be at least 1."));
       return;
     }
 
     if (isOverride) {
       const amt = parseFloat(overrideAmount);
       if (isNaN(amt) || amt <= 0) {
-        setErrorMessage("Please enter a valid positive monthly expense override.");
+        setErrorMessage(t("Please enter a valid positive monthly expense override."));
         return;
       }
     }
@@ -117,8 +119,10 @@ export const EmergencyConfigDialog: React.FC<EmergencyConfigDialogProps> = ({
     <DialogShell
       open={open}
       onOpenChange={onOpenChange}
-      title="Configure Emergency Fund"
-      description="Set target months of coverage, essential expense baseline, and backing account or goal."
+      title={t("Configure Emergency Fund")}
+      description={t(
+        "Set target months of coverage, essential expense baseline, and backing account or goal."
+      )}
       icon={<Shield className="w-4 h-4" />}
       size="lg"
     >
@@ -130,7 +134,7 @@ export const EmergencyConfigDialog: React.FC<EmergencyConfigDialogProps> = ({
           </div>
         )}
 
-        <Field label="Target Coverage (Months)">
+        <Field label={t("Target Coverage (Months)")}>
           {({ id, describedBy }) => (
             <div className="space-y-2">
               <div className="grid grid-cols-4 gap-2">
@@ -142,7 +146,7 @@ export const EmergencyConfigDialog: React.FC<EmergencyConfigDialogProps> = ({
                     variant={targetMonths === m ? "primary" : "secondary"}
                     onClick={() => setTargetMonths(m)}
                   >
-                    {m} Months
+                    {t("{months} Months", { months: m })}
                   </Button>
                 ))}
               </div>
@@ -162,7 +166,7 @@ export const EmergencyConfigDialog: React.FC<EmergencyConfigDialogProps> = ({
 
         <div className="p-3.5 bg-[var(--surface-raised)] rounded-[var(--radius-md)] border border-[var(--border)] space-y-2.5">
           <div className="text-xs font-semibold text-[var(--text)]">
-            Monthly Essential Expenses Source
+            {t("Monthly Essential Expenses Source")}
           </div>
           <label className="flex items-center gap-2 cursor-pointer text-xs text-[var(--text-secondary)]">
             <input
@@ -172,7 +176,11 @@ export const EmergencyConfigDialog: React.FC<EmergencyConfigDialogProps> = ({
               onChange={() => setIsOverride(false)}
               className="accent-[var(--accent)]"
             />
-            <span>Computed from 90-day history (${status.computed_monthly_expense}/mo)</span>
+            <span>
+              {t("Computed from 90-day history (${amount}/mo)", {
+                amount: status.computed_monthly_expense,
+              })}
+            </span>
           </label>
           <label className="flex items-center gap-2 cursor-pointer text-xs text-[var(--text-secondary)]">
             <input
@@ -182,7 +190,7 @@ export const EmergencyConfigDialog: React.FC<EmergencyConfigDialogProps> = ({
               onChange={() => setIsOverride(true)}
               className="accent-[var(--accent)]"
             />
-            <span>Manual Override</span>
+            <span>{t("Manual Override")}</span>
           </label>
 
           {isOverride && (
@@ -191,31 +199,31 @@ export const EmergencyConfigDialog: React.FC<EmergencyConfigDialogProps> = ({
                 type="number"
                 step="0.01"
                 min="0.01"
-                placeholder="e.g. 500.00"
+                placeholder={t("e.g. 500.00")}
                 value={overrideAmount}
                 onChange={(e) => setOverrideAmount(e.target.value)}
                 className="font-mono"
               />
               <p className="text-[11px] text-[var(--text-muted)] mt-1">
-                Explicitly override computed essential spending with your own baseline.
+                {t("Explicitly override computed essential spending with your own baseline.")}
               </p>
             </div>
           )}
         </div>
 
-        <Field label="Backing Savings Source">
+        <Field label={t("Backing Savings Source")}>
           {({ id, describedBy }) => (
             <div className="space-y-2.5">
               <SegmentedControl
                 value={sourceType}
                 onChange={(val) => setSourceType(val as "account" | "goal" | "none")}
                 options={[
-                  { value: "account", label: "Bank Account" },
-                  { value: "goal", label: "Savings Goal" },
-                  { value: "none", label: "None" },
+                  { value: "account", label: t("Bank Account") },
+                  { value: "goal", label: t("Savings Goal") },
+                  { value: "none", label: t("None") },
                 ]}
                 className="w-full"
-                ariaLabel="Backing savings source"
+                ariaLabel={t("Backing savings source")}
               />
 
               {sourceType === "account" && (
@@ -253,10 +261,10 @@ export const EmergencyConfigDialog: React.FC<EmergencyConfigDialogProps> = ({
 
         <div className="flex justify-end gap-2.5 pt-3 border-t border-[var(--border-subtle)]">
           <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button type="submit" variant="primary" disabled={mutation.isPending}>
-            {mutation.isPending ? "Saving..." : "Save Configuration"}
+            {mutation.isPending ? t("Saving...") : t("Save Configuration")}
           </Button>
         </div>
       </form>

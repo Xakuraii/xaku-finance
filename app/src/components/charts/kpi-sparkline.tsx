@@ -2,6 +2,7 @@ import React, { useId, useMemo } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { UI_EASE_OUT } from "@/components/ui/motion-primitives";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 export type SparklineTone = "accent" | "positive" | "negative" | "warning" | "info";
 
@@ -25,9 +26,10 @@ export const KpiSparkline: React.FC<KpiSparklineProps> = ({
   values,
   tone = "accent",
   height = 36,
-  ariaLabel = "Trend sparkline",
+  ariaLabel,
   className,
 }) => {
+  const { t } = useI18n();
   const gradId = useId().replace(/:/g, "");
   const reduced = useReducedMotion();
   const stroke = TONE_COLOR[tone];
@@ -90,7 +92,7 @@ export const KpiSparkline: React.FC<KpiSparklineProps> = ({
       preserveAspectRatio="none"
       className={cn("overflow-visible select-none", className)}
       role="img"
-      aria-label={ariaLabel}
+      aria-label={ariaLabel ?? t("Trend sparkline")}
     >
       <defs>
         <linearGradient id={`spark-${gradId}`} x1="0" y1="0" x2="0" y2="1">

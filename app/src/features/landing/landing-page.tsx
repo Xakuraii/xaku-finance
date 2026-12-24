@@ -37,6 +37,7 @@ import {
   formatChartValue,
 } from "@/components/charts";
 import { CurrencyDisplayMode } from "@/lib/currency-context";
+import { useI18n } from "@/lib/i18n/i18n-context";
 import { cn } from "@/lib/utils";
 
 if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
@@ -140,6 +141,7 @@ const CURRENCY_SWITCH_OPTIONS: Array<{ value: CurrencyDisplayMode; label: string
 ];
 
 export const LandingPage: React.FC = () => {
+  const { t } = useI18n();
   const containerRef = useRef<HTMLDivElement>(null);
   const [selectedCapability, setSelectedCapability] =
     useState<(typeof CAPABILITY_PANELS)[number]["id"]>("ledger");
@@ -153,13 +155,34 @@ export const LandingPage: React.FC = () => {
   const activeInstaller =
     WINDOWS_INSTALLERS.find((i) => i.id === selectedInstallerId) ?? WINDOWS_INSTALLERS[0];
 
+  const localizedNetWorthLabels = useMemo(
+    () => SAMPLE_NET_WORTH_LABELS.map((lbl) => t(lbl)),
+    [t]
+  );
+
+  const localizedCashFlowPeriods = useMemo(
+    () => SAMPLE_CASHFLOW_PERIODS.map((p) => ({ ...p, label: t(p.label) })),
+    [t]
+  );
+
   const localizedExpenseSlices = useMemo(
     () =>
       SAMPLE_EXPENSE_SLICES.map((s) => ({
         ...s,
+        label: t(s.label),
         displayValue: formatChartValue(s.value, "USD", sampleCurrencyMode, SAMPLE_FX_RATE),
       })),
-    [sampleCurrencyMode]
+    [sampleCurrencyMode, t]
+  );
+
+  const localizedWaterfallSteps = useMemo(
+    () => SAMPLE_WATERFALL_STEPS.map((s) => ({ ...s, label: t(s.label) })),
+    [t]
+  );
+
+  const localizedCurrencyOptions = useMemo(
+    () => CURRENCY_SWITCH_OPTIONS.map((opt) => ({ ...opt, label: t(opt.label) })),
+    [t]
   );
 
   useGSAP(
@@ -224,18 +247,17 @@ export const LandingPage: React.FC = () => {
               <div className="lg:col-span-8 space-y-5">
                 <div className="hero-stagger inline-flex items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2.5 py-1 text-xs font-medium text-[var(--accent-text)]">
                   <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>Local-First Double-Entry Accounting · Windows Desktop</span>
+                  <span>{t("Local-First Double-Entry Accounting · Windows Desktop")}</span>
                 </div>
 
                 <h1 className="hero-stagger font-display text-4xl sm:text-5xl lg:text-[54px] font-extrabold tracking-tight text-[var(--text)] leading-[1.06]">
-                  Master your money. Own your financial future.
+                  {t("Master your money. Own your financial future.")}
                 </h1>
 
                 <p className="hero-stagger max-w-2xl text-base sm:text-lg text-[var(--text-secondary)] leading-relaxed">
-                  A self-contained personal finance desktop vault powered by Rust and SQLCipher.
-                  Track multi-currency USD &amp; KHR accounts in exact integer minor units, plan
-                  budgets with Safe-to-Spend pacing, and keep 100% of your financial ledger on your
-                  own hardware.
+                  {t(
+                    "A self-contained personal finance desktop vault powered by Rust and SQLCipher. Track multi-currency USD & KHR accounts in exact integer minor units, plan budgets with Safe-to-Spend pacing, and keep 100% of your financial ledger on your own hardware."
+                  )}
                 </p>
 
                 <div className="hero-stagger flex flex-wrap items-center gap-3 pt-1">
@@ -244,7 +266,7 @@ export const LandingPage: React.FC = () => {
                     className="inline-flex h-11 items-center gap-2 rounded-[var(--radius-md)] bg-[#F0B90B] px-5 text-sm font-semibold text-[#0B0E11] hover:bg-[#F5C52B] transition-colors shadow-xs"
                   >
                     <Download className="w-4 h-4 shrink-0" />
-                    <span>Download for Windows (v1.0.0)</span>
+                    <span>{t("Download for Windows (v1.0.0)")}</span>
                   </a>
 
                   <a
@@ -254,34 +276,34 @@ export const LandingPage: React.FC = () => {
                     className="inline-flex h-11 items-center gap-2 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--text)] hover:bg-[var(--surface-raised)] transition-colors"
                   >
                     <Github className="w-4 h-4 shrink-0" />
-                    <span>Explore Source</span>
+                    <span>{t("Explore Source")}</span>
                   </a>
 
                   <a
                     href="#analytics"
                     className="inline-flex h-11 items-center gap-1.5 px-3 text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text)] transition-colors"
                   >
-                    <span>See Analytics Showcase</span>
+                    <span>{t("See Analytics Showcase")}</span>
                   </a>
                 </div>
               </div>
 
               <div className="hero-stagger lg:col-span-4 rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)]/95 p-4 sm:p-5 space-y-3 shadow-[var(--shadow-sm)]">
                 <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                  Architecture at a Glance
+                  {t("Architecture at a Glance")}
                 </div>
                 <ul className="space-y-2.5 text-xs text-[var(--text-secondary)]">
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-[var(--positive)] shrink-0 mt-0.5" />
-                    <span>Integer minor-unit Rust ledger — zero floating-point drift</span>
+                    <span>{t("Integer minor-unit Rust ledger — zero floating-point drift")}</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-[var(--positive)] shrink-0 mt-0.5" />
-                    <span>SQLCipher encrypted local storage + OS credential custody</span>
+                    <span>{t("SQLCipher encrypted local storage + OS credential custody")}</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-[var(--positive)] shrink-0 mt-0.5" />
-                    <span>Native USD &amp; KHR workspaces with explicit FX rates</span>
+                    <span>{t("Native USD & KHR workspaces with explicit FX rates")}</span>
                   </li>
                 </ul>
               </div>
@@ -295,7 +317,7 @@ export const LandingPage: React.FC = () => {
                   className="rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)]/92 p-4 space-y-2 shadow-[var(--shadow-sm)] transition-colors hover:border-[var(--border-strong)]"
                 >
                   <div className="flex items-center justify-between gap-2 text-[11px]">
-                    <span className="font-medium text-[var(--text-muted)]">{kpi.label}</span>
+                    <span className="font-medium text-[var(--text-muted)]">{t(kpi.label)}</span>
                     <span
                       className={cn(
                         "font-mono font-semibold px-1.5 py-0.5 rounded-[var(--radius-sm)]",
@@ -316,7 +338,7 @@ export const LandingPage: React.FC = () => {
                     values={kpi.values}
                     tone={kpi.tone}
                     height={32}
-                    ariaLabel={`${kpi.label} sample sparkline`}
+                    ariaLabel={t("{label} sample sparkline", { label: t(kpi.label) })}
                   />
                 </div>
               ))}
@@ -329,14 +351,15 @@ export const LandingPage: React.FC = () => {
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-10">
             <div className="scroll-reveal max-w-2xl space-y-2">
               <div className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-text)]">
-                Why Local-First Double-Entry
+                {t("Why Local-First Double-Entry")}
               </div>
               <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)]">
-                Engineered to eliminate subscription clutter and spreadsheet drift
+                {t("Engineered to eliminate subscription clutter and spreadsheet drift")}
               </h2>
               <p className="text-sm text-[var(--text-muted)] leading-relaxed">
-                Instead of sync brittle bank scrapers or fragile spreadsheets, XakuFinance anchors
-                your finances in an auditable offline database.
+                {t(
+                  "Instead of sync brittle bank scrapers or fragile spreadsheets, XakuFinance anchors your finances in an auditable offline database."
+                )}
               </p>
             </div>
 
@@ -348,13 +371,13 @@ export const LandingPage: React.FC = () => {
                 >
                   <div className="md:col-span-5 space-y-1">
                     <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--negative)]">
-                      Common Friction
+                      {t("Common Friction")}
                     </div>
                     <h3 className="text-sm font-semibold text-[var(--text)]">
-                      {item.problemTitle}
+                      {t(item.problemTitle)}
                     </h3>
                     <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                      {item.problemCopy}
+                      {t(item.problemCopy)}
                     </p>
                   </div>
 
@@ -367,13 +390,13 @@ export const LandingPage: React.FC = () => {
 
                   <div className="md:col-span-6 space-y-1 md:border-l md:border-[var(--border-subtle)] md:pl-6">
                     <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--positive)]">
-                      XakuFinance Approach
+                      {t("XakuFinance Approach")}
                     </div>
                     <h3 className="text-sm font-semibold text-[var(--text)]">
-                      {item.solutionTitle}
+                      {t(item.solutionTitle)}
                     </h3>
                     <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                      {item.solutionCopy}
+                      {t(item.solutionCopy)}
                     </p>
                   </div>
                 </div>
@@ -391,24 +414,25 @@ export const LandingPage: React.FC = () => {
             <div className="scroll-reveal flex flex-wrap items-end justify-between gap-4">
               <div className="max-w-2xl space-y-2">
                 <div className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-text)]">
-                  Interactive Financial Visualization
+                  {t("Interactive Financial Visualization")}
                 </div>
                 <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)]">
-                  Clarity built directly from double-entry journal postings
+                  {t("Clarity built directly from double-entry journal postings")}
                 </h2>
                 <p className="text-sm text-[var(--text-muted)] leading-relaxed">
-                  Switch display currencies or cash-flow series below to inspect how XakuFinance
-                  visualizes balances, forecasts, and expense share without losing precision.
+                  {t(
+                    "Switch display currencies or cash-flow series below to inspect how XakuFinance visualizes balances, forecasts, and expense share without losing precision."
+                  )}
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
                 <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--info-border)] bg-[var(--info-bg)] px-2.5 py-1 text-[11px] font-semibold text-[var(--info)]">
-                  Sample demonstration data
+                  {t("Sample demonstration data")}
                 </span>
                 <SegmentedControl
-                  ariaLabel="Showcase currency display mode"
-                  options={CURRENCY_SWITCH_OPTIONS}
+                  ariaLabel={t("Showcase currency display mode")}
+                  options={localizedCurrencyOptions}
                   value={sampleCurrencyMode}
                   onChange={setSampleCurrencyMode}
                   size="xs"
@@ -422,27 +446,27 @@ export const LandingPage: React.FC = () => {
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <h3 className="text-sm font-semibold text-[var(--text)]">
-                      Net Worth History &amp; Estimate
+                      {t("Net Worth History & Estimate")}
                     </h3>
                     <p className="text-xs text-[var(--text-muted)]">
-                      Solid ledger snapshots over backdrop volume bars + dashed continuation
+                      {t("Solid ledger snapshots over backdrop volume bars + dashed continuation")}
                     </p>
                   </div>
                   <TrendingUp className="w-4 h-4 text-[var(--accent-text)] shrink-0" />
                 </div>
                 <FinancialLineAreaChart
-                  labels={SAMPLE_NET_WORTH_LABELS}
+                  labels={localizedNetWorthLabels}
                   series={[
                     {
                       key: "actual",
-                      label: "Actual Net Worth",
+                      label: t("Actual Net Worth"),
                       color: "var(--chart-1)",
                       areaFill: true,
                       values: SAMPLE_ACTUAL_NET_WORTH,
                     },
                     {
                       key: "projected",
-                      label: "Estimated Continuation",
+                      label: t("Estimated Continuation"),
                       color: "var(--chart-income)",
                       dashed: true,
                       values: SAMPLE_PROJECTED_NET_WORTH,
@@ -453,7 +477,7 @@ export const LandingPage: React.FC = () => {
                   currencyMode={sampleCurrencyMode}
                   usdToKhrRate={SAMPLE_FX_RATE}
                   height={232}
-                  ariaLabel="Sample net worth history and estimated continuation chart"
+                  ariaLabel={t("Sample net worth history and estimated continuation chart")}
                   formatLabel={(raw) => raw}
                 />
               </div>
@@ -462,14 +486,14 @@ export const LandingPage: React.FC = () => {
               <div className="lg:col-span-6 rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
                 <div>
                   <h3 className="text-sm font-semibold text-[var(--text)]">
-                    Cash Flow Period Breakdown
+                    {t("Cash Flow Period Breakdown")}
                   </h3>
                   <p className="text-xs text-[var(--text-muted)]">
-                    Select Total income, Total expenses, or Net cash flow to re-animate columns
+                    {t("Select Total income, Total expenses, or Net cash flow to re-animate columns")}
                   </p>
                 </div>
                 <CashFlowForecastChart
-                  data={SAMPLE_CASHFLOW_PERIODS}
+                  data={localizedCashFlowPeriods}
                   totalIncome={24600}
                   totalExpense={14270}
                   netCashFlow={10330}
@@ -477,7 +501,7 @@ export const LandingPage: React.FC = () => {
                   currencyMode={sampleCurrencyMode}
                   usdToKhrRate={SAMPLE_FX_RATE}
                   height={208}
-                  ariaLabel="Sample interactive cash flow period chart"
+                  ariaLabel={t("Sample interactive cash flow period chart")}
                 />
               </div>
 
@@ -485,22 +509,22 @@ export const LandingPage: React.FC = () => {
               <div className="lg:col-span-6 rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
                 <div>
                   <h3 className="text-sm font-semibold text-[var(--text)]">
-                    Spending Breakdown Composition
+                    {t("Spending Breakdown Composition")}
                   </h3>
                   <p className="text-xs text-[var(--text-muted)]">
-                    Hover or focus any arc or category pill to isolate category spend
+                    {t("Hover or focus any arc or category pill to isolate category spend")}
                   </p>
                 </div>
                 <div className="flex flex-col sm:flex-row items-center gap-6">
                   <FinancialDonutChart
                     items={localizedExpenseSlices}
-                    centerTitle="Monthly Total"
+                    centerTitle={t("Monthly Total")}
                     centerValue={formatChartValue(2340, "USD", sampleCurrencyMode, SAMPLE_FX_RATE)}
-                    centerSubtext="4 categories"
+                    centerSubtext={t("4 categories")}
                     highlightedKey={highlightedCategory}
                     onHighlightKey={setHighlightedCategory}
                     size={172}
-                    ariaLabel="Sample spending composition donut chart"
+                    ariaLabel={t("Sample spending composition donut chart")}
                   />
                   <div className="grid grid-cols-1 gap-2 flex-1 w-full">
                     {localizedExpenseSlices.map((slice) => {
@@ -544,19 +568,19 @@ export const LandingPage: React.FC = () => {
               <div className="lg:col-span-6 rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
                 <div>
                   <h3 className="text-sm font-semibold text-[var(--text)]">
-                    Safe-to-Spend Waterfall Bridge
+                    {t("Safe-to-Spend Waterfall Bridge")}
                   </h3>
                   <p className="text-xs text-[var(--text-muted)]">
-                    Deducts fixed commitments &amp; goal earmarks before computing daily headroom
+                    {t("Deducts fixed commitments & goal earmarks before computing daily headroom")}
                   </p>
                 </div>
                 <WaterfallChart
-                  steps={SAMPLE_WATERFALL_STEPS}
+                  steps={localizedWaterfallSteps}
                   currency="USD"
                   currencyMode={sampleCurrencyMode}
                   usdToKhrRate={SAMPLE_FX_RATE}
                   height={210}
-                  ariaLabel="Sample safe to spend waterfall calculation chart"
+                  ariaLabel={t("Sample safe to spend waterfall calculation chart")}
                 />
               </div>
             </div>
@@ -568,16 +592,16 @@ export const LandingPage: React.FC = () => {
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-8">
             <div className="scroll-reveal max-w-2xl space-y-2">
               <div className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-text)]">
-                Core Capabilities
+                {t("Core Capabilities")}
               </div>
               <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)]">
-                Every workflow in one cohesive offline desk
+                {t("Every workflow in one cohesive offline desk")}
               </h2>
             </div>
 
             <div
               role="tablist"
-              aria-label="XakuFinance core capabilities"
+              aria-label={t("XakuFinance core capabilities")}
               className="scroll-reveal flex flex-wrap gap-2"
             >
               {CAPABILITY_PANELS.map((panel) => {
@@ -596,7 +620,7 @@ export const LandingPage: React.FC = () => {
                         : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:bg-[var(--surface-raised)] hover:text-[var(--text)]"
                     )}
                   >
-                    {panel.label}
+                    {t(panel.label)}
                   </button>
                 );
               })}
@@ -609,13 +633,13 @@ export const LandingPage: React.FC = () => {
               <div className="lg:col-span-7 space-y-4">
                 <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent-text)]">
                   <Sparkles className="w-3 h-3" />
-                  {activePanel.shortTag}
+                  {t(activePanel.shortTag)}
                 </span>
                 <h3 className="font-display text-xl sm:text-2xl font-bold text-[var(--text)]">
-                  {activePanel.headline}
+                  {t(activePanel.headline)}
                 </h3>
                 <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-                  {activePanel.summary}
+                  {t(activePanel.summary)}
                 </p>
                 <ul className="space-y-2.5 pt-1">
                   {activePanel.bullets.map((bullet) => (
@@ -624,7 +648,7 @@ export const LandingPage: React.FC = () => {
                       className="flex items-start gap-2.5 text-xs sm:text-[13px] text-[var(--text-secondary)]"
                     >
                       <CheckCircle2 className="w-4 h-4 text-[var(--positive)] shrink-0 mt-0.5" />
-                      <span>{bullet}</span>
+                      <span>{t(bullet)}</span>
                     </li>
                   ))}
                 </ul>
@@ -632,7 +656,7 @@ export const LandingPage: React.FC = () => {
 
               <div className="lg:col-span-5 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface-raised)] p-5 space-y-3">
                 <div className="text-xs font-semibold text-[var(--text)] border-b border-[var(--border-subtle)] pb-2.5">
-                  {activePanel.proofTitle}
+                  {t(activePanel.proofTitle)}
                 </div>
                 <div className="space-y-2.5">
                   {activePanel.proofRows.map((row) => (
@@ -640,7 +664,7 @@ export const LandingPage: React.FC = () => {
                       key={row.label}
                       className="flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface)] px-3 py-2.5 text-xs"
                     >
-                      <span className="text-[var(--text-muted)]">{row.label}</span>
+                      <span className="text-[var(--text-muted)]">{t(row.label)}</span>
                       <span
                         className={cn(
                           "font-mono font-semibold text-right",
@@ -651,7 +675,7 @@ export const LandingPage: React.FC = () => {
                             : "text-[var(--text)]"
                         )}
                       >
-                        {row.value}
+                        {t(row.value)}
                       </span>
                     </div>
                   ))}
@@ -671,27 +695,29 @@ export const LandingPage: React.FC = () => {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               <div className="scroll-reveal lg:col-span-5 space-y-3">
                 <div className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-text)]">
-                  Security &amp; Local Custody
+                  {t("Security & Local Custody")}
                 </div>
                 <h2
                   id="security-heading"
                   className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)]"
                 >
-                  Defense-in-depth local privacy with strict storage boundaries
+                  {t("Defense-in-depth local privacy with strict storage boundaries")}
                 </h2>
                 <p className="text-sm text-[var(--text-muted)] leading-relaxed">
-                  Built on an encrypted SQLCipher local vault with native Windows key custody and no
-                  background web servers, cloud sync, or third-party bank scrapers.
+                  {t(
+                    "Built on an encrypted SQLCipher local vault with native Windows key custody and no background web servers, cloud sync, or third-party bank scrapers."
+                  )}
                 </p>
 
                 <div className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-4 space-y-2 text-xs">
                   <div className="flex items-center gap-2 font-semibold text-[var(--text)]">
                     <Lock className="w-4 h-4 text-[var(--positive)]" />
-                    Strict Content Security Policy
+                    {t("Strict Content Security Policy")}
                   </div>
                   <p className="text-[var(--text-muted)] leading-relaxed">
-                    Zero outbound telemetry, analytics beacons, or external asset CDNs. All fonts,
-                    icons, and ledger queries execute strictly offline on your workstation.
+                    {t(
+                      "Zero outbound telemetry, analytics beacons, or external asset CDNs. All fonts, icons, and ledger queries execute strictly offline on your workstation."
+                    )}
                   </p>
                 </div>
               </div>
@@ -708,13 +734,13 @@ export const LandingPage: React.FC = () => {
                           <ShieldCheck className="w-4 h-4" aria-hidden="true" />
                         </span>
                         <span className="rounded-[var(--radius-sm)] border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-mono font-semibold text-[var(--accent-text)]">
-                          {item.badge}
+                          {t(item.badge)}
                         </span>
                       </div>
-                      <h3 className="text-sm font-semibold text-[var(--text)]">{item.title}</h3>
+                      <h3 className="text-sm font-semibold text-[var(--text)]">{t(item.title)}</h3>
                     </div>
                     <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                      {item.detail}
+                      {t(item.detail)}
                     </p>
                   </article>
                 ))}
@@ -729,20 +755,21 @@ export const LandingPage: React.FC = () => {
             <div className="scroll-reveal grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               <div className="lg:col-span-5 space-y-4">
                 <div className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-text)]">
-                  Open-Source Release · v1.0.0
+                  {t("Open-Source Release · v1.0.0")}
                 </div>
                 <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)]">
-                  Download XakuFinance for Windows
+                  {t("Download XakuFinance for Windows")}
                 </h2>
                 <p className="text-sm text-[var(--text-muted)] leading-relaxed">
-                  Verify installer integrity locally via PowerShell before launching your encrypted
-                  vault. Source code and build manifests are open for inspection on GitHub.
+                  {t(
+                    "Verify installer integrity locally via PowerShell before launching your encrypted vault. Source code and build manifests are open for inspection on GitHub."
+                  )}
                 </p>
 
                 <div className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-4 space-y-2 text-xs">
                   <div className="flex items-center gap-2 font-semibold text-[var(--text)]">
                     <Terminal className="w-3.5 h-3.5 text-[var(--accent-text)]" />
-                    PowerShell Checksum Verification
+                    {t("PowerShell Checksum Verification")}
                   </div>
                   <pre className="overflow-x-auto rounded-[var(--radius-sm)] bg-[var(--surface-sunken)] border border-[var(--border-subtle)] p-2.5 font-mono text-[11px] text-[var(--text-secondary)]">
                     Get-FileHash .\{activeInstaller.filename} -Algorithm SHA256
@@ -756,7 +783,7 @@ export const LandingPage: React.FC = () => {
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 font-medium text-[var(--accent-text)] hover:underline"
                   >
-                    <span>Release Notes v1.0.0</span>
+                    <span>{t("Release Notes v1.0.0")}</span>
                     <ExternalLink className="w-3.5 h-3.5" />
                   </a>
                   <a
@@ -765,7 +792,7 @@ export const LandingPage: React.FC = () => {
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 font-medium text-[var(--text-muted)] hover:text-[var(--text)] hover:underline"
                   >
-                    <span>All GitHub Releases</span>
+                    <span>{t("All GitHub Releases")}</span>
                     <ExternalLink className="w-3.5 h-3.5" />
                   </a>
                 </div>
@@ -790,13 +817,15 @@ export const LandingPage: React.FC = () => {
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-semibold text-[var(--text)]">
-                            {art.name}
+                            {t(art.name)}
                           </span>
                           <span className="text-[11px] font-mono text-[var(--text-muted)]">
                             {art.size}
                           </span>
                         </div>
-                        <p className="mt-1 text-[11px] text-[var(--text-muted)]">{art.subtitle}</p>
+                        <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+                          {t(art.subtitle)}
+                        </p>
                       </button>
                     );
                   })}
@@ -807,7 +836,7 @@ export const LandingPage: React.FC = () => {
                     <span className="font-mono font-semibold text-[var(--text)]">
                       {activeInstaller.filename}
                     </span>
-                    <span className="text-[var(--text-muted)]">{activeInstaller.notes}</span>
+                    <span className="text-[var(--text-muted)]">{t(activeInstaller.notes)}</span>
                   </div>
 
                   <div className="flex items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[11px]">
@@ -817,18 +846,18 @@ export const LandingPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={handleCopySha}
-                      aria-label="Copy SHA-256 checksum"
+                      aria-label={t("Copy SHA-256 checksum")}
                       className="inline-flex items-center gap-1 shrink-0 text-[var(--accent-text)] hover:underline cursor-pointer"
                     >
                       {copiedSha ? (
                         <>
                           <Check className="w-3.5 h-3.5" />
-                          <span>Copied</span>
+                          <span>{t("Copied")}</span>
                         </>
                       ) : (
                         <>
                           <Copy className="w-3.5 h-3.5" />
-                          <span>Copy</span>
+                          <span>{t("Copy")}</span>
                         </>
                       )}
                     </button>
@@ -839,7 +868,7 @@ export const LandingPage: React.FC = () => {
                     className="flex h-11 w-full items-center justify-center gap-2 rounded-[var(--radius-md)] bg-[#F0B90B] text-sm font-semibold text-[#0B0E11] hover:bg-[#F5C52B] transition-colors"
                   >
                     <Download className="w-4 h-4" />
-                    <span>Download {activeInstaller.filename}</span>
+                    <span>{t("Download {filename}", { filename: activeInstaller.filename })}</span>
                   </a>
                 </div>
               </div>
@@ -857,22 +886,22 @@ export const LandingPage: React.FC = () => {
               <div className="font-display font-bold text-[var(--text)]">
                 XakuFinance v1.0.0
               </div>
-              <div>Local-first encrypted personal finance for Windows.</div>
+              <div>{t("Local-first encrypted personal finance for Windows.")}</div>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-5">
             <a href="#architecture" className="hover:text-[var(--text)]">
-              Architecture
+              {t("Architecture")}
             </a>
             <a href="#analytics" className="hover:text-[var(--text)]">
-              Analytics
+              {t("Analytics")}
             </a>
             <a href="#capabilities" className="hover:text-[var(--text)]">
-              Capabilities
+              {t("Capabilities")}
             </a>
             <a href="#download" className="hover:text-[var(--text)]">
-              Download
+              {t("Download")}
             </a>
             <a
               href={GITHUB_REPO_URL}

@@ -19,6 +19,7 @@ import {
   TextInput,
 } from "@/components/ui";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 interface EditAccountDialogProps {
   account: Account | null;
@@ -29,6 +30,7 @@ const EditAccountForm: React.FC<{ account: Account; onClose: () => void }> = ({
   account,
   onClose,
 }) => {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const [name, setName] = useState(account.name);
   const [description, setDescription] = useState(account.description || "");
@@ -51,7 +53,7 @@ const EditAccountForm: React.FC<{ account: Account; onClose: () => void }> = ({
     },
     onError: (err: unknown) => {
       setErrMsg(
-        err instanceof IpcError || err instanceof Error ? err.message : "Failed to update account."
+        err instanceof IpcError || err instanceof Error ? err.message : t("Failed to update account.")
       );
     },
   });
@@ -67,7 +69,7 @@ const EditAccountForm: React.FC<{ account: Account; onClose: () => void }> = ({
     >
       {errMsg && <ErrorState message={errMsg} />}
 
-      <Field label="Account Name" required>
+      <Field label={t("Account Name")} required>
         {({ id }) => (
           <TextInput
             id={id}
@@ -79,14 +81,14 @@ const EditAccountForm: React.FC<{ account: Account; onClose: () => void }> = ({
         )}
       </Field>
 
-      <Field label="Description" optional>
+      <Field label={t("Description")} optional>
         {({ id }) => (
           <TextInput
             id={id}
             type="text"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="Optional account notes..."
+            placeholder={t("Optional account notes...")}
           />
         )}
       </Field>
@@ -95,39 +97,42 @@ const EditAccountForm: React.FC<{ account: Account; onClose: () => void }> = ({
         <CheckboxField
           checked={isSpendable}
           onChange={(e) => setIsSpendable(e.target.checked)}
-          label="Include in Safe-to-Spend liquidity"
+          label={t("Include in Safe-to-Spend liquidity")}
         />
         <CheckboxField
           checked={allowsNegative}
           onChange={(e) => setAllowsNegative(e.target.checked)}
-          label="Allow negative balance (overdraft)"
+          label={t("Allow negative balance (overdraft)")}
         />
       </div>
 
       <div className="flex justify-end gap-2 pt-3 border-t border-[var(--border)]">
         <Button variant="ghost" size="sm" onClick={onClose} disabled={mutation.isPending}>
-          Cancel
+          {t("Cancel")}
         </Button>
         <Button type="submit" variant="primary" size="sm" loading={mutation.isPending}>
-          {mutation.isPending ? "Saving..." : "Save Changes"}
+          {mutation.isPending ? t("Saving...") : t("Save Changes")}
         </Button>
       </div>
     </form>
   );
 };
 
-export const EditAccountDialog: React.FC<EditAccountDialogProps> = ({ account, onClose }) => (
-  <DialogShell
-    open={Boolean(account)}
-    onOpenChange={(open) => {
-      if (!open) onClose();
-    }}
-    title="Edit Account"
-    icon={<Pencil className="w-4 h-4" />}
-  >
-    {account && <EditAccountForm key={account.id} account={account} onClose={onClose} />}
-  </DialogShell>
-);
+export const EditAccountDialog: React.FC<EditAccountDialogProps> = ({ account, onClose }) => {
+  const { t } = useI18n();
+  return (
+    <DialogShell
+      open={Boolean(account)}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      title={t("Edit Account")}
+      icon={<Pencil className="w-4 h-4" />}
+    >
+      {account && <EditAccountForm key={account.id} account={account} onClose={onClose} />}
+    </DialogShell>
+  );
+};
 
 interface OpeningBalanceDialogProps {
   account: Account | null;
@@ -138,6 +143,7 @@ const OpeningBalanceForm: React.FC<{ account: Account; onClose: () => void }> = 
   account,
   onClose,
 }) => {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const [amount, setAmount] = useState("");
   const [asOf, setAsOf] = useState(
@@ -161,7 +167,7 @@ const OpeningBalanceForm: React.FC<{ account: Account; onClose: () => void }> = 
       setErrMsg(
         err instanceof IpcError || err instanceof Error
           ? err.message
-          : "Failed to set opening balance."
+          : t("Failed to set opening balance.")
       );
     },
   });
@@ -172,7 +178,7 @@ const OpeningBalanceForm: React.FC<{ account: Account; onClose: () => void }> = 
         e.preventDefault();
         const parsed = parseMoneyInput(amount, account.minor_unit ?? 2);
         if (!parsed.ok) {
-          setErrMsg("Enter a valid non-negative opening amount.");
+          setErrMsg(t("Enter a valid non-negative opening amount."));
           return;
         }
         mutation.mutate(parsed.serialized);
@@ -182,7 +188,7 @@ const OpeningBalanceForm: React.FC<{ account: Account; onClose: () => void }> = 
       {errMsg && <ErrorState message={errMsg} />}
 
       <div className="grid grid-cols-2 gap-3">
-        <Field label={`Amount (${account.currency})`} required>
+        <Field label={t("Amount ({currency})", { currency: account.currency })} required>
           {({ id }) => (
             <TextInput
               id={id}
@@ -196,7 +202,7 @@ const OpeningBalanceForm: React.FC<{ account: Account; onClose: () => void }> = 
             />
           )}
         </Field>
-        <Field label="As-Of Date" required>
+        <Field label={t("As-Of Date")} required>
           {({ id }) => (
             <TextInput
               id={id}
@@ -212,33 +218,42 @@ const OpeningBalanceForm: React.FC<{ account: Account; onClose: () => void }> = 
 
       <div className="flex justify-end gap-2 pt-3 border-t border-[var(--border)]">
         <Button variant="ghost" size="sm" onClick={onClose} disabled={mutation.isPending}>
-          Cancel
+          {t("Cancel")}
         </Button>
         <Button type="submit" variant="primary" size="sm" loading={mutation.isPending}>
-          {mutation.isPending ? "Posting..." : "Post Opening Balance"}
+          {mutation.isPending ? t("Posting...") : t("Post Opening Balance")}
         </Button>
       </div>
     </form>
   );
 };
 
-export const OpeningBalanceDialog: React.FC<OpeningBalanceDialogProps> = ({ account, onClose }) => (
-  <DialogShell
-    open={Boolean(account)}
-    onOpenChange={(open) => {
-      if (!open) onClose();
-    }}
-    title={account ? `Set Opening Balance · ${account.name}` : "Set Opening Balance"}
-    description={
-      account
-        ? `Posts an equity-backed opening balance entry (${account.currency}). Never counted as income.`
-        : undefined
-    }
-    icon={<Calendar className="w-4 h-4" />}
-  >
-    {account && <OpeningBalanceForm key={account.id} account={account} onClose={onClose} />}
-  </DialogShell>
-);
+export const OpeningBalanceDialog: React.FC<OpeningBalanceDialogProps> = ({ account, onClose }) => {
+  const { t } = useI18n();
+  return (
+    <DialogShell
+      open={Boolean(account)}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      title={
+        account
+          ? t("Set Opening Balance · {name}", { name: account.name })
+          : t("Set Opening Balance")
+      }
+      description={
+        account
+          ? t("Posts an equity-backed opening balance entry ({currency}). Never counted as income.", {
+              currency: account.currency,
+            })
+          : undefined
+      }
+      icon={<Calendar className="w-4 h-4" />}
+    >
+      {account && <OpeningBalanceForm key={account.id} account={account} onClose={onClose} />}
+    </DialogShell>
+  );
+};
 
 interface TransferHistoryDialogProps {
   open: boolean;
@@ -246,6 +261,7 @@ interface TransferHistoryDialogProps {
 }
 
 export const TransferHistoryDialog: React.FC<TransferHistoryDialogProps> = ({ open, onClose }) => {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const [includeArchived, setIncludeArchived] = useState(false);
 
@@ -272,15 +288,15 @@ export const TransferHistoryDialog: React.FC<TransferHistoryDialogProps> = ({ op
       onOpenChange={(val) => {
         if (!val) onClose();
       }}
-      title="Internal Transfers"
-      description="Review same-currency and cross-currency FX transfers between your accounts."
+      title={t("Internal Transfers")}
+      description={t("Review same-currency and cross-currency FX transfers between your accounts.")}
       icon={<ArrowRightLeft className="w-4 h-4" />}
       size="xl"
     >
       <div className="space-y-3">
         <div className="flex justify-end">
           <CheckboxField
-            label="Show reversed"
+            label={t("Show reversed")}
             checked={includeArchived}
             onChange={(e) => setIncludeArchived(e.target.checked)}
           />
@@ -293,8 +309,8 @@ export const TransferHistoryDialog: React.FC<TransferHistoryDialogProps> = ({ op
           </div>
         ) : transfers.length === 0 ? (
           <EmptyState
-            title="No transfers recorded yet"
-            description="Transfer balances between your accounts to view movement history here."
+            title={t("No transfers recorded yet")}
+            description={t("Transfer balances between your accounts to view movement history here.")}
             dashed
           />
         ) : (
@@ -314,10 +330,10 @@ export const TransferHistoryDialog: React.FC<TransferHistoryDialogProps> = ({ op
                     <span>{tr.source_account.name}</span>
                     <span className="text-[var(--accent-text)]">→</span>
                     <span>{tr.destination_account.name}</span>
-                    {tr.is_archived && <StatusBadge tone="neutral">Reversed</StatusBadge>}
+                    {tr.is_archived && <StatusBadge tone="neutral">{t("Reversed")}</StatusBadge>}
                   </div>
                   <div className="text-[11px] font-mono text-[var(--text-muted)]">
-                    {tr.occurred_on} · Rate {tr.rate}
+                    {tr.occurred_on} · {t("Rate {rate}", { rate: tr.rate })}
                     {tr.notes ? ` · ${tr.notes}` : ""}
                   </div>
                 </div>
@@ -337,8 +353,8 @@ export const TransferHistoryDialog: React.FC<TransferHistoryDialogProps> = ({ op
                       disabled={archiveMutation.isPending}
                       onClick={() => archiveMutation.mutate(tr.id)}
                       className="p-1.5 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--negative)] hover:border-[var(--negative-border)] cursor-pointer transition-colors"
-                      title="Reverse / archive transfer"
-                      aria-label="Reverse transfer"
+                      title={t("Reverse / archive transfer")}
+                      aria-label={t("Reverse transfer")}
                     >
                       <Archive className="w-3.5 h-3.5" />
                     </button>

@@ -16,6 +16,7 @@ import {
   ProgressTone,
   StatusBadge,
 } from "@/components/ui";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 interface EmergencyFundCardProps {
   status: EmergencyFundStatus;
@@ -26,6 +27,7 @@ export const EmergencyFundCard: React.FC<EmergencyFundCardProps> = ({
   status,
   onConfigure,
 }) => {
+  const { t } = useI18n();
   const isFunded = status.progress_percent >= 100;
   const tone: ProgressTone = isFunded
     ? "positive"
@@ -39,10 +41,10 @@ export const EmergencyFundCard: React.FC<EmergencyFundCardProps> = ({
       : "0.0";
 
   const sourceLabel = status.designated_account_name
-    ? `Account: ${status.designated_account_name}`
+    ? t("Account: {name}", { name: status.designated_account_name })
     : status.designated_goal_name
-    ? `Savings Goal: ${status.designated_goal_name}`
-    : "No backing account or goal designated";
+    ? t("Savings Goal: {name}", { name: status.designated_goal_name })
+    : t("No backing account or goal designated");
 
   return (
     <Card>
@@ -54,7 +56,7 @@ export const EmergencyFundCard: React.FC<EmergencyFundCardProps> = ({
             </div>
             <div>
               <h2 className="text-lg font-bold text-[var(--text)]">
-                Emergency Fund Safety Net
+                {t("Emergency Fund Safety Net")}
               </h2>
               <div className="flex items-center gap-2 mt-1 flex-wrap">
                 <span
@@ -62,10 +64,12 @@ export const EmergencyFundCard: React.FC<EmergencyFundCardProps> = ({
                   className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-raised)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]"
                 >
                   <Activity className="w-3 h-3 text-[var(--accent-text)]" />
-                  {status.is_override ? "Manual Override" : "90-Day Lookback"}
+                  {status.is_override ? t("Manual Override") : t("90-Day Lookback")}
                 </span>
                 <span className="text-xs text-[var(--text-muted)]">
-                  Target: {status.target_months} months essential living costs
+                  {t("Target: {months} months essential living costs", {
+                    months: status.target_months,
+                  })}
                 </span>
               </div>
             </div>
@@ -77,7 +81,7 @@ export const EmergencyFundCard: React.FC<EmergencyFundCardProps> = ({
             onClick={onConfigure}
             leftIcon={<SlidersHorizontal className="w-3.5 h-3.5" />}
           >
-            Configure
+            {t("Configure")}
           </Button>
         </div>
 
@@ -88,10 +92,12 @@ export const EmergencyFundCard: React.FC<EmergencyFundCardProps> = ({
           >
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
             <div>
-              <div className="font-semibold">Shared Balance Overlap Detected</div>
+              <div className="font-semibold">{t("Shared Balance Overlap Detected")}</div>
               <p className="mt-0.5 leading-relaxed opacity-90">
                 {status.conflict_details ||
-                  "The designated emergency account also carries earmarked savings goals. Verify available liquidity."}
+                  t(
+                    "The designated emergency account also carries earmarked savings goals. Verify available liquidity."
+                  )}
               </p>
             </div>
           </div>
@@ -100,39 +106,39 @@ export const EmergencyFundCard: React.FC<EmergencyFundCardProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-raised)] p-4">
           <div>
             <div className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
-              Current Reserve
+              {t("Current Reserve")}
             </div>
             <div className="mt-1 text-2xl font-bold font-tabular text-[var(--text)]">
               ${status.current_savings}
             </div>
             <div className="text-xs text-[var(--text-muted)] font-tabular mt-0.5">
-              of ${status.target_amount} target
+              {t("of ${amount} target", { amount: status.target_amount })}
             </div>
           </div>
 
           <div>
             <div className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
-              Estimated Coverage
+              {t("Estimated Coverage")}
             </div>
             <div className="mt-1 text-2xl font-bold font-tabular text-[var(--accent-text)]">
-              {coverageMonths} mo
+              {t("{months} mo", { months: coverageMonths })}
             </div>
             <div className="text-xs text-[var(--text-muted)] font-tabular mt-0.5">
-              Goal: {status.target_months} months
+              {t("Goal: {months} months", { months: status.target_months })}
             </div>
           </div>
 
           <div className="sm:text-right">
             <div className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
-              Monthly Essentials
+              {t("Monthly Essentials")}
             </div>
             <div className="mt-1 text-lg font-semibold font-tabular text-[var(--text)]">
-              ${status.monthly_essential_expense}/mo
+              {t("${amount}/mo", { amount: status.monthly_essential_expense })}
             </div>
             <div className="text-xs text-[var(--text-muted)] mt-0.5">
               {status.is_override
-                ? `Computed: $${status.computed_monthly_expense}/mo`
-                : `Avg across last ${status.lookback_days} days`}
+                ? t("Computed: ${amount}/mo", { amount: status.computed_monthly_expense })
+                : t("Avg across last {days} days", { days: status.lookback_days })}
             </div>
           </div>
         </div>
@@ -143,14 +149,14 @@ export const EmergencyFundCard: React.FC<EmergencyFundCardProps> = ({
               {status.progress_percent.toFixed(1)}%
             </span>
             <span className="font-tabular text-[var(--text-muted)]">
-              Remaining needed: ${status.remaining_target}
+              {t("Remaining needed: ${amount}", { amount: status.remaining_target })}
             </span>
           </div>
           <ProgressIndicator
             value={status.progress_percent}
             max={100}
             tone={tone}
-            label="Emergency fund coverage progress"
+            label={t("Emergency fund coverage progress")}
             height="lg"
           />
         </div>
@@ -159,18 +165,20 @@ export const EmergencyFundCard: React.FC<EmergencyFundCardProps> = ({
           <div className="flex items-start gap-2">
             <Landmark className="w-4 h-4 text-[var(--accent-text)] shrink-0 mt-0.5" />
             <div>
-              <div className="font-semibold text-[var(--text)]">Backing Liquidity</div>
+              <div className="font-semibold text-[var(--text)]">{t("Backing Liquidity")}</div>
               <div className="text-[var(--text-muted)] mt-0.5">{sourceLabel}</div>
             </div>
           </div>
           <div className="flex items-start gap-2">
             <Target className="w-4 h-4 text-[var(--info)] shrink-0 mt-0.5" />
             <div>
-              <div className="font-semibold text-[var(--text)]">Essential Baseline</div>
+              <div className="font-semibold text-[var(--text)]">{t("Essential Baseline")}</div>
               <div className="text-[var(--text-muted)] mt-0.5">
                 {status.is_override
-                  ? "Using your custom manual monthly essential expense override."
-                  : `Derived from essential spending transactions over the past ${status.lookback_days} days.`}
+                  ? t("Using your custom manual monthly essential expense override.")
+                  : t("Derived from essential spending transactions over the past {days} days.", {
+                      days: status.lookback_days,
+                    })}
               </div>
             </div>
           </div>
@@ -178,7 +186,7 @@ export const EmergencyFundCard: React.FC<EmergencyFundCardProps> = ({
 
         {isFunded && (
           <StatusBadge tone="positive">
-            Full {status.target_months}-month safety net funded
+            {t("Full {months}-month safety net funded", { months: status.target_months })}
           </StatusBadge>
         )}
       </CardContent>

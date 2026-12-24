@@ -25,6 +25,7 @@ import {
   SelectInput,
   TextInput,
 } from "@/components/ui";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 interface ImportWizardDialogProps {
   open: boolean;
@@ -46,6 +47,7 @@ export const ImportWizardDialog: React.FC<ImportWizardDialogProps> = ({
   onOpenChange,
   accounts,
 }) => {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const activeAccounts = accounts.filter((a) => !a.is_archived);
 
@@ -98,31 +100,31 @@ export const ImportWizardDialog: React.FC<ImportWizardDialogProps> = ({
     setErrorMessage(null);
     if (!isTauriRuntime()) {
       setErrorMessage(
-        "Native file picker requires the desktop runtime. Enter a statement path below to preview."
+        t("Native file picker requires the desktop runtime. Enter a statement path below to preview.")
       );
       return;
     }
     try {
       const selected = await openFileDialog({
         multiple: false,
-        title: "Select Bank Statement (CSV or TSV)",
-        filters: [{ name: "Statements", extensions: ["csv", "tsv", "txt"] }],
+        title: t("Select Bank Statement (CSV or TSV)"),
+        filters: [{ name: t("Statements"), extensions: ["csv", "tsv", "txt"] }],
       });
       if (typeof selected === "string" && selected) {
         setFilePath(selected);
       }
     } catch (err: unknown) {
-      setErrorMessage(err instanceof Error ? err.message : "Failed to open file picker.");
+      setErrorMessage(err instanceof Error ? err.message : t("Failed to open file picker."));
     }
   };
 
   const handlePreviewFile = async () => {
     if (!accountId) {
-      setErrorMessage("Please select a target account.");
+      setErrorMessage(t("Please select a target account."));
       return;
     }
     if (!filePath.trim()) {
-      setErrorMessage("Please select a CSV/TSV file path.");
+      setErrorMessage(t("Please select a CSV/TSV file path."));
       return;
     }
     setIsBusy(true);
@@ -136,7 +138,7 @@ export const ImportWizardDialog: React.FC<ImportWizardDialogProps> = ({
       setMapping(preview.suggested_mapping || { date: "", amount: "", title: "" });
       setStep(2);
     } catch (err: unknown) {
-      setErrorMessage(err instanceof Error ? err.message : "Failed to parse statement file.");
+      setErrorMessage(err instanceof Error ? err.message : t("Failed to parse statement file."));
     } finally {
       setIsBusy(false);
     }
@@ -152,7 +154,7 @@ export const ImportWizardDialog: React.FC<ImportWizardDialogProps> = ({
       queryClient.invalidateQueries({ queryKey: ["import-records", job.id] });
       setStep(3);
     } catch (err: unknown) {
-      setErrorMessage(err instanceof Error ? err.message : "Failed to stage statement rows.");
+      setErrorMessage(err instanceof Error ? err.message : t("Failed to stage statement rows."));
     } finally {
       setIsBusy(false);
     }
@@ -162,13 +164,13 @@ export const ImportWizardDialog: React.FC<ImportWizardDialogProps> = ({
     <DialogShell
       open={open}
       onOpenChange={handleOpenChange}
-      title="Import Bank Statement"
-      description="Preview columns, verify suspected duplicates, and commit clean entries into the ledger."
+      title={t("Import Bank Statement")}
+      description={t("Preview columns, verify suspected duplicates, and commit clean entries into the ledger.")}
       icon={<UploadCloud className="w-4 h-4" />}
       size="xl"
     >
       <div className="space-y-5">
-        <nav aria-label="Import progress" className="grid grid-cols-4 gap-2">
+        <nav aria-label={t("Import progress")} className="grid grid-cols-4 gap-2">
           {STEP_LABELS.map((item) => {
             const isActive = step === item.step;
             const isDone = step > item.step;
@@ -186,7 +188,7 @@ export const ImportWizardDialog: React.FC<ImportWizardDialogProps> = ({
                 <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-current text-[10px] font-tabular">
                   {isDone ? "✓" : item.step}
                 </span>
-                <span className="truncate">{item.label}</span>
+                <span className="truncate">{t(item.label)}</span>
               </div>
             );
           })}
@@ -201,7 +203,7 @@ export const ImportWizardDialog: React.FC<ImportWizardDialogProps> = ({
 
         {step === 1 && (
           <div className="space-y-4">
-            <Field label="Target Account" required>
+            <Field label={t("Target Account")} required>
               {({ id, describedBy }) => (
                 <SelectInput
                   id={id}
@@ -219,8 +221,8 @@ export const ImportWizardDialog: React.FC<ImportWizardDialogProps> = ({
             </Field>
 
             <Field
-              label="Statement File (CSV / TSV)"
-              hint="No data leaves your device. All parsing and duplicate checks run locally in Rust."
+              label={t("Statement File (CSV / TSV)")}
+              hint={t("No data leaves your device. All parsing and duplicate checks run locally in Rust.")}
               required
             >
               {({ id, describedBy }) => (
@@ -241,7 +243,7 @@ export const ImportWizardDialog: React.FC<ImportWizardDialogProps> = ({
                     onClick={handlePickFile}
                     leftIcon={<FolderOpen className="w-4 h-4" />}
                   >
-                    Browse
+                    {t("Browse")}
                   </Button>
                 </div>
               )}
@@ -249,7 +251,7 @@ export const ImportWizardDialog: React.FC<ImportWizardDialogProps> = ({
 
             <div className="flex justify-end gap-2.5 pt-4 border-t border-[var(--border-subtle)]">
               <Button type="button" variant="secondary" onClick={() => handleOpenChange(false)}>
-                Cancel
+                {t("Cancel")}
               </Button>
               <Button
                 type="button"
@@ -258,7 +260,7 @@ export const ImportWizardDialog: React.FC<ImportWizardDialogProps> = ({
                 onClick={handlePreviewFile}
                 rightIcon={<ArrowRight className="w-4 h-4" />}
               >
-                {isBusy ? "Reading File..." : "Preview Columns"}
+                {isBusy ? t("Reading File...") : t("Preview Columns")}
               </Button>
             </div>
           </div>
@@ -268,9 +270,9 @@ export const ImportWizardDialog: React.FC<ImportWizardDialogProps> = ({
           <div className="space-y-4">
             <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
               <span>
-                File: <strong className="text-[var(--text)] font-mono">{fileName}</strong>
+                {t("File:")} <strong className="text-[var(--text)] font-mono">{fileName}</strong>
               </span>
-              <span className="font-tabular">{totalRows} rows detected</span>
+              <span className="font-tabular">{t("{count} rows detected", { count: totalRows })}</span>
             </div>
 
             <ColumnMappingStep
@@ -284,7 +286,7 @@ export const ImportWizardDialog: React.FC<ImportWizardDialogProps> = ({
             {sampleRows.length > 0 && (
               <div className="space-y-1.5">
                 <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                  Sample Preview (first {Math.min(3, sampleRows.length)} rows)
+                  {t("Sample Preview (first {count} rows)", { count: Math.min(3, sampleRows.length) })}
                 </div>
                 <div className="overflow-x-auto rounded-[var(--radius-md)] border border-[var(--border-subtle)]">
                   <table className="w-full text-left text-[11px] font-mono">
@@ -336,16 +338,16 @@ export const ImportWizardDialog: React.FC<ImportWizardDialogProps> = ({
               <CheckCircle2 className="w-6 h-6" />
             </div>
             <div>
-              <h4 className="text-lg font-bold text-[var(--text)]">Import Complete</h4>
+              <h4 className="text-lg font-bold text-[var(--text)]">{t("Import Complete")}</h4>
               <p className="text-xs text-[var(--text-muted)] mt-1">
-                {completedJob.imported_count} transaction(s) from{" "}
-                <span className="font-mono text-[var(--text)]">{completedJob.file_name}</span> have
-                been posted into your ledger.
+                {t("{count} transaction(s) from", { count: completedJob.imported_count })}{" "}
+                <span className="font-mono text-[var(--text)]">{completedJob.file_name}</span>{" "}
+                {t("have been posted into your ledger.")}
               </p>
             </div>
             <div className="flex justify-center pt-2">
               <Button variant="primary" size="md" onClick={() => handleOpenChange(false)}>
-                Done
+                {t("Done")}
               </Button>
             </div>
           </div>

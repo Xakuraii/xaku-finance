@@ -19,6 +19,7 @@ import {
 } from "../api/notifications-api";
 import { queryKeys } from "@/lib/query-keys";
 import { Button, DrawerShell, EmptyState, Skeleton, StatusBadge } from "@/components/ui";
+import { useI18n } from "@/lib/i18n/i18n-context";
 import { cn } from "@/lib/utils";
 
 interface NotificationDrawerProps {
@@ -43,6 +44,7 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
   onOpenChange,
   unreadCount,
 }) => {
+  const { t } = useI18n();
   const [filter, setFilter] = useState<FilterCategory>("all");
   const queryClient = useQueryClient();
 
@@ -94,20 +96,20 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
     if (severity === "critical") {
       return (
         <StatusBadge tone="negative" icon={<AlertCircle className="w-3 h-3" />}>
-          Critical
+          {t("Critical")}
         </StatusBadge>
       );
     }
     if (severity === "warning") {
       return (
         <StatusBadge tone="warning" icon={<AlertTriangle className="w-3 h-3" />}>
-          Warning
+          {t("Warning")}
         </StatusBadge>
       );
     }
     return (
       <StatusBadge tone="accent" icon={<Info className="w-3 h-3" />}>
-        Info
+        {t("Info")}
       </StatusBadge>
     );
   };
@@ -133,13 +135,13 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
       icon={<Bell className="w-4 h-4" />}
       title={
         <span className="inline-flex items-center gap-2">
-          <span>Notifications</span>
+          <span>{t("Notifications")}</span>
           {unreadCount > 0 && (
-            <StatusBadge tone="accent">{unreadCount} new</StatusBadge>
+            <StatusBadge tone="accent">{t("{count} new", { count: unreadCount })}</StatusBadge>
           )}
         </span>
       }
-      description="Financial alerts, budget thresholds, and reminders"
+      description={t("Financial alerts, budget thresholds, and reminders")}
       headerActions={
         unreadCount > 0 ? (
           <Button
@@ -149,7 +151,7 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
             disabled={markAllReadMutation.isPending}
             onClick={() => markAllReadMutation.mutate()}
           >
-            Mark all read
+            {t("Mark all read")}
           </Button>
         ) : undefined
       }
@@ -158,7 +160,7 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
         {/* Filter Bar */}
         <div
           role="group"
-          aria-label="Filter notifications"
+          aria-label={t("Filter notifications")}
           className="flex items-center gap-1.5 overflow-x-auto pb-2 border-b border-[var(--border)]"
         >
           {FILTERS.map((item) => {
@@ -176,7 +178,7 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
                     : "text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-raised)]"
                 )}
               >
-                {item.label}
+                {t(item.label)}
               </button>
             );
           })}
@@ -192,11 +194,11 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
         ) : notifications.length === 0 ? (
           <EmptyState
             icon={<Bell className="w-5 h-5" />}
-            title="You are all caught up"
+            title={t("You are all caught up")}
             description={
               filter === "unread"
-                ? "No unread notifications at this time."
-                : "No notifications match this filter."
+                ? t("No unread notifications at this time.")
+                : t("No notifications match this filter.")
             }
             dashed
           />
@@ -229,7 +231,7 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
                       {!notif.read_at && (
                         <span
                           className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] shrink-0"
-                          title="Unread"
+                          title={t("Unread")}
                         />
                       )}
                     </div>
@@ -246,7 +248,7 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
                           className="inline-flex items-center gap-1 font-medium text-[var(--accent-text)] hover:underline cursor-pointer disabled:opacity-50"
                         >
                           <Check className="w-3 h-3" />
-                          Mark read
+                          {t("Mark read")}
                         </button>
                       )}
                     </div>

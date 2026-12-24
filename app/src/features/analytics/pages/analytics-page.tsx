@@ -9,6 +9,7 @@ import { ReportsView } from "../components/reports-view";
 import { RecurringObligationsPanel } from "../components/recurring-obligations-panel";
 import { SmartInsightsPanel } from "../components/smart-insights-panel";
 import { useWorkspace } from "@/lib/workspace-context";
+import { useI18n } from "@/lib/i18n/i18n-context";
 import { PageHeader, SegmentedControl } from "@/components/ui";
 import {
   BarChart3,
@@ -37,6 +38,7 @@ const SPENDING_PERIOD_OPTIONS: Array<{ value: SpendingPeriod; label: string }> =
 ];
 
 export const AnalyticsPage: React.FC = () => {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const { workspace } = useWorkspace();
   const [activeTab, setActiveTab] = useState<AnalyticsSection>("net_worth");
@@ -59,13 +61,13 @@ export const AnalyticsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Analytics"
-        subtitle="Review net worth history, safe-to-spend liquidity, financial statements, and deterministic insights."
+        title={t("Analytics")}
+        subtitle={t("Review net worth history, safe-to-spend liquidity, financial statements, and deterministic insights.")}
         icon={<BarChart3 className="w-5 h-5" />}
         actions={
           <SegmentedControl
-            ariaLabel="Analytics sections"
-            options={SECTION_TABS}
+            ariaLabel={t("Analytics sections")}
+            options={SECTION_TABS.map((tab) => ({ ...tab, label: t(tab.label) }))}
             value={activeTab}
             onChange={setActiveTab}
           />
@@ -106,11 +108,11 @@ export const AnalyticsPage: React.FC = () => {
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs text-[var(--text-muted)]">
-              Period: <span className="font-mono text-[var(--text)]">{fromDate || "All history"} → {toDate}</span>
+              {t("Period:")} <span className="font-mono text-[var(--text)]">{fromDate || t("All history")} → {toDate}</span>
             </p>
             <SegmentedControl
-              ariaLabel="Spending analysis period"
-              options={SPENDING_PERIOD_OPTIONS}
+              ariaLabel={t("Spending analysis period")}
+              options={SPENDING_PERIOD_OPTIONS.map((opt) => ({ ...opt, label: t(opt.label) }))}
               value={period}
               onChange={setPeriod}
               size="xs"

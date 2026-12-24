@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { CurrencyDisplayMode } from "@/lib/currency-context";
 import { UI_EASE_OUT } from "@/components/ui/motion-primitives";
 import { formatChartValue, formatCompactAxis, useChartWidth } from "./chart-theme";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 export interface LineSeriesConfig {
   key: string;
@@ -45,6 +46,7 @@ export const FinancialLineAreaChart: React.FC<FinancialLineAreaChartProps> = ({
   onPointInspect,
   formatLabel = (raw) => (raw.length >= 10 ? raw.slice(5) : raw),
 }) => {
+  const { t } = useI18n();
   const containerRef = useRef<HTMLDivElement>(null);
   const svgWidth = useChartWidth(containerRef, 680);
   const gradId = useId().replace(/:/g, "");
@@ -119,7 +121,9 @@ export const FinancialLineAreaChart: React.FC<FinancialLineAreaChartProps> = ({
       ref={containerRef}
       tabIndex={0}
       role="application"
-      aria-label={`${ariaLabel}. Use left and right arrow keys to inspect data points.`}
+      aria-label={t("{label}. Use left and right arrow keys to inspect data points.", {
+        label: ariaLabel,
+      })}
       onKeyDown={handleKeyDown}
       onMouseLeave={() => setInspect(null)}
       className="relative w-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] rounded-[var(--radius-md)]"
@@ -153,7 +157,7 @@ export const FinancialLineAreaChart: React.FC<FinancialLineAreaChartProps> = ({
                 <span className="opacity-80">{s.label}:</span>
                 <span className="font-semibold">
                   {val === null || val === undefined
-                    ? "No data"
+                    ? t("No data")
                     : formatChartValue(val, currency, currencyMode, usdToKhrRate)}
                 </span>
                 {deltaPct !== null && Number.isFinite(deltaPct) && (

@@ -1,12 +1,14 @@
 import React from "react";
 import { Check, Monitor, Moon, Sun } from "lucide-react";
 import { ThemeMode, useTheme } from "@/lib/theme-context";
+import { useI18n } from "@/lib/i18n/i18n-context";
 import { cn } from "@/lib/utils";
 
 interface ThemeOptionCardProps {
   mode: ThemeMode;
   title: string;
   subtitle: string;
+  activeLabel: string;
   selected: boolean;
   onSelect: (e: React.MouseEvent<HTMLButtonElement>) => void;
   preview: React.ReactNode;
@@ -16,6 +18,7 @@ const ThemeOptionCard: React.FC<ThemeOptionCardProps> = ({
   mode,
   title,
   subtitle,
+  activeLabel,
   selected,
   onSelect,
   preview,
@@ -58,7 +61,7 @@ const ThemeOptionCard: React.FC<ThemeOptionCardProps> = ({
       </div>
       {selected && (
         <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--accent-text)]">
-          Active
+          {activeLabel}
         </span>
       )}
     </div>
@@ -74,6 +77,7 @@ export const ThemePreviewPicker: React.FC<ThemePreviewPickerProps> = ({
   onThemeSelected,
 }) => {
   const { theme, setTheme } = useTheme();
+  const { t } = useI18n();
 
   const handleSelect = (mode: ThemeMode, e: React.MouseEvent<HTMLButtonElement>) => {
     setTheme(mode, e.currentTarget);
@@ -83,13 +87,14 @@ export const ThemePreviewPicker: React.FC<ThemePreviewPickerProps> = ({
   return (
     <div
       role="group"
-      aria-label="Interface theme appearance"
+      aria-label={t("Interface theme appearance")}
       className="grid grid-cols-1 sm:grid-cols-3 gap-3"
     >
       <ThemeOptionCard
         mode="light"
-        title="Alabaster Light"
-        subtitle="Warm #F6F4EF paper canvas with dark-gold contrast."
+        title={t("Alabaster Light")}
+        subtitle={t("Warm #F6F4EF paper canvas with dark-gold contrast.")}
+        activeLabel={t("Active")}
         selected={theme === "light"}
         onSelect={(e) => handleSelect("light", e)}
         preview={
@@ -119,8 +124,9 @@ export const ThemePreviewPicker: React.FC<ThemePreviewPickerProps> = ({
 
       <ThemeOptionCard
         mode="dark"
-        title="Obsidian Dark"
-        subtitle="Deep #0B0E11 canvas with layered charcoal cards."
+        title={t("Obsidian Dark")}
+        subtitle={t("Deep #0B0E11 canvas with layered charcoal cards.")}
+        activeLabel={t("Active")}
         selected={theme === "dark"}
         onSelect={(e) => handleSelect("dark", e)}
         preview={
@@ -150,8 +156,9 @@ export const ThemePreviewPicker: React.FC<ThemePreviewPickerProps> = ({
 
       <ThemeOptionCard
         mode="system"
-        title="System Sync"
-        subtitle="Automatically tracks Windows light or dark mode."
+        title={t("System Sync")}
+        subtitle={t("Automatically tracks Windows light or dark mode.")}
+        activeLabel={t("Active")}
         selected={theme === "system"}
         onSelect={(e) => handleSelect("system", e)}
         preview={

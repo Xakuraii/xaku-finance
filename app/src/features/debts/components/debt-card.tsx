@@ -19,6 +19,24 @@ import {
   ProgressIndicator,
   StatusBadge,
 } from "@/components/ui";
+import { useI18n } from "@/lib/i18n/i18n-context";
+
+const LIABILITY_TYPE_LABELS: Record<string, string> = {
+  personal_loan: "personal loan",
+  student_loan: "student loan",
+  credit_card: "credit card",
+  mortgage: "mortgage",
+  family_loan: "family loan",
+  other: "other",
+};
+
+const INTEREST_TYPE_LABELS: Record<string, string> = {
+  simple: "simple",
+  compound: "compound",
+  fixed: "fixed",
+  variable: "variable",
+  none: "none",
+};
 
 interface DebtCardProps {
   liability: Liability;
@@ -41,8 +59,15 @@ export const DebtCard: React.FC<DebtCardProps> = ({
   onArchive,
   onRestore,
 }) => {
+  const { t } = useI18n();
   const isPaidOff =
     liability.status === "paid_off" || liability.outstanding_principal_minor <= 0;
+  const liabilityTypeLabel = LIABILITY_TYPE_LABELS[liability.liability_type]
+    ? t(LIABILITY_TYPE_LABELS[liability.liability_type])
+    : liability.liability_type.replace(/_/g, " ");
+  const interestTypeLabel = INTEREST_TYPE_LABELS[liability.interest_type]
+    ? t(INTEREST_TYPE_LABELS[liability.interest_type])
+    : liability.interest_type;
 
   return (
     <Card
@@ -74,14 +99,14 @@ export const DebtCard: React.FC<DebtCardProps> = ({
                 </h3>
                 {liability.interest_rate && (
                   <StatusBadge tone="warning" className="font-tabular">
-                    {parseFloat(liability.interest_rate)}% APR
+                    {t("{rate}% APR", { rate: parseFloat(liability.interest_rate) })}
                   </StatusBadge>
                 )}
               </div>
 
               <div className="flex items-center gap-2 mt-1 text-xs text-[var(--text-muted)] flex-wrap">
                 <span className="capitalize">
-                  {liability.liability_type.replace(/_/g, " ")}
+                  {liabilityTypeLabel}
                 </span>
                 {liability.lender && (
                   <>
@@ -97,7 +122,7 @@ export const DebtCard: React.FC<DebtCardProps> = ({
                     <span aria-hidden="true">·</span>
                     <span className="inline-flex items-center gap-1 font-tabular">
                       <Calendar className="w-3 h-3" />
-                      Due {liability.next_due_date}
+                      {t("Due {date}", { date: liability.next_due_date })}
                     </span>
                   </>
                 )}
@@ -111,7 +136,7 @@ export const DebtCard: React.FC<DebtCardProps> = ({
               className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--positive-border)] bg-[var(--positive-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--positive)] shrink-0"
             >
               <CheckCircle2 className="w-3 h-3" />
-              Paid Off
+              {t("Paid Off")}
             </span>
           )}
         </div>
@@ -119,7 +144,7 @@ export const DebtCard: React.FC<DebtCardProps> = ({
         <div className="grid grid-cols-3 gap-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-raised)] p-3">
           <div>
             <div className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
-              Outstanding
+              {t("Outstanding")}
             </div>
             <div
               className={`mt-0.5 text-base font-bold font-tabular ${
@@ -133,7 +158,7 @@ export const DebtCard: React.FC<DebtCardProps> = ({
 
           <div>
             <div className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
-              Principal Paid
+              {t("Principal Paid")}
             </div>
             <div className="mt-0.5 text-sm font-semibold font-tabular text-[var(--positive)]">
               {liability.paid_principal} {liability.currency}
@@ -142,7 +167,7 @@ export const DebtCard: React.FC<DebtCardProps> = ({
 
           <div className="text-right">
             <div className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
-              Original Loan
+              {t("Original Loan")}
             </div>
             <div className="mt-0.5 text-xs font-medium font-tabular text-[var(--text-secondary)]">
               {liability.original_principal} {liability.currency}
@@ -153,17 +178,17 @@ export const DebtCard: React.FC<DebtCardProps> = ({
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-xs">
             <span className="font-semibold font-tabular text-[var(--text)]">
-              {liability.progress_percent.toFixed(1)}% repaid
+              {t("{percent}% repaid", { percent: liability.progress_percent.toFixed(1) })}
             </span>
             <span className="text-[11px] text-[var(--text-muted)] capitalize">
-              Interest: {liability.interest_type}
+              {t("Interest: {type}", { type: interestTypeLabel })}
             </span>
           </div>
           <ProgressIndicator
             value={liability.progress_percent}
             max={100}
             tone={isPaidOff ? "positive" : "accent"}
-            label={`${liability.name} payoff progress`}
+            label={t("{name} payoff progress", { name: liability.name })}
             height="md"
           />
         </div>
@@ -181,7 +206,7 @@ export const DebtCard: React.FC<DebtCardProps> = ({
                 onClick={() => onRepay(liability)}
                 leftIcon={<ArrowDownRight className="w-3.5 h-3.5" />}
               >
-                Record Repayment
+                {t("Record Repayment")}
               </Button>
             )}
             {onEdit && !liability.is_archived && (
@@ -191,7 +216,7 @@ export const DebtCard: React.FC<DebtCardProps> = ({
                 onClick={() => onEdit(liability)}
                 leftIcon={<Pencil className="w-3.5 h-3.5" />}
               >
-                Edit
+                {t("Edit")}
               </Button>
             )}
             {onAccrueInterest && !isPaidOff && !liability.is_archived && (
@@ -201,7 +226,7 @@ export const DebtCard: React.FC<DebtCardProps> = ({
                 onClick={() => onAccrueInterest(liability)}
                 leftIcon={<Percent className="w-3.5 h-3.5" />}
               >
-                Interest
+                {t("Interest")}
               </Button>
             )}
           </div>
@@ -215,7 +240,7 @@ export const DebtCard: React.FC<DebtCardProps> = ({
                   onClick={() => onRestore(liability)}
                   leftIcon={<RotateCcw className="w-3.5 h-3.5" />}
                 >
-                  Restore
+                  {t("Restore")}
                 </Button>
               )
             ) : (
@@ -223,8 +248,8 @@ export const DebtCard: React.FC<DebtCardProps> = ({
                 <IconButton
                   variant="ghost"
                   size="sm"
-                  aria-label={`Archive ${liability.name}`}
-                  title="Archive liability"
+                  aria-label={t("Archive {name}", { name: liability.name })}
+                  title={t("Archive liability")}
                   onClick={() => onArchive(liability)}
                   className="text-[var(--text-muted)] hover:text-[var(--negative)]"
                 >

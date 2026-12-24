@@ -16,6 +16,7 @@ import {
   TextareaInput,
   TextInput,
 } from "@/components/ui";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 interface CreateAccountDialogProps {
   isOpen: boolean;
@@ -26,6 +27,7 @@ export const CreateAccountDialog: React.FC<CreateAccountDialogProps> = ({
   isOpen,
   onClose,
 }) => {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const [name, setName] = useState("");
   const [accountType, setAccountType] = useState<AccountType>("checking");
@@ -57,7 +59,7 @@ export const CreateAccountDialog: React.FC<CreateAccountDialogProps> = ({
       if (err instanceof IpcError) {
         setErrorMessage(err.message);
       } else {
-        setErrorMessage("Failed to create account. Please check your inputs.");
+        setErrorMessage(t("Failed to create account. Please check your inputs."));
       }
     },
   });
@@ -91,13 +93,13 @@ export const CreateAccountDialog: React.FC<CreateAccountDialogProps> = ({
       onOpenChange={(open) => {
         if (!open && !mutation.isPending) onClose();
       }}
-      title="New account"
-      description="Choose an account type, native currency, and optional opening balance."
+      title={t("New account")}
+      description={t("Choose an account type, native currency, and optional opening balance.")}
       icon={<Wallet className="w-4 h-4" />}
       footer={
         <>
           <Button variant="ghost" size="sm" onClick={onClose} disabled={mutation.isPending}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button
             type="submit"
@@ -106,7 +108,7 @@ export const CreateAccountDialog: React.FC<CreateAccountDialogProps> = ({
             size="sm"
             loading={mutation.isPending}
           >
-            {mutation.isPending ? "Creating..." : "Create Account"}
+            {mutation.isPending ? t("Creating...") : t("Create Account")}
           </Button>
         </>
       }
@@ -114,7 +116,7 @@ export const CreateAccountDialog: React.FC<CreateAccountDialogProps> = ({
       <form id="create-account-form" onSubmit={handleSubmit} className="space-y-4">
         {errorMessage && <ErrorState message={errorMessage} />}
 
-        <Field label="Account Name" required>
+        <Field label={t("Account Name")} required>
           {({ id }) => (
             <TextInput
               id={id}
@@ -122,31 +124,31 @@ export const CreateAccountDialog: React.FC<CreateAccountDialogProps> = ({
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Main Checking, ABA Mobile, Cash"
+              placeholder={t("e.g. Main Checking, ABA Mobile, Cash")}
             />
           )}
         </Field>
 
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Account Type">
+          <Field label={t("Account Type")}>
             {({ id }) => (
               <SelectInput
                 id={id}
                 value={accountType}
                 onChange={(e) => handleTypeChange(e.target.value as AccountType)}
               >
-                <option value="checking">Checking</option>
-                <option value="savings">Savings</option>
-                <option value="cash">Cash Wallet</option>
-                <option value="ewallet">E-Wallet</option>
-                <option value="credit_card">Credit Card</option>
-                <option value="investment">Investment</option>
-                <option value="other">Other</option>
+                <option value="checking">{t("Checking")}</option>
+                <option value="savings">{t("Savings")}</option>
+                <option value="cash">{t("Cash Wallet")}</option>
+                <option value="ewallet">{t("E-Wallet")}</option>
+                <option value="credit_card">{t("Credit Card")}</option>
+                <option value="investment">{t("Investment")}</option>
+                <option value="other">{t("Other")}</option>
               </SelectInput>
             )}
           </Field>
 
-          <Field label="Currency">
+          <Field label={t("Currency")}>
             {({ id }) => (
               <SelectInput
                 id={id}
@@ -171,9 +173,9 @@ export const CreateAccountDialog: React.FC<CreateAccountDialogProps> = ({
         </div>
 
         <Field
-          label="Opening Balance"
+          label={t("Opening Balance")}
           optional
-          hint="Enter the starting balance already held in this account."
+          hint={t("Enter the starting balance already held in this account.")}
         >
           {({ id, describedBy }) => (
             <div className="relative">
@@ -198,18 +200,18 @@ export const CreateAccountDialog: React.FC<CreateAccountDialogProps> = ({
           checked={accountType === "savings" ? false : isSpendable}
           disabled={accountType === "savings"}
           onChange={(e) => setIsSpendable(e.target.checked)}
-          label="Designate as Spendable"
-          description="Included in Safe-to-Spend liquidity calculations."
+          label={t("Designate as Spendable")}
+          description={t("Included in Safe-to-Spend liquidity calculations.")}
         />
 
-        <Field label="Description" optional>
+        <Field label={t("Description")} optional>
           {({ id }) => (
             <TextareaInput
               id={id}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={2}
-              placeholder="Notes regarding this account..."
+              placeholder={t("Notes regarding this account...")}
             />
           )}
         </Field>

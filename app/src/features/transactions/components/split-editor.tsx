@@ -2,6 +2,7 @@ import React from "react";
 import { Plus, Trash2, AlertCircle } from "lucide-react";
 import { formatMoney } from "@/lib/money";
 import { Button, SelectInput, TextInput } from "@/components/ui";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 export interface SplitItem {
   category_id?: string;
@@ -28,6 +29,7 @@ export const SplitEditor: React.FC<SplitEditorProps> = ({
   onSave,
   isSaving = false,
 }) => {
+  const { t } = useI18n();
   const sumMinor = value.reduce((sum, item) => {
     let minor = 0;
     if (typeof item.amount === "number") {
@@ -68,9 +70,9 @@ export const SplitEditor: React.FC<SplitEditorProps> = ({
   return (
     <div className="space-y-3 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface-raised)] p-4">
       <div className="flex items-center justify-between text-xs font-medium text-[var(--text)] border-b border-[var(--border)] pb-2">
-        <span>Split Allocations</span>
+        <span>{t("Split Allocations")}</span>
         <span className="font-tabular text-[var(--text-muted)]">
-          Total: {formatMoney(total, currency)}
+          {t("Total: {amount}", { amount: formatMoney(total, currency) })}
         </span>
       </div>
 
@@ -88,9 +90,9 @@ export const SplitEditor: React.FC<SplitEditorProps> = ({
                 value={split.category_id || ""}
                 onChange={(e) => handleUpdateSplit(idx, { category_id: e.target.value })}
                 className="flex-1 bg-[var(--surface)]"
-                aria-label={`Split ${idx + 1} category`}
+                aria-label={t("Split {index} category", { index: idx + 1 })}
               >
-                <option value="">Select Category</option>
+                <option value="">{t("Select Category")}</option>
                 {categories.map((cat) => (
                   <option key={cat.id} value={cat.id}>
                     {cat.name}
@@ -111,25 +113,25 @@ export const SplitEditor: React.FC<SplitEditorProps> = ({
                     handleUpdateSplit(idx, { amount: minor });
                   }}
                   className="bg-[var(--surface)] font-tabular"
-                  aria-label={`Split ${idx + 1} amount`}
+                  aria-label={t("Split {index} amount", { index: idx + 1 })}
                 />
               </div>
 
               <TextInput
                 compact
                 type="text"
-                placeholder="Memo"
+                placeholder={t("Memo")}
                 value={split.memo || ""}
                 onChange={(e) => handleUpdateSplit(idx, { memo: e.target.value })}
                 className="w-28 bg-[var(--surface)]"
-                aria-label={`Split ${idx + 1} memo`}
+                aria-label={t("Split {index} memo", { index: idx + 1 })}
               />
 
               <button
                 type="button"
                 onClick={() => handleRemoveSplit(idx)}
                 className="text-[var(--text-muted)] hover:text-[var(--negative)] cursor-pointer p-1 transition-colors"
-                aria-label="Remove split"
+                aria-label={t("Remove split")}
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
@@ -145,15 +147,16 @@ export const SplitEditor: React.FC<SplitEditorProps> = ({
           className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-text)] hover:underline cursor-pointer"
         >
           <Plus className="w-3.5 h-3.5" />
-          Add Split Line
+          {t("Add Split Line")}
         </button>
 
         {!isBalanced && (
           <div className="flex items-center gap-1.5 text-xs text-[var(--warning)]">
             <AlertCircle className="w-3.5 h-3.5 shrink-0" />
             <span className="font-tabular font-medium">
-              {formatMoney(Math.abs(diffMinor), currency)}{" "}
-              {diffMinor > 0 ? "unallocated" : "over-allocated"}
+              {diffMinor > 0
+                ? t("{amount} unallocated", { amount: formatMoney(Math.abs(diffMinor), currency) })
+                : t("{amount} over-allocated", { amount: formatMoney(Math.abs(diffMinor), currency) })}
             </span>
           </div>
         )}
@@ -168,7 +171,7 @@ export const SplitEditor: React.FC<SplitEditorProps> = ({
             disabled={!isBalanced || isSaving}
             loading={isSaving}
           >
-            {isSaving ? "Saving..." : "Save Transaction"}
+            {isSaving ? t("Saving...") : t("Save Transaction")}
           </Button>
         </div>
       )}

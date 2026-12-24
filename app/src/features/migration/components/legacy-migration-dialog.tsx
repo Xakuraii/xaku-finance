@@ -26,6 +26,7 @@ import {
   SelectInput,
   StatusBadge,
 } from "@/components/ui";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 interface LegacyMigrationDialogProps {
   open: boolean;
@@ -36,6 +37,7 @@ export const LegacyMigrationDialog: React.FC<LegacyMigrationDialogProps> = ({
   open,
   onOpenChange,
 }) => {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { refreshAppInfo } = useWorkspace();
@@ -63,15 +65,15 @@ export const LegacyMigrationDialog: React.FC<LegacyMigrationDialogProps> = ({
   const handleSelectExportFile = async () => {
     setErrorMessage(null);
     if (!isTauriRuntime()) {
-      setErrorMessage("Legacy 0.1.0 migration requires the desktop application runtime.");
+      setErrorMessage(t("Legacy 0.1.0 migration requires the desktop application runtime."));
       return;
     }
 
     try {
       const selected = await openFileDialog({
         multiple: false,
-        title: "Select XakuFinance 0.1.0 Legacy Export (.json)",
-        filters: [{ name: "XakuFinance Legacy Export", extensions: ["json"] }],
+        title: t("Select XakuFinance 0.1.0 Legacy Export (.json)"),
+        filters: [{ name: t("XakuFinance Legacy Export"), extensions: ["json"] }],
       });
       if (!selected || typeof selected !== "string") return;
 
@@ -83,7 +85,7 @@ export const LegacyMigrationDialog: React.FC<LegacyMigrationDialogProps> = ({
       setStep(2);
     } catch (err: unknown) {
       setErrorMessage(
-        err instanceof Error ? err.message : "Failed to inspect legacy export JSON file."
+        err instanceof Error ? err.message : t("Failed to inspect legacy export JSON file.")
       );
     } finally {
       setIsInspecting(false);
@@ -102,7 +104,7 @@ export const LegacyMigrationDialog: React.FC<LegacyMigrationDialogProps> = ({
       setErrorMessage(
         err instanceof Error
           ? err.message
-          : "Migration aborted during verification. Your existing local vault remains untouched."
+          : t("Migration aborted during verification. Your existing local vault remains untouched.")
       );
     } finally {
       setIsMigrating(false);
@@ -127,19 +129,19 @@ export const LegacyMigrationDialog: React.FC<LegacyMigrationDialogProps> = ({
         onOpenChange(val);
         if (!val) resetState();
       }}
-      title="Migrate XakuFinance 0.1.0 Data"
+      title={t("Migrate XakuFinance 0.1.0 Data")}
       description={
         <span className="inline-flex items-center gap-2 text-xs">
           <span className={step >= 1 ? "text-[var(--accent-text)] font-semibold" : ""}>
-            1. Export File
+            {t("1. Export File")}
           </span>
           <span>→</span>
           <span className={step >= 2 ? "text-[var(--accent-text)] font-semibold" : ""}>
-            2. Preview
+            {t("2. Preview")}
           </span>
           <span>→</span>
           <span className={step >= 3 ? "text-[var(--accent-text)] font-semibold" : ""}>
-            3. Verified Report
+            {t("3. Verified Report")}
           </span>
         </span>
       }
@@ -158,11 +160,10 @@ export const LegacyMigrationDialog: React.FC<LegacyMigrationDialogProps> = ({
           <div className="space-y-4">
             <div className="p-3.5 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)] text-xs text-[var(--text-muted)] space-y-1.5">
               <div className="font-semibold text-[var(--text)]">
-                How to export from XakuFinance 0.1.0
+                {t("How to export from XakuFinance 0.1.0")}
               </div>
               <p>
-                Run the read-only exporter against your 0.1.0 PostgreSQL backend to create a
-                versioned JSON package (
+                {t("Run the read-only exporter against your 0.1.0 PostgreSQL backend to create a versioned JSON package (")}
                 <span className="font-mono text-[var(--text)]">
                   xakufinance-legacy-export-v1
                 </span>
@@ -182,11 +183,11 @@ export const LegacyMigrationDialog: React.FC<LegacyMigrationDialogProps> = ({
               <FolderOpen className="w-7 h-7 text-[var(--accent-text)] mb-2" />
               <span className="text-xs font-medium text-[var(--text)]">
                 {isInspecting
-                  ? "Inspecting export checksums and ledger records..."
-                  : "Select Legacy Export JSON (.json)"}
+                  ? t("Inspecting export checksums and ledger records...")
+                  : t("Select Legacy Export JSON (.json)")}
               </span>
               <span className="text-[11px] text-[var(--text-faint)] mt-1">
-                Validated in an isolated encrypted staging database before touching your vault
+                {t("Validated in an isolated encrypted staging database before touching your vault")}
               </span>
             </button>
           </div>
@@ -203,7 +204,7 @@ export const LegacyMigrationDialog: React.FC<LegacyMigrationDialogProps> = ({
             )}
 
             {preview.workspaces.length > 1 && (
-              <Field label="Workspace to Migrate">
+              <Field label={t("Workspace to Migrate")}>
                 {({ id, describedBy }) => (
                   <SelectInput
                     id={id}
@@ -213,7 +214,11 @@ export const LegacyMigrationDialog: React.FC<LegacyMigrationDialogProps> = ({
                   >
                     {preview.workspaces.map((ws) => (
                       <option key={ws.workspace_id} value={ws.workspace_id}>
-                        {ws.name} ({ws.reporting_currency}) — {ws.counts.transactions ?? 0} txns
+                        {t("{name} ({currency}) — {count} txns", {
+                          name: ws.name,
+                          currency: ws.reporting_currency,
+                          count: ws.counts.transactions ?? 0,
+                        })}
                       </option>
                     ))}
                   </SelectInput>
@@ -228,8 +233,11 @@ export const LegacyMigrationDialog: React.FC<LegacyMigrationDialogProps> = ({
                     {activeWsPreview.name}
                   </div>
                   <div className="text-[var(--text-muted)]">
-                    Reporting: {activeWsPreview.reporting_currency} · {activeWsPreview.timezone} ·
-                    Ledger seq #{activeWsPreview.ledger_seq}
+                    {t("Reporting: {currency} · {timezone} · Ledger seq #{seq}", {
+                      currency: activeWsPreview.reporting_currency,
+                      timezone: activeWsPreview.timezone,
+                      seq: activeWsPreview.ledger_seq,
+                    })}
                   </div>
                 </div>
                 <StatusBadge tone="accent" className="font-mono">
@@ -250,7 +258,7 @@ export const LegacyMigrationDialog: React.FC<LegacyMigrationDialogProps> = ({
                     key={String(label)}
                     className="p-2 rounded-[var(--radius-sm)] bg-[var(--surface)] border border-[var(--border)]"
                   >
-                    <div className="text-[10px] text-[var(--text-faint)]">{label}</div>
+                    <div className="text-[10px] text-[var(--text-faint)]">{t(String(label))}</div>
                     <div className="font-mono font-bold font-tabular text-[var(--text)]">
                       {count}
                     </div>
@@ -262,7 +270,9 @@ export const LegacyMigrationDialog: React.FC<LegacyMigrationDialogProps> = ({
                 {Object.entries(activeWsPreview.account_balance_totals_by_currency).map(
                   ([curr, minor]) => (
                     <div key={curr} className="font-mono font-tabular text-[var(--text)]">
-                      <span className="text-[var(--text-muted)]">{curr} Net Accounts: </span>
+                      <span className="text-[var(--text-muted)]">
+                        {t("{currency} Net Accounts:", { currency: curr })}{" "}
+                      </span>
                       <span className="font-bold">{formatMoney(minor, curr)}</span>
                     </div>
                   )
@@ -273,11 +283,9 @@ export const LegacyMigrationDialog: React.FC<LegacyMigrationDialogProps> = ({
             <div className="p-3 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)] text-[11px] text-[var(--text-muted)] flex items-start gap-2">
               <ShieldCheck className="w-4 h-4 text-[var(--positive)] shrink-0 mt-0.5" />
               <span>
-                Safety Guarantee: All records are staged inside an isolated SQLCipher database and
-                checked for foreign keys, double-entry balance, and exact account totals. Any
-                existing local vault is backed up to{" "}
-                <span className="font-mono text-[var(--text)]">backups/recovery/</span> before
-                swapping.
+                {t("Safety Guarantee: All records are staged inside an isolated SQLCipher database and checked for foreign keys, double-entry balance, and exact account totals. Any existing local vault is backed up to")}{" "}
+                <span className="font-mono text-[var(--text)]">backups/recovery/</span>{" "}
+                {t("before swapping.")}
               </span>
             </div>
 
@@ -289,7 +297,7 @@ export const LegacyMigrationDialog: React.FC<LegacyMigrationDialogProps> = ({
                 disabled={isMigrating}
                 onClick={() => setStep(1)}
               >
-                Choose Another File
+                {t("Choose Another File")}
               </Button>
               <Button
                 type="button"
@@ -299,7 +307,7 @@ export const LegacyMigrationDialog: React.FC<LegacyMigrationDialogProps> = ({
                 onClick={handleRunMigration}
                 rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
               >
-                {isMigrating ? "Migrating & Reconciling..." : "Verify & Migrate Vault"}
+                {isMigrating ? t("Migrating & Reconciling...") : t("Verify & Migrate Vault")}
               </Button>
             </div>
           </div>
@@ -311,11 +319,13 @@ export const LegacyMigrationDialog: React.FC<LegacyMigrationDialogProps> = ({
               <CheckCircle2 className="w-5 h-5 text-[var(--positive)] shrink-0 mt-0.5" />
               <div className="text-xs space-y-1">
                 <div className="font-bold text-[var(--text)] text-sm">
-                  Migration Verified &amp; Complete ({report.workspace_name})
+                  {t("Migration Verified & Complete ({name})", { name: report.workspace_name })}
                 </div>
                 <div className="text-[var(--text-muted)]">
-                  Double-entry ledger balanced ({report.checked_entries} posted/reversed entries)
-                  · Foreign keys verified ({report.foreign_keys_ok ? "OK" : "Failed"})
+                  {t("Double-entry ledger balanced ({entries} posted/reversed entries) · Foreign keys verified ({status})", {
+                    entries: report.checked_entries,
+                    status: report.foreign_keys_ok ? t("OK") : t("Failed"),
+                  })}
                 </div>
               </div>
             </div>
@@ -323,7 +333,7 @@ export const LegacyMigrationDialog: React.FC<LegacyMigrationDialogProps> = ({
             {report.account_checks.length > 0 && (
               <div className="space-y-2">
                 <div className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">
-                  Account Balance Parity Checks
+                  {t("Account Balance Parity Checks")}
                 </div>
                 <div className="max-h-48 overflow-y-auto divide-y divide-[var(--border)] rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)]">
                   {report.account_checks.map((chk) => (
@@ -349,7 +359,7 @@ export const LegacyMigrationDialog: React.FC<LegacyMigrationDialogProps> = ({
 
             {report.recovery_backup_path && (
               <div className="p-2.5 rounded-[var(--radius-md)] bg-[var(--surface-raised)] border border-[var(--border)] text-[11px] text-[var(--text-muted)] break-all">
-                Previous vault saved to:{" "}
+                {t("Previous vault saved to:")}{" "}
                 <span className="font-mono text-[var(--text)]">{report.recovery_backup_path}</span>
               </div>
             )}
@@ -361,7 +371,7 @@ export const LegacyMigrationDialog: React.FC<LegacyMigrationDialogProps> = ({
               className="w-full"
               onClick={() => void handleEnterWorkspace()}
             >
-              Open Migrated Workspace
+              {t("Open Migrated Workspace")}
             </Button>
           </div>
         )}

@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { CurrencyDisplayMode } from "@/lib/currency-context";
 import { UI_EASE_OUT } from "@/components/ui/motion-primitives";
 import { formatChartValue, formatCompactAxis, useChartWidth } from "./chart-theme";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 export interface GroupedBarPeriod {
   label: string;
@@ -30,8 +31,10 @@ export const GroupedBarChart: React.FC<GroupedBarChartProps> = ({
   currencyMode = "USD",
   usdToKhrRate = 4100,
   height = 232,
-  ariaLabel = "Income vs Expense grouped bar chart",
+  ariaLabel,
 }) => {
+  const { t } = useI18n();
+  const effectiveAriaLabel = ariaLabel ?? t("Income vs Expense grouped bar chart");
   const containerRef = useRef<HTMLDivElement>(null);
   const svgWidth = useChartWidth(containerRef, 680);
   const reduced = useReducedMotion();
@@ -95,7 +98,9 @@ export const GroupedBarChart: React.FC<GroupedBarChartProps> = ({
       ref={containerRef}
       tabIndex={0}
       role="application"
-      aria-label={`${ariaLabel}. Use left and right arrow keys to inspect periods.`}
+      aria-label={t("{label}. Use left and right arrow keys to inspect periods.", {
+        label: effectiveAriaLabel,
+      })}
       onKeyDown={handleKeyDown}
       onMouseLeave={() => setHoveredIdx(null)}
       className="w-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] rounded-[var(--radius-md)]"
@@ -108,13 +113,13 @@ export const GroupedBarChart: React.FC<GroupedBarChartProps> = ({
         >
           <span className="font-mono font-semibold">{active.label}</span>
           <span className="text-[#34d399] font-tabular">
-            Income: {formatChartValue(active.income, currency, currencyMode, usdToKhrRate)}
+            {t("Income")}: {formatChartValue(active.income, currency, currencyMode, usdToKhrRate)}
           </span>
           <span className="text-[#fb7185] font-tabular">
-            Expense: {formatChartValue(active.expense, currency, currencyMode, usdToKhrRate)}
+            {t("Expense")}: {formatChartValue(active.expense, currency, currencyMode, usdToKhrRate)}
           </span>
           <span className="text-[#f0b90b] font-tabular font-semibold">
-            Net: {active.net >= 0 ? "+" : ""}
+            {t("Net")}: {active.net >= 0 ? "+" : ""}
             {formatChartValue(active.net, currency, currencyMode, usdToKhrRate)}
           </span>
         </div>
@@ -126,7 +131,7 @@ export const GroupedBarChart: React.FC<GroupedBarChartProps> = ({
         viewBox={`0 0 ${svgWidth} ${height}`}
         className="overflow-visible select-none"
         role="img"
-        aria-label={ariaLabel}
+        aria-label={effectiveAriaLabel}
       >
         {yTicks.map((tick, idx) => (
           <g key={idx}>

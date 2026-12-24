@@ -8,8 +8,10 @@ import { EmergencyFundCard } from "../components/emergency-fund-card";
 import { EmergencyProjectionCard } from "../components/emergency-projection-card";
 import { EmergencyConfigDialog } from "../components/emergency-config-dialog";
 import { Button, ErrorState, PageHeader, Skeleton } from "@/components/ui";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 export const EmergencyFundPage: React.FC = () => {
+  const { t } = useI18n();
   const [configOpen, setConfigOpen] = useState(false);
 
   const {
@@ -35,8 +37,10 @@ export const EmergencyFundPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Emergency Fund"
-        subtitle="Measure runway coverage in months against your designated cash reserve and essential living expenses."
+        title={t("Emergency Fund")}
+        subtitle={t(
+          "Measure runway coverage in months against your designated cash reserve and essential living expenses."
+        )}
         actions={
           status ? (
             <Button
@@ -45,7 +49,7 @@ export const EmergencyFundPage: React.FC = () => {
               onClick={() => setConfigOpen(true)}
               leftIcon={<SlidersHorizontal className="w-4 h-4" />}
             >
-              Configure Target
+              {t("Configure Target")}
             </Button>
           ) : undefined
         }
@@ -62,9 +66,9 @@ export const EmergencyFundPage: React.FC = () => {
         </div>
       ) : error || !status ? (
         <ErrorState
-          title="Unable to load emergency fund"
+          title={t("Unable to load emergency fund")}
           message={
-            error instanceof Error ? error.message : "Failed to load emergency fund status."
+            error instanceof Error ? error.message : t("Failed to load emergency fund status.")
           }
           onRetry={() => refetch()}
         />

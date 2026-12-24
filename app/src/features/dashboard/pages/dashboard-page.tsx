@@ -27,6 +27,7 @@ import {
 import { fetchIncomeReport, fetchNetWorthHistory } from "@/features/analytics/api/analytics-api";
 import { DashboardLayoutDialog } from "../components/dashboard-layout-dialog";
 import { formatDualAmount, useCurrency } from "@/lib/currency-context";
+import { useI18n } from "@/lib/i18n/i18n-context";
 import {
   Button,
   Card,
@@ -71,10 +72,16 @@ export const DashboardPage: React.FC = () => {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { mode, usdToKhrRate, isProviderMounted } = useCurrency();
+  const { t } = useI18n();
   const [layoutOpen, setLayoutOpen] = useState(false);
   const [periodKey, setPeriodKey] = useState<PeriodKey>("current");
   const [cashFlowView, setCashFlowView] = useState<CashFlowViewMode>("forecast");
   const [highlightedCategory, setHighlightedCategory] = useState<string | null>(null);
+
+  const periodOptions = useMemo(
+    () => PERIOD_OPTIONS.map((opt) => ({ value: opt.value, label: t(opt.label) })),
+    [t]
+  );
 
   const selectedPeriod = periodKey === "current" ? undefined : periodKey;
 
@@ -221,8 +228,8 @@ export const DashboardPage: React.FC = () => {
   if (!dashboard) {
     return (
       <ErrorState
-        title="Could not load the dashboard"
-        message={error?.message || "The workspace summary could not be retrieved."}
+        title={t("Could not load the dashboard")}
+        message={error?.message || t("The workspace summary could not be retrieved.")}
         onRetry={() => void refetch()}
       />
     );
@@ -244,7 +251,7 @@ export const DashboardPage: React.FC = () => {
             className="lg:col-span-3 workspace-start"
             accentBar
             tone="accent"
-            label="Account Balances"
+            label={t("Account Balances")}
             icon={<Wallet className="w-4 h-4" />}
             value={
               total && !total.conversion_unavailable ? (
@@ -257,8 +264,8 @@ export const DashboardPage: React.FC = () => {
               ) : (
                 <span className="text-sm font-normal text-[var(--text-muted)]">
                   {total?.conversion_unavailable
-                    ? "Add exchange rates to calculate a total."
-                    : "Balance total unavailable."}
+                    ? t("Add exchange rates to calculate a total.")
+                    : t("Balance total unavailable.")}
                 </span>
               )
             }
@@ -268,7 +275,7 @@ export const DashboardPage: React.FC = () => {
                 <KpiSparkline
                   values={sparklines.assetValues}
                   tone="accent"
-                  ariaLabel="Total assets trajectory"
+                  ariaLabel={t("Total assets trajectory")}
                 />
               ) : undefined
             }
@@ -299,7 +306,7 @@ export const DashboardPage: React.FC = () => {
             className="lg:col-span-3"
             accentBar
             tone="positive"
-            label="Net Worth"
+            label={t("Net Worth")}
             icon={<TrendingUp className="w-4 h-4" />}
             value={
               nw && !nw.conversion_unavailable ? (
@@ -312,8 +319,8 @@ export const DashboardPage: React.FC = () => {
               ) : (
                 <span className="text-sm font-normal text-[var(--text-muted)]">
                   {nw?.conversion_unavailable
-                    ? "Add exchange rates to calculate net worth."
-                    : "Net worth unavailable."}
+                    ? t("Add exchange rates to calculate net worth.")
+                    : t("Net worth unavailable.")}
                 </span>
               )
             }
@@ -342,7 +349,10 @@ export const DashboardPage: React.FC = () => {
             }
             hint={
               nw && !nw.conversion_unavailable
-                ? `Assets ${nw.assets} · Liabilities ${nw.liabilities}`
+                ? t("Assets {assets} · Liabilities {liabilities}", {
+                    assets: nw.assets,
+                    liabilities: nw.liabilities,
+                  })
                 : undefined
             }
             sparkline={
@@ -355,7 +365,7 @@ export const DashboardPage: React.FC = () => {
                       ? "positive"
                       : "negative"
                   }
-                  ariaLabel="Net worth trajectory"
+                  ariaLabel={t("Net worth trajectory")}
                 />
               ) : undefined
             }
@@ -364,7 +374,7 @@ export const DashboardPage: React.FC = () => {
                 to="/app/analytics"
                 className="text-[11px] text-[var(--accent-text)] hover:underline font-medium shrink-0"
               >
-                Trends
+                {t("Trends")}
               </Link>
             }
           />
@@ -383,7 +393,7 @@ export const DashboardPage: React.FC = () => {
             className="lg:col-span-3"
             accentBar
             tone={isNegative ? "warning" : "info"}
-            label="Safe-to-Spend"
+            label={t("Safe-to-Spend")}
             icon={<ShieldCheck className="w-4 h-4" />}
             value={
               isProviderMounted ? (
@@ -403,11 +413,11 @@ export const DashboardPage: React.FC = () => {
                 <KpiSparkline
                   values={sparklines.netCashValues}
                   tone={isNegative ? "warning" : "info"}
-                  ariaLabel="Monthly net savings pace"
+                  ariaLabel={t("Monthly net savings pace")}
                 />
               ) : undefined
             }
-            hint="After subtracting upcoming obligations"
+            hint={t("After subtracting upcoming obligations")}
           />
         );
       }
@@ -418,35 +428,42 @@ export const DashboardPage: React.FC = () => {
           dashboard.daily_allowance?.currency || dashboard.currency
         );
         const isOver = dashboard.daily_allowance?.state === "over_budget";
+        const remainingDays = dashboard.daily_allowance?.remaining_days || 0;
         return (
           <MetricCard
             key="daily_allowance"
             className="lg:col-span-3"
             accentBar
             tone={isOver ? "negative" : "default"}
-            label="Daily Allowance"
+            label={t("Daily Allowance")}
             icon={<Calendar className="w-4 h-4" />}
             value={
               <span>
                 {isProviderMounted
                   ? dailyDual.primary
                   : dashboard.daily_allowance?.allowance || "0.00"}
-                <span className="text-xs font-normal text-[var(--text-muted)] ml-1">/ day</span>
+                <span className="text-xs font-normal text-[var(--text-muted)] ml-1">{t("/ day")}</span>
               </span>
             }
             secondaryValue={
-              isProviderMounted && dailyDual.secondary ? `${dailyDual.secondary} / day` : undefined
+              isProviderMounted && dailyDual.secondary
+                ? t("{amount} / day", { amount: dailyDual.secondary })
+                : undefined
             }
             sparkline={
               sparklines.expenseValues.length >= 2 ? (
                 <KpiSparkline
                   values={sparklines.expenseValues}
                   tone={isOver ? "negative" : "accent"}
-                  ariaLabel="Monthly outflow trend"
+                  ariaLabel={t("Monthly outflow trend")}
                 />
               ) : undefined
             }
-            hint={`${dashboard.daily_allowance?.remaining_days || 0} days left in period`}
+            hint={
+              remainingDays === 1
+                ? t("1 day left in period")
+                : t("{count} days left in period", { count: remainingDays })
+            }
           />
         );
       }
@@ -479,24 +496,24 @@ export const DashboardPage: React.FC = () => {
           : cashFlowView;
 
         const cashFlowModes: Array<{ value: CashFlowViewMode; label: string }> = [
-          { value: "forecast", label: "Cash Flow" },
-          ...(hasTrendSeries ? [{ value: "trend" as const, label: "Asset Trend" }] : []),
-          { value: "breakdown", label: "Breakdown" },
+          { value: "forecast", label: t("Cash Flow") },
+          ...(hasTrendSeries ? [{ value: "trend" as const, label: t("Asset Trend") }] : []),
+          { value: "breakdown", label: t("Breakdown") },
         ];
 
         return (
           <Card key="cash_flow" className="lg:col-span-8">
             <CardHeader>
               <div>
-                <CardTitle>Period Cash Flow</CardTitle>
+                <CardTitle>{t("Period Cash Flow")}</CardTitle>
                 <p className="text-xs text-[var(--text-faint)] mt-0.5 font-mono">
-                  {dashboard.period.start} to {dashboard.period.end}
+                  {t("{start} to {end}", { start: dashboard.period.start, end: dashboard.period.end })}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {hasMultiPeriod && (
                   <SegmentedControl
-                    ariaLabel="Cash flow chart view"
+                    ariaLabel={t("Cash flow chart view")}
                     options={cashFlowModes}
                     value={effectiveView}
                     onChange={setCashFlowView}
@@ -504,7 +521,7 @@ export const DashboardPage: React.FC = () => {
                   />
                 )}
                 <StatusBadge tone={savingsRate >= 0 ? "positive" : "negative"} dot>
-                  Savings Rate: {savingsRate.toFixed(1)}%
+                  {t("Savings Rate: {rate}%", { rate: savingsRate.toFixed(1) })}
                 </StatusBadge>
               </div>
             </CardHeader>
@@ -526,14 +543,14 @@ export const DashboardPage: React.FC = () => {
                   series={[
                     {
                       key: "assets",
-                      label: "Total Assets",
+                      label: t("Total Assets"),
                       color: "var(--chart-1)",
                       areaFill: true,
                       values: sparklines.assetValues,
                     },
                     {
                       key: "net_worth",
-                      label: "Net Worth",
+                      label: t("Net Worth"),
                       color: "var(--positive)",
                       dashed: true,
                       values: sparklines.netWorthValues,
@@ -543,7 +560,7 @@ export const DashboardPage: React.FC = () => {
                   currency={dashboard.currency}
                   currencyMode={mode}
                   usdToKhrRate={usdToKhrRate}
-                  ariaLabel="Dashboard Asset and Net Worth Trend"
+                  ariaLabel={t("Dashboard Asset and Net Worth Trend")}
                 />
               ) : (
                 <>
@@ -551,7 +568,7 @@ export const DashboardPage: React.FC = () => {
                     <div className="p-3.5 rounded-[var(--radius-lg)] bg-[var(--positive-bg)] border border-[var(--positive-border)]">
                       <div className="flex items-center gap-1.5 text-xs text-[var(--positive)] font-medium mb-1.5">
                         <ArrowDownRight className="w-3.5 h-3.5" />
-                        Inflows
+                        {t("Inflows")}
                       </div>
                       <div className="text-base font-bold font-tabular text-[var(--text)]">
                         {isProviderMounted ? inflowDual.primary : inflowStr}
@@ -566,7 +583,7 @@ export const DashboardPage: React.FC = () => {
                     <div className="p-3.5 rounded-[var(--radius-lg)] bg-[var(--negative-bg)] border border-[var(--negative-border)]">
                       <div className="flex items-center gap-1.5 text-xs text-[var(--negative)] font-medium mb-1.5">
                         <ArrowUpRight className="w-3.5 h-3.5" />
-                        Outflows
+                        {t("Outflows")}
                       </div>
                       <div className="text-base font-bold font-tabular text-[var(--text)]">
                         {isProviderMounted ? outflowDual.primary : outflowStr}
@@ -585,7 +602,7 @@ export const DashboardPage: React.FC = () => {
                         ) : (
                           <TrendingDown className="w-3.5 h-3.5 text-[var(--negative)]" />
                         )}
-                        Net
+                        {t("Net")}
                       </div>
                       <div className="text-base font-bold font-tabular text-[var(--text)]">
                         {isProviderMounted ? netDual.primary : netStr}
@@ -605,21 +622,21 @@ export const DashboardPage: React.FC = () => {
                     items={[
                       {
                         key: "inflows",
-                        label: "Operating Inflows",
+                        label: t("Operating Inflows"),
                         value: inflowNum,
                         tone: "positive",
                         formatted: isProviderMounted ? `+${inflowDual.primary}` : `+${inflowStr}`,
                       },
                       {
                         key: "outflows",
-                        label: "Operating Outflows",
+                        label: t("Operating Outflows"),
                         value: -outflowNum,
                         tone: "negative",
                         formatted: isProviderMounted ? `-${outflowDual.primary}` : outflowStr,
                       },
                       {
                         key: "net",
-                        label: "Net Cash Flow",
+                        label: t("Net Cash Flow"),
                         value: netNum,
                         tone: "accent",
                         formatted: isProviderMounted ? netDual.primary : netStr,
@@ -637,19 +654,19 @@ export const DashboardPage: React.FC = () => {
         return (
           <Card key="budget_overview" className="lg:col-span-4">
             <CardHeader>
-              <CardTitle>Budget Health</CardTitle>
+              <CardTitle>{t("Budget Health")}</CardTitle>
               <Link
                 to="/app/budgets"
                 className="text-xs font-medium text-[var(--accent-text)] hover:underline"
               >
-                View all
+                {t("View all")}
               </Link>
             </CardHeader>
             <CardContent>
               {dashboard.budget_overview?.state === "empty" ? (
                 <EmptyState
-                  title="No active budgets"
-                  description="Create monthly category limits to monitor spending pace."
+                  title={t("No active budgets")}
+                  description={t("Create monthly category limits to monitor spending pace.")}
                 />
               ) : (
                 <div className="space-y-4">
@@ -672,10 +689,12 @@ export const DashboardPage: React.FC = () => {
                             : "accent"
                         }
                         showThresholdTicks
-                        label={`${b.name} utilization`}
+                        label={t("{name} utilization", { name: b.name })}
                       />
                       <div className="flex items-center justify-between text-[11px] text-[var(--text-faint)]">
-                        <span className="font-tabular">{b.percent_used.toFixed(0)}% used</span>
+                        <span className="font-tabular">
+                          {t("{percent}% used", { percent: b.percent_used.toFixed(0) })}
+                        </span>
                         <span
                           className={cn(
                             "font-tabular",
@@ -683,8 +702,14 @@ export const DashboardPage: React.FC = () => {
                           )}
                         >
                           {b.is_over_budget
-                            ? `${b.remaining} ${b.currency} over`
-                            : `${b.remaining} ${b.currency} left`}
+                            ? t("{amount} {currency} over", {
+                                amount: b.remaining,
+                                currency: b.currency,
+                              })
+                            : t("{amount} {currency} left", {
+                                amount: b.remaining,
+                                currency: b.currency,
+                              })}
                         </span>
                       </div>
                     </div>
@@ -701,20 +726,22 @@ export const DashboardPage: React.FC = () => {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Clock className="w-4 h-4 text-[var(--text-muted)]" />
-                Recent Transactions
+                {t("Recent Transactions")}
               </CardTitle>
               <Link
                 to="/app/transactions"
                 className="text-xs font-medium text-[var(--accent-text)] hover:underline"
               >
-                See all
+                {t("See all")}
               </Link>
             </CardHeader>
             <CardContent>
               {dashboard.recent_transactions?.state === "empty" ? (
                 <EmptyState
-                  title="No recent transactions"
-                  description="Record an expense or income entry to see recent ledger activity."
+                  title={t("No recent transactions")}
+                  description={t(
+                    "Record an expense or income entry to see recent ledger activity."
+                  )}
                 />
               ) : (
                 <div className="divide-y divide-[var(--border)]">
@@ -759,7 +786,7 @@ export const DashboardPage: React.FC = () => {
                                 }
                                 className="capitalize"
                               >
-                                {tx.status}
+                                {t(tx.status)}
                               </StatusBadge>
                             </div>
                             <div className="text-[11px] text-[var(--text-faint)] mt-0.5 truncate">
@@ -801,20 +828,20 @@ export const DashboardPage: React.FC = () => {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Target className="w-4 h-4 text-[var(--positive)]" />
-                Savings Goals
+                {t("Savings Goals")}
               </CardTitle>
               <Link
                 to="/app/savings"
                 className="text-xs font-medium text-[var(--accent-text)] hover:underline"
               >
-                View all
+                {t("View all")}
               </Link>
             </CardHeader>
             <CardContent>
               {dashboard.savings_progress?.state === "empty" ? (
                 <EmptyState
-                  title="No active savings goals"
-                  description="Create a goal to track reserves and target deadlines."
+                  title={t("No active savings goals")}
+                  description={t("Create a goal to track reserves and target deadlines.")}
                 />
               ) : (
                 <div className="space-y-4">
@@ -830,11 +857,17 @@ export const DashboardPage: React.FC = () => {
                         value={g.progress_percent}
                         max={100}
                         tone="positive"
-                        label={`${g.name} funding progress`}
+                        label={t("{name} funding progress", { name: g.name })}
                       />
                       <div className="flex justify-between text-[11px] text-[var(--text-faint)]">
-                        <span>{g.target_date ? `Target ${g.target_date}` : "No target date"}</span>
-                        <span className="font-tabular">{g.progress_percent}% complete</span>
+                        <span>
+                          {g.target_date
+                            ? t("Target {date}", { date: g.target_date })
+                            : t("No target date")}
+                        </span>
+                        <span className="font-tabular">
+                          {t("{percent}% complete", { percent: g.progress_percent })}
+                        </span>
                       </div>
                     </div>
                   ))}
@@ -860,33 +893,35 @@ export const DashboardPage: React.FC = () => {
             <CardHeader>
               <div className="flex items-center gap-2">
                 <PieChart className="w-4 h-4 text-[var(--accent-text)]" />
-                <CardTitle>Top Spending</CardTitle>
+                <CardTitle>{t("Top Spending")}</CardTitle>
               </div>
               <Link
                 to="/app/analytics"
                 className="text-xs font-medium text-[var(--accent-text)] hover:underline"
               >
-                Reports
+                {t("Reports")}
               </Link>
             </CardHeader>
 
             <CardContent>
               {dashboard.spending_by_category?.state === "empty" || categories.length === 0 ? (
                 <EmptyState
-                  title="No categorized expenses this period"
-                  description="Expenses assigned to categories will populate your breakdown here."
+                  title={t("No categorized expenses this period")}
+                  description={t(
+                    "Expenses assigned to categories will populate your breakdown here."
+                  )}
                 />
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-[200px_1fr] gap-6 items-center">
                   <div className="flex justify-center">
                     <FinancialDonutChart
                       items={donutItems}
-                      centerTitle="Period Total"
+                      centerTitle={t("Period Total")}
                       centerValue={dashboard.spending_by_category?.total_spending || "0.00"}
                       centerSubtext={dashboard.currency}
                       highlightedKey={highlightedCategory}
                       onHighlightKey={setHighlightedCategory}
-                      ariaLabel="Top spending composition chart"
+                      ariaLabel={t("Top spending composition chart")}
                     />
                   </div>
 
@@ -918,14 +953,14 @@ export const DashboardPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Financial Dashboard"
+        title={t("Financial Dashboard")}
         subtitle={
           <span className="inline-flex items-center gap-2">
             <span className="font-mono">{dashboard.period.start} → {dashboard.period.end}</span>
             <span className="text-[var(--text-faint)]">({dashboard.period.timezone})</span>
             {isFetching && isPlaceholderData && (
               <span className="text-[11px] font-medium text-[var(--accent-text)]">
-                Updating…
+                {t("Updating…")}
               </span>
             )}
           </span>
@@ -933,8 +968,8 @@ export const DashboardPage: React.FC = () => {
         actions={
           <>
             <SegmentedControl
-              ariaLabel="Dashboard Period Filter"
-              options={PERIOD_OPTIONS}
+              ariaLabel={t("Dashboard Period Filter")}
+              options={periodOptions}
               value={periodKey}
               onChange={setPeriodKey}
               size="xs"
@@ -945,7 +980,7 @@ export const DashboardPage: React.FC = () => {
               leftIcon={<SlidersHorizontal className="w-3.5 h-3.5" />}
               onClick={() => setLayoutOpen(true)}
             >
-              Customize Layout
+              {t("Customize Layout")}
             </Button>
           </>
         }
@@ -962,11 +997,12 @@ export const DashboardPage: React.FC = () => {
             </span>
             <div>
               <h2 id="get-started-title" className="font-display text-base sm:text-lg font-bold">
-                Start with an account
+                {t("Start with an account")}
               </h2>
               <p className="mt-1 text-xs sm:text-sm leading-relaxed text-[var(--text-muted)]">
-                Add a bank account or cash wallet with its starting balance. Then you can record
-                income and expenses.
+                {t(
+                  "Add a bank account or cash wallet with its starting balance. Then you can record income and expenses."
+                )}
               </p>
             </div>
           </div>
@@ -974,7 +1010,7 @@ export const DashboardPage: React.FC = () => {
             to="/app/accounts?action=new"
             className="inline-flex h-9 items-center gap-2 rounded-[var(--radius-md)] bg-[var(--accent)] px-4 text-xs sm:text-sm font-semibold text-[var(--on-accent)] hover:bg-[var(--accent-hover)] transition-colors"
           >
-            Add an account <ArrowUpRight className="size-4" aria-hidden="true" />
+            {t("Add an account")} <ArrowUpRight className="size-4" aria-hidden="true" />
           </Link>
         </section>
       )}

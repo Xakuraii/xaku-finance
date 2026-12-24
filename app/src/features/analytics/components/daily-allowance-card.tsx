@@ -12,6 +12,7 @@ import {
 import { fetchDailyAllowance } from "../api/analytics-api";
 import { DailyAllowanceResponse } from "../types";
 import { formatDualAmount, useCurrency } from "@/lib/currency-context";
+import { useI18n } from "@/lib/i18n/i18n-context";
 import { Card, CardContent, CardHeader, CardTitle, ErrorState, Skeleton, StatusBadge } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +25,7 @@ export const DailyAllowanceCard: React.FC<DailyAllowanceCardProps> = ({
   initialData,
   currency,
 }) => {
+  const { t } = useI18n();
   const { mode, usdToKhrRate, isProviderMounted } = useCurrency();
   const [showBudgets, setShowBudgets] = useState(false);
 
@@ -46,8 +48,8 @@ export const DailyAllowanceCard: React.FC<DailyAllowanceCardProps> = ({
   if (isError || !data) {
     return (
       <ErrorState
-        title="Failed to load daily allowance"
-        message="Unable to calculate daily spending allowance."
+        title={t("Failed to load daily allowance")}
+        message={t("Unable to calculate daily spending allowance.")}
         onRetry={() => void refetch()}
       />
     );
@@ -71,24 +73,24 @@ export const DailyAllowanceCard: React.FC<DailyAllowanceCardProps> = ({
             <Calendar className="w-4 h-4" />
           </span>
           <div>
-            <CardTitle className="text-base">Daily Allowance</CardTitle>
+            <CardTitle className="text-base">{t("Daily Allowance")}</CardTitle>
             <p className="text-xs text-[var(--text-muted)] mt-0.5">
-              Flexible budget remaining divided by remaining period days
+              {t("Flexible budget remaining divided by remaining period days")}
             </p>
           </div>
         </div>
 
         {isOverBudget ? (
           <StatusBadge tone="negative" icon={<AlertTriangle className="w-3.5 h-3.5" />}>
-            Over Budget
+            {t("Over Budget")}
           </StatusBadge>
         ) : isPeriodEnded ? (
           <StatusBadge tone="neutral" icon={<Clock className="w-3.5 h-3.5" />}>
-            Period Ended
+            {t("Period Ended")}
           </StatusBadge>
         ) : (
           <StatusBadge tone="positive" icon={<CheckCircle2 className="w-3.5 h-3.5" />}>
-            On Track
+            {t("On Track")}
           </StatusBadge>
         )}
       </CardHeader>
@@ -105,18 +107,18 @@ export const DailyAllowanceCard: React.FC<DailyAllowanceCardProps> = ({
               {isProviderMounted ? allowanceDual.primary : data.allowance}
             </span>
             <span className="text-sm font-medium text-[var(--text-muted)]">
-              {isProviderMounted ? "/ day" : `${data.currency} / day`}
+              {isProviderMounted ? t("/ day") : `${data.currency} ${t("/ day")}`}
             </span>
           </div>
           {isProviderMounted && allowanceDual.secondary && (
             <div className="text-xs font-mono text-[var(--text-muted)] mt-1">
-              {allowanceDual.secondary} / day
+              {allowanceDual.secondary} {t("/ day")}
             </div>
           )}
           <div className="flex items-center gap-1.5 mt-2 text-xs text-[var(--text-muted)]">
             <Clock className="w-3.5 h-3.5 text-[var(--accent-text)]" />
             <span>
-              {data.remaining_days} days remaining in cycle (until{" "}
+              {t("{count} days remaining in cycle", { count: data.remaining_days })} ({t("until")}{" "}
               <span className="font-mono">{data.period.end}</span>)
             </span>
           </div>
@@ -125,7 +127,7 @@ export const DailyAllowanceCard: React.FC<DailyAllowanceCardProps> = ({
         <div className="grid grid-cols-2 gap-3">
           <div className="p-3 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)]">
             <div className="text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-wider">
-              Flexible Remaining
+              {t("Flexible Remaining")}
             </div>
             <div className="font-tabular text-lg font-bold text-[var(--text)] mt-0.5">
               {isProviderMounted ? (
@@ -145,13 +147,15 @@ export const DailyAllowanceCard: React.FC<DailyAllowanceCardProps> = ({
               </div>
             )}
             <div className="text-[10px] text-[var(--text-faint)] mt-0.5">
-              {flexibleBudgets.length} flexible budget{flexibleBudgets.length === 1 ? "" : "s"}
+              {flexibleBudgets.length === 1
+                ? t("1 flexible budget")
+                : t("{count} flexible budgets", { count: flexibleBudgets.length })}
             </div>
           </div>
 
           <div className="p-3 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)]">
             <div className="text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-wider">
-              Pacing Status
+              {t("Pacing Status")}
             </div>
             <div
               className={cn(
@@ -159,10 +163,10 @@ export const DailyAllowanceCard: React.FC<DailyAllowanceCardProps> = ({
                 isOverBudget ? "text-[var(--negative)]" : "text-[var(--positive)]"
               )}
             >
-              {isOverBudget ? "Action Needed" : isPeriodEnded ? "Closed" : "On Pace"}
+              {isOverBudget ? t("Action Needed") : isPeriodEnded ? t("Closed") : t("On Pace")}
             </div>
             <div className="text-[10px] text-[var(--text-muted)] mt-0.5">
-              {data.remaining_days} days to next cycle
+              {t("{count} days to next cycle", { count: data.remaining_days })}
             </div>
           </div>
         </div>
@@ -175,7 +179,7 @@ export const DailyAllowanceCard: React.FC<DailyAllowanceCardProps> = ({
         >
           <span className="flex items-center gap-2">
             <Layers className="w-4 h-4 text-[var(--accent-text)]" />
-            Included Flexible Budgets ({flexibleBudgets.length})
+            {t("Included Flexible Budgets ({count})", { count: flexibleBudgets.length })}
           </span>
           {showBudgets ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
         </button>
@@ -184,10 +188,10 @@ export const DailyAllowanceCard: React.FC<DailyAllowanceCardProps> = ({
           <div className="space-y-4 pt-2 border-t border-[var(--border)] text-xs">
             <div>
               <h4 className="font-semibold text-[var(--positive)] uppercase tracking-wider text-[11px] mb-2">
-                Flexible Spending Budgets ({flexibleBudgets.length})
+                {t("Flexible Spending Budgets ({count})", { count: flexibleBudgets.length })}
               </h4>
               {flexibleBudgets.length === 0 ? (
-                <p className="text-[var(--text-muted)]">No flexible budgets active.</p>
+                <p className="text-[var(--text-muted)]">{t("No flexible budgets active.")}</p>
               ) : (
                 <div className="space-y-1.5">
                   {flexibleBudgets.map((b) => (
@@ -197,7 +201,7 @@ export const DailyAllowanceCard: React.FC<DailyAllowanceCardProps> = ({
                     >
                       <span className="font-medium text-[var(--text)]">{b.name}</span>
                       <span className="font-tabular text-[var(--positive)] font-semibold">
-                        {b.remaining} {data.currency} left
+                        {b.remaining} {data.currency} {t("left")}
                       </span>
                     </div>
                   ))}
@@ -208,7 +212,7 @@ export const DailyAllowanceCard: React.FC<DailyAllowanceCardProps> = ({
             {excludedBudgets.length > 0 && (
               <div>
                 <h4 className="font-semibold text-[var(--text-muted)] uppercase tracking-wider text-[11px] mb-2">
-                  Excluded Fixed Budgets ({excludedBudgets.length})
+                  {t("Excluded Fixed Budgets ({count})", { count: excludedBudgets.length })}
                 </h4>
                 <div className="space-y-1">
                   {excludedBudgets.map((b) => (
@@ -218,7 +222,7 @@ export const DailyAllowanceCard: React.FC<DailyAllowanceCardProps> = ({
                     >
                       <span>{b.name}</span>
                       <span className="capitalize text-[10px] text-[var(--text-faint)]">
-                        {b.reason ? b.reason.replace("_", " ") : "Fixed"}
+                        {b.reason ? b.reason.replace("_", " ") : t("Fixed")}
                       </span>
                     </div>
                   ))}

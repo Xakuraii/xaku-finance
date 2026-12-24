@@ -7,6 +7,7 @@ import { queryKeys } from "@/lib/query-keys";
 import { IpcError } from "@/lib/ipc/client";
 import { MoneyDisplay } from "@/components/money";
 import { Button, CheckboxField, DialogShell, ErrorState, Field, TextInput } from "@/components/ui";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 interface ArchiveAccountDialogProps {
   account: Account | null;
@@ -19,6 +20,7 @@ export const ArchiveAccountDialog: React.FC<ArchiveAccountDialogProps> = ({
   isOpen,
   onClose,
 }) => {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const [reason, setReason] = useState("");
   const [acknowledge, setAcknowledge] = useState(false);
@@ -43,7 +45,7 @@ export const ArchiveAccountDialog: React.FC<ArchiveAccountDialogProps> = ({
       if (err instanceof IpcError) {
         setErrorMessage(err.message);
       } else {
-        setErrorMessage("Failed to archive account.");
+        setErrorMessage(t("Failed to archive account."));
       }
     },
   });
@@ -55,7 +57,7 @@ export const ArchiveAccountDialog: React.FC<ArchiveAccountDialogProps> = ({
     setErrorMessage(null);
 
     if (hasNonZeroBalance && !acknowledge) {
-      setErrorMessage("You must acknowledge the non-zero balance before archiving.");
+      setErrorMessage(t("You must acknowledge the non-zero balance before archiving."));
       return;
     }
 
@@ -72,13 +74,13 @@ export const ArchiveAccountDialog: React.FC<ArchiveAccountDialogProps> = ({
       onOpenChange={(open) => {
         if (!open && !mutation.isPending) onClose();
       }}
-      title="Archive Account"
-      description="Hides this account from active lists while preserving all ledger history."
+      title={t("Archive Account")}
+      description={t("Hides this account from active lists while preserving all ledger history.")}
       icon={<AlertTriangle className="w-4 h-4 text-[var(--warning)]" />}
       footer={
         <>
           <Button variant="ghost" size="sm" onClick={onClose} disabled={mutation.isPending}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button
             type="submit"
@@ -87,7 +89,7 @@ export const ArchiveAccountDialog: React.FC<ArchiveAccountDialogProps> = ({
             size="sm"
             loading={mutation.isPending}
           >
-            {mutation.isPending ? "Archiving..." : "Archive Account"}
+            {mutation.isPending ? t("Archiving...") : t("Archive Account")}
           </Button>
         </>
       }
@@ -96,15 +98,15 @@ export const ArchiveAccountDialog: React.FC<ArchiveAccountDialogProps> = ({
         {errorMessage && <ErrorState message={errorMessage} />}
 
         <p className="text-xs sm:text-sm text-[var(--text-muted)] leading-relaxed">
-          Are you sure you want to archive{" "}
-          <span className="font-semibold text-[var(--text)]">{account.name}</span>? All historical
-          journal postings remain intact and can be restored anytime.
+          {t("Are you sure you want to archive")}{" "}
+          <span className="font-semibold text-[var(--text)]">{account.name}</span>?{" "}
+          {t("All historical journal postings remain intact and can be restored anytime.")}
         </p>
 
         {hasNonZeroBalance && (
           <div className="rounded-[var(--radius-md)] border border-[var(--warning-border)] bg-[var(--warning-bg)] p-3.5 space-y-2.5">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-[var(--warning)] font-semibold">Current Balance:</span>
+              <span className="text-[var(--warning)] font-semibold">{t("Current Balance:")}</span>
               <MoneyDisplay
                 amountMinor={account.balance_minor}
                 currency={account.currency}
@@ -115,12 +117,12 @@ export const ArchiveAccountDialog: React.FC<ArchiveAccountDialogProps> = ({
             <CheckboxField
               checked={acknowledge}
               onChange={(e) => setAcknowledge(e.target.checked)}
-              label="I acknowledge that this account has an active non-zero balance."
+              label={t("I acknowledge that this account has an active non-zero balance.")}
             />
           </div>
         )}
 
-        <Field label="Reason for Archiving" required>
+        <Field label={t("Reason for Archiving")} required>
           {({ id }) => (
             <TextInput
               id={id}
@@ -128,7 +130,7 @@ export const ArchiveAccountDialog: React.FC<ArchiveAccountDialogProps> = ({
               required
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="e.g. Account closed at branch, switched providers"
+              placeholder={t("e.g. Account closed at branch, switched providers")}
             />
           )}
         </Field>

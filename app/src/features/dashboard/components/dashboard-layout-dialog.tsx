@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { ArrowUp, ArrowDown, Check, RotateCcw, LayoutDashboard } from "lucide-react";
 import { WidgetLayoutItem } from "../api/dashboard-api";
 import { Button, DialogShell } from "@/components/ui";
+import { useI18n } from "@/lib/i18n/i18n-context";
 import { cn } from "@/lib/utils";
 
 interface DashboardLayoutDialogProps {
@@ -18,6 +19,7 @@ const DashboardLayoutEditor: React.FC<{
   onSave: (widgets: WidgetLayoutItem[]) => Promise<void>;
   onReset: () => Promise<void>;
 }> = ({ initialLayout, onClose, onSave, onReset }) => {
+  const { t } = useI18n();
   const [widgets, setWidgets] = useState<WidgetLayoutItem[]>(() => [...initialLayout]);
   const [isSaving, setIsSaving] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
@@ -82,12 +84,12 @@ const DashboardLayoutEditor: React.FC<{
                     ? "bg-[var(--accent)] border-[var(--accent)] text-[var(--on-accent)]"
                     : "border-[var(--border-strong)] bg-[var(--surface)]"
                 )}
-                title={widget.enabled ? "Hide widget" : "Show widget"}
+                title={widget.enabled ? t("Hide widget") : t("Show widget")}
               >
                 {widget.enabled && <Check className="w-3.5 h-3.5" />}
               </button>
               <span className="text-sm font-medium text-[var(--text)] truncate">
-                {widget.title || widget.key}
+                {t(widget.title || widget.key)}
               </span>
             </div>
 
@@ -97,7 +99,7 @@ const DashboardLayoutEditor: React.FC<{
                 onClick={() => moveWidget(idx, "up")}
                 disabled={idx === 0}
                 className="p-1 rounded-[var(--radius-sm)] hover:bg-[var(--surface-hover)] text-[var(--text-muted)] disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
-                aria-label={`Move ${widget.title || widget.key} up`}
+                aria-label={t("Move {widget} up", { widget: t(widget.title || widget.key) })}
               >
                 <ArrowUp className="w-4 h-4" />
               </button>
@@ -106,7 +108,7 @@ const DashboardLayoutEditor: React.FC<{
                 onClick={() => moveWidget(idx, "down")}
                 disabled={idx === widgets.length - 1}
                 className="p-1 rounded-[var(--radius-sm)] hover:bg-[var(--surface-hover)] text-[var(--text-muted)] disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
-                aria-label={`Move ${widget.title || widget.key} down`}
+                aria-label={t("Move {widget} down", { widget: t(widget.title || widget.key) })}
               >
                 <ArrowDown className="w-4 h-4" />
               </button>
@@ -123,12 +125,12 @@ const DashboardLayoutEditor: React.FC<{
           disabled={isResetting || isSaving}
           onClick={handleReset}
         >
-          Reset to defaults
+          {t("Reset to defaults")}
         </Button>
 
         <div className="flex items-center gap-2">
           <Button variant="secondary" size="sm" onClick={onClose} disabled={isSaving || isResetting}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button
             variant="primary"
@@ -137,7 +139,7 @@ const DashboardLayoutEditor: React.FC<{
             disabled={isResetting}
             onClick={handleSave}
           >
-            {isSaving ? "Saving..." : "Save Layout"}
+            {isSaving ? t("Saving...") : t("Save Layout")}
           </Button>
         </div>
       </div>
@@ -151,21 +153,26 @@ export const DashboardLayoutDialog: React.FC<DashboardLayoutDialogProps> = ({
   currentLayout,
   onSave,
   onReset,
-}) => (
-  <DialogShell
-    open={open}
-    onOpenChange={onOpenChange}
-    title="Customize Dashboard"
-    description="Reorder dashboard widgets or toggle visibility. Preferences persist locally."
-    icon={<LayoutDashboard className="w-4 h-4" />}
-  >
-    {open && (
-      <DashboardLayoutEditor
-        initialLayout={currentLayout}
-        onClose={() => onOpenChange(false)}
-        onSave={onSave}
-        onReset={onReset}
-      />
-    )}
-  </DialogShell>
-);
+}) => {
+  const { t } = useI18n();
+  return (
+    <DialogShell
+      open={open}
+      onOpenChange={onOpenChange}
+      title={t("Customize Dashboard")}
+      description={t(
+        "Reorder dashboard widgets or toggle visibility. Preferences persist locally."
+      )}
+      icon={<LayoutDashboard className="w-4 h-4" />}
+    >
+      {open && (
+        <DashboardLayoutEditor
+          initialLayout={currentLayout}
+          onClose={() => onOpenChange(false)}
+          onSave={onSave}
+          onReset={onReset}
+        />
+      )}
+    </DialogShell>
+  );
+};

@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { CurrencyDisplayMode } from "@/lib/currency-context";
 import { UI_EASE_OUT } from "@/components/ui/motion-primitives";
 import { formatChartValue, formatCompactAxis, useChartWidth } from "./chart-theme";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 export interface WaterfallStep {
   key: string;
@@ -31,8 +32,9 @@ export const WaterfallChart: React.FC<WaterfallChartProps> = ({
   currencyMode = "USD",
   usdToKhrRate = 4100,
   height = 220,
-  ariaLabel = "Waterfall calculation chart",
+  ariaLabel,
 }) => {
+  const { t } = useI18n();
   const containerRef = useRef<HTMLDivElement>(null);
   const svgWidth = useChartWidth(containerRef, 620);
   const reduced = useReducedMotion();
@@ -103,7 +105,9 @@ export const WaterfallChart: React.FC<WaterfallChartProps> = ({
             {formatChartValue(active.value, currency, currencyMode, usdToKhrRate)}
             {active.kind === "delta" && (
               <span className="ml-2 opacity-75 text-[11px]">
-                (Running: {formatChartValue(active.to, currency, currencyMode, usdToKhrRate)})
+                ({t("Running: {value}", {
+                  value: formatChartValue(active.to, currency, currencyMode, usdToKhrRate),
+                })})
               </span>
             )}
           </span>
@@ -116,7 +120,7 @@ export const WaterfallChart: React.FC<WaterfallChartProps> = ({
         viewBox={`0 0 ${svgWidth} ${height}`}
         className="overflow-visible select-none"
         role="img"
-        aria-label={ariaLabel}
+        aria-label={ariaLabel ?? t("Waterfall calculation chart")}
       >
         {yTicks.map((tick, idx) => (
           <g key={idx}>

@@ -33,6 +33,7 @@ import {
   StatusBadge,
   TextInput,
 } from "@/components/ui";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 interface BackupSectionProps {
   onFeedback: (msg: { type: "success" | "error"; message: string }) => void;
@@ -43,6 +44,7 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
   onFeedback,
   onOpenRestore,
 }) => {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const [passphrase, setPassphrase] = useState("");
   const [confirmPassphrase, setConfirmPassphrase] = useState("");
@@ -73,14 +75,14 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
   const createMutation = useMutation({
     mutationFn: async () => {
       if (passphrase && passphrase !== confirmPassphrase) {
-        throw new Error("Portable backup passphrase confirmation does not match.");
+        throw new Error(t("Portable backup passphrase confirmation does not match."));
       }
       let destinationPath: string | null = null;
       if (isTauriRuntime()) {
         const chosen = await saveFileDialog({
           defaultPath: `xakufinance_backup_${new Date().toISOString().slice(0, 10)}.zip`,
-          title: "Save Encrypted Backup Archive",
-          filters: [{ name: "Zip Backup Archive", extensions: ["zip"] }],
+          title: t("Save Encrypted Backup Archive"),
+          filters: [{ name: t("Zip Backup Archive"), extensions: ["zip"] }],
         });
         if (!chosen) return null;
         destinationPath = chosen;
@@ -96,17 +98,18 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
       queryClient.invalidateQueries({ queryKey: ["settings", "backups"] });
       setPassphrase("");
       setConfirmPassphrase("");
+      const sizeKb = (created.file_size_bytes / 1024).toFixed(1);
       onFeedback({
         type: "success",
-        message: `Verified ${created.is_portable ? "portable" : "local"} backup saved (${(
-          created.file_size_bytes / 1024
-        ).toFixed(1)} KB).`,
+        message: created.is_portable
+          ? t("Verified portable backup saved ({size} KB).", { size: sizeKb })
+          : t("Verified local backup saved ({size} KB).", { size: sizeKb }),
       });
     },
     onError: (err: unknown) => {
       onFeedback({
         type: "error",
-        message: err instanceof Error ? err.message : "Failed to create backup archive.",
+        message: err instanceof Error ? err.message : t("Failed to create backup archive."),
       });
     },
   });
@@ -121,12 +124,12 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
       }),
     onSuccess: (saved) => {
       queryClient.setQueryData(["settings", "backup-settings"], saved);
-      onFeedback({ type: "success", message: "Automatic backup policy saved." });
+      onFeedback({ type: "success", message: t("Automatic backup policy saved.") });
     },
     onError: (err: unknown) => {
       onFeedback({
         type: "error",
-        message: err instanceof Error ? err.message : "Failed to save backup schedule.",
+        message: err instanceof Error ? err.message : t("Failed to save backup schedule."),
       });
     },
   });
@@ -136,12 +139,12 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["settings", "backups"] });
       setDeleteTarget(null);
-      onFeedback({ type: "success", message: "Backup record and archive removed." });
+      onFeedback({ type: "success", message: t("Backup record and archive removed.") });
     },
     onError: (err: unknown) => {
       onFeedback({
         type: "error",
-        message: err instanceof Error ? err.message : "Failed to delete backup.",
+        message: err instanceof Error ? err.message : t("Failed to delete backup."),
       });
     },
   });
@@ -155,10 +158,10 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
             <div>
               <CardTitle className="flex items-center gap-2 text-base">
                 <HardDriveDownload className="w-4 h-4 text-[var(--accent-text)]" />
-                Backup &amp; Disaster Recovery
+                {t("Backup & Disaster Recovery")}
               </CardTitle>
               <p className="text-xs text-[var(--text-muted)] mt-1">
-                Generate SHA-256 verified encrypted backups, or restore cleanly from an existing archive.
+                {t("Generate SHA-256 verified encrypted backups, or restore cleanly from an existing archive.")}
               </p>
             </div>
             <Button
@@ -168,7 +171,7 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
               onClick={onOpenRestore}
               leftIcon={<ArchiveRestore className="w-4 h-4" />}
             >
-              Restore from Backup
+              {t("Restore from Backup")}
             </Button>
           </div>
         </CardHeader>
@@ -177,13 +180,13 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
           <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-raised)] p-4 space-y-3">
             <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text)]">
               <Lock className="w-3.5 h-3.5 text-[var(--accent-text)]" />
-              Portable Passphrase Protection (Optional)
+              {t("Portable Passphrase Protection (Optional)")}
             </div>
             <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
-              Leave blank for fast same-device recovery using your OS keystore, or set a passphrase to restore safely on a different computer.
+              {t("Leave blank for fast same-device recovery using your OS keystore, or set a passphrase to restore safely on a different computer.")}
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Field label="Backup Passphrase (Optional)">
+              <Field label={t("Backup Passphrase (Optional)")}>
                 {({ id, describedBy }) => (
                   <TextInput
                     id={id}
@@ -191,11 +194,11 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
                     type="password"
                     value={passphrase}
                     onChange={(e) => setPassphrase(e.target.value)}
-                    placeholder="Passphrase for cross-device portable zip"
+                    placeholder={t("Passphrase for cross-device portable zip")}
                   />
                 )}
               </Field>
-              <Field label="Confirm Passphrase">
+              <Field label={t("Confirm Passphrase")}>
                 {({ id, describedBy }) => (
                   <TextInput
                     id={id}
@@ -203,7 +206,7 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
                     type="password"
                     value={confirmPassphrase}
                     onChange={(e) => setConfirmPassphrase(e.target.value)}
-                    placeholder="Repeat passphrase"
+                    placeholder={t("Repeat passphrase")}
                   />
                 )}
               </Field>
@@ -213,7 +216,7 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div className="text-xs text-[var(--text-muted)] flex items-center gap-1.5">
               <ShieldCheck className="w-4 h-4 text-[var(--positive)]" />
-              Every backup runs integrity + double-entry balance checks before sealing.
+              {t("Every backup runs integrity + double-entry balance checks before sealing.")}
             </div>
             <Button
               type="button"
@@ -223,7 +226,7 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
               onClick={() => createMutation.mutate()}
               leftIcon={<HardDriveDownload className="w-4 h-4" />}
             >
-              {createMutation.isPending ? "Creating Backup..." : "Create Encrypted Backup"}
+              {createMutation.isPending ? t("Creating Backup...") : t("Create Encrypted Backup")}
             </Button>
           </div>
         </CardContent>
@@ -234,7 +237,7 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <Clock className="w-4 h-4 text-[var(--accent-text)]" />
-            Automatic Snapshot Schedule
+            {t("Automatic Snapshot Schedule")}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -249,17 +252,17 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
               <CheckboxField
                 checked={autoEnabled}
                 onChange={(e) => setAutoEnabled(e.target.checked)}
-                label="Enable scheduled local snapshots"
+                label={t("Enable scheduled local snapshots")}
               />
               <CheckboxField
                 checked={backupOnExit}
                 onChange={(e) => setBackupOnExit(e.target.checked)}
-                label="Create safety snapshot automatically on exit"
+                label={t("Create safety snapshot automatically on exit")}
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Field label="Snapshot Frequency">
+              <Field label={t("Snapshot Frequency")}>
                 {({ id, describedBy }) => (
                   <SelectInput
                     id={id}
@@ -269,13 +272,13 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
                       setFrequency(e.target.value as "daily" | "weekly" | "monthly")
                     }
                   >
-                    <option value="daily">Daily</option>
-                    <option value="weekly">Weekly</option>
-                    <option value="monthly">Monthly</option>
+                    <option value="daily">{t("Daily")}</option>
+                    <option value="weekly">{t("Weekly")}</option>
+                    <option value="monthly">{t("Monthly")}</option>
                   </SelectInput>
                 )}
               </Field>
-              <Field label="Archives Retained">
+              <Field label={t("Archives Retained")}>
                 {({ id, describedBy }) => (
                   <TextInput
                     id={id}
@@ -297,7 +300,7 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
               size="md"
               loading={policyMutation.isPending}
             >
-              Save Backup Schedule
+              {t("Save Backup Schedule")}
             </Button>
           </form>
         </CardContent>
@@ -306,14 +309,16 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
       {/* Backup History */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Local Backup History ({backups.length})</CardTitle>
+          <CardTitle className="text-base">
+            {t("Local Backup History ({count})", { count: backups.length })}
+          </CardTitle>
         </CardHeader>
         <CardContent>
           {loadingBackups ? (
             <Skeleton className="h-32" />
           ) : backups.length === 0 ? (
             <div className="rounded-[var(--radius-md)] border border-dashed border-[var(--border)] p-6 text-center text-xs text-[var(--text-muted)]">
-              No backup snapshots recorded yet. Create your first backup above.
+              {t("No backup snapshots recorded yet. Create your first backup above.")}
             </div>
           ) : (
             <div className="space-y-2">
@@ -328,7 +333,7 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
                         {b.file_path}
                       </span>
                       <StatusBadge tone={b.is_portable ? "accent" : "neutral"}>
-                        {b.is_portable ? "Portable" : b.backup_type}
+                        {b.is_portable ? t("Portable") : b.backup_type}
                       </StatusBadge>
                       <StatusBadge
                         tone={b.verification_status === "verified" ? "positive" : "warning"}
@@ -345,7 +350,7 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
                   <IconButton
                     variant="ghost"
                     size="sm"
-                    aria-label={`Delete backup ${b.id}`}
+                    aria-label={t("Delete backup {id}", { id: b.id })}
                     onClick={() => setDeleteTarget(b)}
                     className="text-[var(--text-muted)] hover:text-[var(--negative)]"
                   >
@@ -361,10 +366,10 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
       <ConfirmDialog
         open={Boolean(deleteTarget)}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
-        title="Delete encrypted backup file?"
-        description="This permanently removes the local archive file from disk."
+        title={t("Delete encrypted backup file?")}
+        description={t("This permanently removes the local archive file from disk.")}
         consequence={deleteTarget?.file_path}
-        confirmLabel="Delete Backup"
+        confirmLabel={t("Delete Backup")}
         tone="danger"
         loading={deleteMutation.isPending}
         onConfirm={() => deleteTarget && deleteMutation.mutate(deleteTarget.id)}

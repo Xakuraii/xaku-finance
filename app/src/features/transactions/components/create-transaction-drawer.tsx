@@ -20,6 +20,7 @@ import {
   TextInput,
 } from "@/components/ui";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 interface CreateTransactionDrawerProps {
   isOpen: boolean;
@@ -45,6 +46,7 @@ export const CreateTransactionDrawer: React.FC<CreateTransactionDrawerProps> = (
   isOpen,
   onClose,
 }) => {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const [txType, setTxType] = useState<TransactionType>("expense");
   const [txStatus, setTxStatus] = useState<TransactionStatus>("completed");
@@ -111,7 +113,7 @@ export const CreateTransactionDrawer: React.FC<CreateTransactionDrawerProps> = (
       if (err instanceof IpcError) {
         setErrorMessage(err.message);
       } else {
-        setErrorMessage("Failed to record transaction. Please verify your inputs.");
+        setErrorMessage(t("Failed to record transaction. Please verify your inputs."));
       }
     },
   });
@@ -122,20 +124,22 @@ export const CreateTransactionDrawer: React.FC<CreateTransactionDrawerProps> = (
 
     const parsedMoney = parseMoneyInput(amount, minorUnit);
     if (!parsedMoney.ok) {
-      setErrorMessage(`Please enter a valid amount (maximum ${minorUnit} decimal digits).`);
+      setErrorMessage(
+        t("Please enter a valid amount (maximum {max} decimal digits).", { max: minorUnit })
+      );
       return;
     }
 
     const currentAccId = accountId || selectedAccount?.id;
     if (!currentAccId) {
-      setErrorMessage("Please select an account.");
+      setErrorMessage(t("Please select an account."));
       return;
     }
 
     let splitsPayload = undefined;
     if (isSplit) {
       if (splits.length < 2) {
-        setErrorMessage("A split transaction must have at least 2 categories.");
+        setErrorMessage(t("A split transaction must have at least 2 categories."));
         return;
       }
       splitsPayload = splits.map((s) => ({
@@ -150,7 +154,7 @@ export const CreateTransactionDrawer: React.FC<CreateTransactionDrawerProps> = (
 
     const parsedTags = tagsInput
       .split(",")
-      .map((t) => t.trim())
+      .map((tag) => tag.trim())
       .filter(Boolean);
 
     mutation.mutate({
@@ -179,13 +183,13 @@ export const CreateTransactionDrawer: React.FC<CreateTransactionDrawerProps> = (
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      title="Record Transaction"
-      description="Every completed transaction posts directly to the double-entry ledger."
+      title={t("Record Transaction")}
+      description={t("Every completed transaction posts directly to the double-entry ledger.")}
       icon={<PlusCircle className="w-4 h-4" />}
       footer={
         <div className="flex items-center justify-end gap-2.5">
           <Button variant="ghost" size="sm" onClick={onClose}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button
             type="submit"
@@ -194,7 +198,7 @@ export const CreateTransactionDrawer: React.FC<CreateTransactionDrawerProps> = (
             size="sm"
             loading={mutation.isPending}
           >
-            {mutation.isPending ? "Recording..." : "Record Transaction"}
+            {mutation.isPending ? t("Recording...") : t("Record Transaction")}
           </Button>
         </div>
       }
@@ -206,7 +210,7 @@ export const CreateTransactionDrawer: React.FC<CreateTransactionDrawerProps> = (
           {/* Type Switcher */}
           <div
             role="group"
-            aria-label="Transaction type"
+            aria-label={t("Transaction type")}
             className="flex rounded-[var(--radius-md)] bg-[var(--surface-raised)] border border-[var(--border)] p-1"
           >
             <button
@@ -223,7 +227,7 @@ export const CreateTransactionDrawer: React.FC<CreateTransactionDrawerProps> = (
                   : "text-[var(--text-muted)] hover:text-[var(--text)]"
               )}
             >
-              Expense
+              {t("Expense")}
             </button>
             <button
               type="button"
@@ -239,13 +243,13 @@ export const CreateTransactionDrawer: React.FC<CreateTransactionDrawerProps> = (
                   : "text-[var(--text-muted)] hover:text-[var(--text)]"
               )}
             >
-              Income
+              {t("Income")}
             </button>
           </div>
 
           {/* Account, Date & Status */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <Field label="Account">
+            <Field label={t("Account")}>
               {({ id }) => (
                 <SelectInput
                   id={id}
@@ -262,7 +266,7 @@ export const CreateTransactionDrawer: React.FC<CreateTransactionDrawerProps> = (
               )}
             </Field>
 
-            <Field label="Date">
+            <Field label={t("Date")}>
               {({ id }) => (
                 <TextInput
                   id={id}
@@ -276,7 +280,7 @@ export const CreateTransactionDrawer: React.FC<CreateTransactionDrawerProps> = (
               )}
             </Field>
 
-            <Field label="Status">
+            <Field label={t("Status")}>
               {({ id }) => (
                 <SelectInput
                   id={id}
@@ -284,8 +288,8 @@ export const CreateTransactionDrawer: React.FC<CreateTransactionDrawerProps> = (
                   value={txStatus}
                   onChange={(e) => setTxStatus(e.target.value as TransactionStatus)}
                 >
-                  <option value="completed">Completed</option>
-                  <option value="pending">Pending</option>
+                  <option value="completed">{t("Completed")}</option>
+                  <option value="pending">{t("Pending")}</option>
                 </SelectInput>
               )}
             </Field>
@@ -293,7 +297,7 @@ export const CreateTransactionDrawer: React.FC<CreateTransactionDrawerProps> = (
 
           {/* Title & Amount */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <Field label="Title" required className="sm:col-span-2">
+            <Field label={t("Title")} required className="sm:col-span-2">
               {({ id }) => (
                 <TextInput
                   id={id}
@@ -301,12 +305,12 @@ export const CreateTransactionDrawer: React.FC<CreateTransactionDrawerProps> = (
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g. Weekly Groceries, Monthly Rent"
+                  placeholder={t("e.g. Weekly Groceries, Monthly Rent")}
                 />
               )}
             </Field>
 
-            <Field label="Amount" required>
+            <Field label={t("Amount")} required>
               {({ id }) => (
                 <div className="relative">
                   <TextInput
@@ -331,7 +335,7 @@ export const CreateTransactionDrawer: React.FC<CreateTransactionDrawerProps> = (
           <div className="space-y-2 pt-1">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-[var(--text-muted)]">
-                Category Allocation
+                {t("Category Allocation")}
               </span>
               <CheckboxField
                 checked={isSplit}
@@ -350,7 +354,7 @@ export const CreateTransactionDrawer: React.FC<CreateTransactionDrawerProps> = (
                     ]);
                   }
                 }}
-                label={<span className="text-[var(--accent-text)]">Split across categories</span>}
+                label={<span className="text-[var(--accent-text)]">{t("Split across categories")}</span>}
               />
             </div>
 
@@ -364,11 +368,11 @@ export const CreateTransactionDrawer: React.FC<CreateTransactionDrawerProps> = (
               />
             ) : (
               <SelectInput
-                aria-label="Category"
+                aria-label={t("Category")}
                 value={categoryId}
                 onChange={(e) => setCategoryId(e.target.value)}
               >
-                <option value="">Uncategorized</option>
+                <option value="">{t("Uncategorized")}</option>
                 {availableCategories.map((cat) => (
                   <option key={cat.id} value={cat.id}>
                     {cat.name}
@@ -380,7 +384,7 @@ export const CreateTransactionDrawer: React.FC<CreateTransactionDrawerProps> = (
 
           {/* Necessity & Merchant */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-            <Field label="Spending Necessity" optional>
+            <Field label={t("Spending Necessity")} optional>
               {({ id }) => (
                 <SelectInput
                   id={id}
@@ -388,16 +392,16 @@ export const CreateTransactionDrawer: React.FC<CreateTransactionDrawerProps> = (
                   value={necessity}
                   onChange={(e) => setNecessity(e.target.value as SpendingNecessity)}
                 >
-                  <option value="">Unclassified</option>
-                  <option value="essential">Essential (Needs)</option>
-                  <option value="important">Important</option>
-                  <option value="lifestyle">Lifestyle (Wants)</option>
-                  <option value="unplanned">Unplanned</option>
+                  <option value="">{t("Unclassified")}</option>
+                  <option value="essential">{t("Essential (Needs)")}</option>
+                  <option value="important">{t("Important")}</option>
+                  <option value="lifestyle">{t("Lifestyle (Wants)")}</option>
+                  <option value="unplanned">{t("Unplanned")}</option>
                 </SelectInput>
               )}
             </Field>
 
-            <Field label="Merchant / Payee" optional>
+            <Field label={t("Merchant / Payee")} optional>
               {({ id }) => (
                 <TextInput
                   id={id}
@@ -405,14 +409,14 @@ export const CreateTransactionDrawer: React.FC<CreateTransactionDrawerProps> = (
                   type="text"
                   value={merchant}
                   onChange={(e) => setMerchant(e.target.value)}
-                  placeholder="e.g. Supermarket, Landlord"
+                  placeholder={t("e.g. Supermarket, Landlord")}
                 />
               )}
             </Field>
           </div>
 
           {/* Tags */}
-          <Field label="Tags" optional hint="Comma-separated labels for spending analytics.">
+          <Field label={t("Tags")} optional hint={t("Comma-separated labels for spending analytics.")}>
             {({ id, describedBy }) => (
               <div className="space-y-2">
                 <TextInput
@@ -422,26 +426,26 @@ export const CreateTransactionDrawer: React.FC<CreateTransactionDrawerProps> = (
                   aria-describedby={describedBy}
                   value={tagsInput}
                   onChange={(e) => setTagsInput(e.target.value)}
-                  placeholder="e.g. home, recurring, deductible"
+                  placeholder={t("e.g. home, recurring, deductible")}
                 />
                 {existingTags.length > 0 && (
                   <div className="flex flex-wrap gap-1.5">
-                    {existingTags.slice(0, 12).map((t) => (
+                    {existingTags.slice(0, 12).map((tag) => (
                       <button
-                        key={t.id}
+                        key={tag.id}
                         type="button"
                         onClick={() => {
                           const current = tagsInput
                             .split(",")
                             .map((x) => x.trim())
                             .filter(Boolean);
-                          if (!current.includes(t.name)) {
-                            setTagsInput([...current, t.name].join(", "));
+                          if (!current.includes(tag.name)) {
+                            setTagsInput([...current, tag.name].join(", "));
                           }
                         }}
                         className="px-2 py-0.5 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-raised)] hover:border-[var(--accent)] text-[11px] text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer transition-colors"
                       >
-                        #{t.name}
+                        #{tag.name}
                       </button>
                     ))}
                   </div>
@@ -450,14 +454,14 @@ export const CreateTransactionDrawer: React.FC<CreateTransactionDrawerProps> = (
             )}
           </Field>
 
-          <Field label="Notes" optional>
+          <Field label={t("Notes")} optional>
             {({ id }) => (
               <TextareaInput
                 id={id}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 rows={2}
-                placeholder="Additional financial details..."
+                placeholder={t("Additional financial details...")}
               />
             )}
           </Field>

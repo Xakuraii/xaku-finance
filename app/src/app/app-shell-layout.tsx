@@ -30,6 +30,7 @@ import {
   sendNotification,
 } from "@tauri-apps/plugin-notification";
 import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
+import { LanguageSwitcher } from "@/components/ui/language-switcher";
 import { PageFadeIn } from "@/components/ui/motion-primitives";
 import { Button } from "@/components/ui/button";
 import { BrandLogo } from "@/components/brand-logo";
@@ -54,6 +55,7 @@ import {
 import { queryKeys } from "@/lib/query-keys";
 import { CurrencyDisplayMode, DEFAULT_USD_TO_KHR, useCurrency } from "@/lib/currency-context";
 import { useWorkspace } from "@/lib/workspace-context";
+import { useI18n } from "@/lib/i18n/i18n-context";
 import { isTauriRuntime } from "@/lib/ipc/client";
 import { cn } from "@/lib/utils";
 
@@ -158,6 +160,7 @@ const navLinkClass = (isActive: boolean, collapsed: boolean) =>
   );
 
 export const AppShellLayout: React.FC = () => {
+  const { t } = useI18n();
   const { appInfo, workspace, isInitialized, isLoading, error, refreshAppInfo } = useWorkspace();
   const { mode, setMode, usdToKhrRate, setUsdToKhrRate } = useCurrency();
   const location = useLocation();
@@ -298,23 +301,27 @@ export const AppShellLayout: React.FC = () => {
   const commandOptions = useMemo(() => {
     const navCommands = [
       ...NAV_GROUPS.flatMap((g) =>
-        g.items.map((item) => ({
-          id: `nav-${item.to}`,
-          title: item.label,
-          subtitle: `${item.section} view`,
-          keywords: `${item.label} ${item.section} ${item.keywords || ""}`,
-          icon: item.icon,
-          group: "Navigate",
-          action: () => navigate(item.to),
-        }))
+        g.items.map((item) => {
+          const title = t(item.label);
+          const section = t(item.section);
+          return {
+            id: `nav-${item.to}`,
+            title,
+            subtitle: t("{section} view", { section }),
+            keywords: `${item.label} ${item.section} ${title} ${section} ${item.keywords || ""}`,
+            icon: item.icon,
+            group: t("Navigate"),
+            action: () => navigate(item.to),
+          };
+        })
       ),
       {
         id: "nav-settings",
-        title: "Settings & Backup",
-        subtitle: "Preferences, Encryption, Backup & Storage",
-        keywords: "settings profile workspace security backup restore privacy export",
+        title: t("Settings & Backup"),
+        subtitle: t("Preferences, Encryption, Backup & Storage"),
+        keywords: `settings profile workspace security backup restore privacy export ${t("Settings & Backup")} ${t("Preferences, Encryption, Backup & Storage")}`,
         icon: <Settings className="w-4 h-4" />,
-        group: "Navigate",
+        group: t("Navigate"),
         action: () => navigate("/app/settings"),
       },
     ];
@@ -322,29 +329,29 @@ export const AppShellLayout: React.FC = () => {
     const quickActions = [
       {
         id: "action-new-tx",
-        title: "Record New Transaction",
-        subtitle: "Post expense, income, or multi-category split",
-        keywords: "new add record transaction expense income split",
+        title: t("Record New Transaction"),
+        subtitle: t("Post expense, income, or multi-category split"),
+        keywords: `new add record transaction expense income split ${t("Record New Transaction")} ${t("Post expense, income, or multi-category split")}`,
         icon: <PlusCircle className="w-4 h-4 text-[var(--accent-text)]" />,
-        group: "Action",
+        group: t("Action"),
         action: () => setIsRecordOpen(true),
       },
       {
         id: "action-import-csv",
-        title: "Import Bank Statement CSV",
-        subtitle: "Open 4-step mapping & duplicate review wizard",
-        keywords: "import csv upload bank statement",
+        title: t("Import Bank Statement CSV"),
+        subtitle: t("Open 4-step mapping & duplicate review wizard"),
+        keywords: `import csv upload bank statement ${t("Import Bank Statement CSV")} ${t("Open 4-step mapping & duplicate review wizard")}`,
         icon: <UploadCloud className="w-4 h-4 text-[var(--accent-text)]" />,
-        group: "Action",
+        group: t("Action"),
         action: () => setIsImportOpen(true),
       },
       {
         id: "action-cat-tags",
-        title: "Manage Categories & Tags",
-        subtitle: "Create, rename, or organize expense/income categories and tags",
-        keywords: "categories tags taxonomy labels",
+        title: t("Manage Categories & Tags"),
+        subtitle: t("Create, rename, or organize expense/income categories and tags"),
+        keywords: `categories tags taxonomy labels ${t("Manage Categories & Tags")} ${t("Create, rename, or organize expense/income categories and tags")}`,
         icon: <Settings className="w-4 h-4 text-[var(--accent-text)]" />,
-        group: "Action",
+        group: t("Action"),
         action: () => setIsCatTagOpen(true),
       },
     ];
@@ -358,7 +365,7 @@ export const AppShellLayout: React.FC = () => {
         item.subtitle.toLowerCase().includes(q) ||
         item.keywords.toLowerCase().includes(q)
     );
-  }, [commandQuery, navigate]);
+  }, [commandQuery, navigate, t]);
 
   const safeSelectedIdx =
     commandOptions.length === 0 ? 0 : Math.min(selectedCmdIdx, commandOptions.length - 1);
@@ -368,7 +375,7 @@ export const AppShellLayout: React.FC = () => {
       <div className="min-h-screen flex items-center justify-center bg-[var(--bg)] text-xs">
         <div className="flex flex-col items-center gap-3">
           <div className="w-6 h-6 rounded-full border-2 border-[var(--accent)] border-t-transparent animate-spin" />
-          <span className="text-[var(--text-muted)]">Opening encrypted local workspace...</span>
+          <span className="text-[var(--text-muted)]">{t("Opening encrypted local workspace...")}</span>
         </div>
       </div>
     );
@@ -379,17 +386,21 @@ export const AppShellLayout: React.FC = () => {
       <div className="min-h-screen flex items-center justify-center bg-[var(--bg)] px-4">
         <div className="max-w-md w-full rounded-[var(--radius-xl)] border border-[var(--negative-border)] bg-[var(--surface)] p-6 space-y-3 shadow-[var(--shadow-md)]">
           <h1 className="text-base font-semibold text-[var(--negative)]">
-            Could not open your workspace
+            {t("Could not open your workspace")}
           </h1>
           <p role="alert" className="text-sm text-[var(--text-muted)] leading-relaxed">
-            {error || lockStatusError?.message}
+            {error
+              ? error === "Failed to initialize desktop workspace"
+                ? t(error)
+                : error
+              : lockStatusError?.message}
           </p>
           <Button
             variant="primary"
             size="md"
             onClick={() => (error ? void refreshAppInfo() : void refetchLock())}
           >
-            Try again
+            {t("Try again")}
           </Button>
         </div>
       </div>
@@ -406,7 +417,7 @@ export const AppShellLayout: React.FC = () => {
         setUnlockSecret("");
         await refetchLock();
       } catch (err: unknown) {
-        setUnlockError(err instanceof Error ? err.message : "Incorrect PIN or password.");
+        setUnlockError(err instanceof Error ? err.message : t("Incorrect PIN or password."));
       } finally {
         setIsUnlocking(false);
       }
@@ -420,11 +431,12 @@ export const AppShellLayout: React.FC = () => {
               <Lock className="w-5 h-5" />
             </div>
             <h1 className="font-display text-lg font-bold text-[var(--text)]">
-              XakuFinance is Locked
+              {t("XakuFinance is Locked")}
             </h1>
             <p className="text-xs text-[var(--text-muted)]">
-              Enter your local {lockStatus.mode === "password" ? "password" : "PIN"} to access your
-              workspace.
+              {lockStatus.mode === "password"
+                ? t("Enter your local password to access your workspace.")
+                : t("Enter your local PIN to access your workspace.")}
             </p>
           </div>
           {unlockError && (
@@ -440,10 +452,10 @@ export const AppShellLayout: React.FC = () => {
               type="password"
               value={unlockSecret}
               onChange={(e) => setUnlockSecret(e.target.value)}
-              placeholder={lockStatus.mode === "password" ? "Enter password" : "Enter PIN"}
+              placeholder={lockStatus.mode === "password" ? t("Enter password") : t("Enter PIN")}
               autoFocus
               required
-              aria-label={lockStatus.mode === "password" ? "Password" : "PIN"}
+              aria-label={lockStatus.mode === "password" ? t("Password") : t("PIN")}
               className="w-full px-3.5 py-2.5 rounded-[var(--radius-md)] bg-[var(--surface-raised)] border border-[var(--border)] text-sm text-[var(--text)] text-center tracking-widest focus:outline-none focus:border-[var(--accent)]"
             />
             <Button
@@ -453,7 +465,7 @@ export const AppShellLayout: React.FC = () => {
               loading={isUnlocking}
               className="w-full"
             >
-              {isUnlocking ? "Verifying..." : "Unlock Vault"}
+              {isUnlocking ? t("Verifying...") : t("Unlock Vault")}
             </Button>
           </form>
         </div>
@@ -482,28 +494,31 @@ export const AppShellLayout: React.FC = () => {
           />
         </Link>
         {isMobile && (
-          <button
-            type="button"
-            onClick={() => setMobileSidebarOpen(false)}
-            className="p-1.5 rounded-[var(--radius-md)] text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-raised)] transition-colors cursor-pointer"
-            title="Close menu"
-            aria-label="Close navigation menu"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-1.5">
+            <LanguageSwitcher className="sm:hidden" />
+            <button
+              type="button"
+              onClick={() => setMobileSidebarOpen(false)}
+              className="p-1.5 rounded-[var(--radius-md)] text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-raised)] transition-colors cursor-pointer"
+              title={t("Close menu")}
+              aria-label={t("Close navigation menu")}
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         )}
       </div>
 
       {/* Nav Groups */}
       <nav
         className="flex-1 overflow-y-auto py-4 px-2.5 space-y-5"
-        aria-label="Workspace Navigation"
+        aria-label={t("Workspace Navigation")}
       >
         {NAV_GROUPS.map((group) => (
           <div key={group.label}>
             {!collapsed && (
               <p className="px-2.5 mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-faint)]">
-                {group.label}
+                {t(group.label)}
               </p>
             )}
             <div className="space-y-0.5">
@@ -513,8 +528,8 @@ export const AppShellLayout: React.FC = () => {
                   to={item.to}
                   onClick={() => setMobileSidebarOpen(false)}
                   className={({ isActive }) => navLinkClass(isActive, collapsed)}
-                  aria-label={collapsed ? item.label : undefined}
-                  title={collapsed ? item.label : undefined}
+                  aria-label={collapsed ? t(item.label) : undefined}
+                  title={collapsed ? t(item.label) : undefined}
                 >
                   {({ isActive }) => (
                     <>
@@ -538,7 +553,7 @@ export const AppShellLayout: React.FC = () => {
                       >
                         {item.icon}
                       </span>
-                      {!collapsed && <span className="truncate">{item.label}</span>}
+                      {!collapsed && <span className="truncate">{t(item.label)}</span>}
                     </>
                   )}
                 </NavLink>
@@ -560,19 +575,19 @@ export const AppShellLayout: React.FC = () => {
             "w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[var(--radius-md)] text-[13px] font-medium text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-raised)]/65 transition-colors cursor-pointer",
             collapsed && "justify-center px-2"
           )}
-          aria-label={collapsed ? "Import statement" : undefined}
-          title={collapsed ? "Import statement" : undefined}
+          aria-label={collapsed ? t("Import statement") : undefined}
+          title={collapsed ? t("Import statement") : undefined}
         >
           <UploadCloud className="w-4 h-4 text-[var(--accent-text)] shrink-0" />
-          {!collapsed && <span className="truncate">Import statement</span>}
+          {!collapsed && <span className="truncate">{t("Import statement")}</span>}
         </button>
 
         <NavLink
           to="/app/settings"
           onClick={() => setMobileSidebarOpen(false)}
           className={({ isActive }) => `w-full ${navLinkClass(isActive, collapsed)}`}
-          aria-label={collapsed ? "Settings" : undefined}
-          title={collapsed ? "Settings" : undefined}
+          aria-label={collapsed ? t("Settings") : undefined}
+          title={collapsed ? t("Settings") : undefined}
         >
           {({ isActive }) => (
             <>
@@ -594,7 +609,7 @@ export const AppShellLayout: React.FC = () => {
                   isActive ? "text-[var(--accent-text)]" : "text-[var(--text-muted)]"
                 )}
               />
-              {!collapsed && <span className="truncate">Settings</span>}
+              {!collapsed && <span className="truncate">{t("Settings")}</span>}
             </>
           )}
         </NavLink>
@@ -607,21 +622,21 @@ export const AppShellLayout: React.FC = () => {
             "flex items-center gap-2 px-2.5 py-2 rounded-[var(--radius-md)] bg-[var(--surface-raised)] border border-[var(--border-subtle)]",
             collapsed && "justify-center px-2"
           )}
-          title="Local encrypted SQLCipher workspace"
+          title={t("Local encrypted SQLCipher workspace")}
         >
           <Lock className="w-3.5 h-3.5 text-[var(--positive)] shrink-0" />
           {!collapsed && (
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-1 mb-0.5">
                 <span className="text-[11px] font-semibold text-[var(--text)] truncate">
-                  {workspace?.display_name || "Personal Workspace"}
+                  {workspace?.display_name || t("Personal Workspace")}
                 </span>
                 <span className="text-[10px] font-mono text-[var(--text-faint)] shrink-0">
                   {workspace?.reporting_currency || "USD"}
                 </span>
               </div>
               <p className="text-[10px] text-[var(--text-faint)] truncate">
-                Local · {appInfo?.cipher_version ? "SQLCipher Encrypted" : "Desktop"}
+                {appInfo?.cipher_version ? t("Local · SQLCipher Encrypted") : t("Local · Desktop")}
               </p>
             </div>
           )}
@@ -636,7 +651,7 @@ export const AppShellLayout: React.FC = () => {
         href="#workspace-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:rounded-[var(--radius-md)] focus:bg-[var(--surface)] focus:border focus:border-[var(--border)] focus:px-4 focus:py-2 focus:text-xs focus:font-semibold"
       >
-        Skip to content
+        {t("Skip to content")}
       </a>
 
       {/* Desktop Sidebar */}
@@ -652,8 +667,8 @@ export const AppShellLayout: React.FC = () => {
           type="button"
           onClick={() => setSidebarCollapsed((v) => !v)}
           className="absolute -right-3 top-[72px] w-6 h-6 rounded-full border border-[var(--border)] bg-[var(--surface)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text)] hover:border-[var(--border-strong)] transition-colors shadow-xs cursor-pointer z-10"
-          title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-          aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          title={sidebarCollapsed ? t("Expand sidebar") : t("Collapse sidebar")}
+          aria-label={sidebarCollapsed ? t("Expand sidebar") : t("Collapse sidebar")}
         >
           {sidebarCollapsed ? (
             <ChevronRight className="w-3.5 h-3.5" />
@@ -679,7 +694,7 @@ export const AppShellLayout: React.FC = () => {
                 <Dialog.Trigger asChild>
                   <button
                     type="button"
-                    aria-label="Open navigation menu"
+                    aria-label={t("Open navigation menu")}
                     className="grid size-9 cursor-pointer place-items-center rounded-[var(--radius-md)] text-[var(--text-muted)] hover:bg-[var(--surface-raised)] hover:text-[var(--text)] md:hidden"
                   >
                     <Menu className="size-4.5" />
@@ -688,26 +703,26 @@ export const AppShellLayout: React.FC = () => {
                 <Dialog.Portal>
                   <Dialog.Overlay className="fixed inset-0 z-40 bg-black/55" />
                   <Dialog.Content className="fixed inset-y-0 left-0 z-50 w-64 max-w-[85vw] border-r border-[var(--border)] bg-[var(--surface)] shadow-xl">
-                    <Dialog.Title className="sr-only">Workspace navigation</Dialog.Title>
+                    <Dialog.Title className="sr-only">{t("Workspace navigation")}</Dialog.Title>
                     <Dialog.Description className="sr-only">
-                      Navigate across XakuFinance workspace sections.
+                      {t("Navigate across XakuFinance workspace sections.")}
                     </Dialog.Description>
                     {renderSidebar({ collapsed: false, isMobile: true })}
                   </Dialog.Content>
                 </Dialog.Portal>
               </Dialog.Root>
 
-              <Link to="/app/dashboard" className="md:hidden" aria-label="XakuFinance dashboard">
+              <Link to="/app/dashboard" className="md:hidden" aria-label={t("XakuFinance dashboard")}>
                 <BrandLogo iconOnly iconClassName="size-7" />
               </Link>
 
               <div className="hidden md:flex items-center gap-2 text-xs">
                 <span className="text-[var(--text-faint)] font-medium">
-                  {currentRouteMeta.section}
+                  {t(currentRouteMeta.section)}
                 </span>
                 <span className="text-[var(--border-strong)]">/</span>
                 <span className="font-semibold text-[var(--text)]">
-                  {currentRouteMeta.label}
+                  {t(currentRouteMeta.label)}
                 </span>
               </div>
             </div>
@@ -719,7 +734,7 @@ export const AppShellLayout: React.FC = () => {
                 <div
                   className="inline-flex items-center rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)] p-0.5 text-[11px]"
                   role="group"
-                  aria-label="Currency display switcher"
+                  aria-label={t("Currency display switcher")}
                 >
                   {(
                     [
@@ -733,7 +748,11 @@ export const AppShellLayout: React.FC = () => {
                       type="button"
                       onClick={() => setMode(opt.value)}
                       aria-pressed={mode === opt.value}
-                      aria-label={opt.value === "BOTH" ? "Show both currencies" : `Show ${opt.value}`}
+                      aria-label={
+                        opt.value === "BOTH"
+                          ? t("Show both currencies")
+                          : t("Show {currency}", { currency: opt.value })
+                      }
                       className={cn(
                         "px-2 py-1 rounded-[calc(var(--radius-md)-2px)] font-medium transition-colors cursor-pointer whitespace-nowrap",
                         mode === opt.value
@@ -754,8 +773,8 @@ export const AppShellLayout: React.FC = () => {
                       setIsRatePopoverOpen((v) => !v);
                     }}
                     className="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-mono text-[var(--text-muted)] hover:text-[var(--text)] border-l border-[var(--border)] ml-0.5 cursor-pointer transition-colors"
-                    title="Update USD to KHR exchange rate"
-                    aria-label="Update USD to KHR exchange rate"
+                    title={t("Update USD to KHR exchange rate")}
+                    aria-label={t("Update USD to KHR exchange rate")}
                     aria-expanded={isRatePopoverOpen}
                   >
                     <span className="hidden xl:inline">1$={usdToKhrRate.toLocaleString()}៛</span>
@@ -772,18 +791,18 @@ export const AppShellLayout: React.FC = () => {
                     <div
                       className="fixed right-3 top-14 mt-2 w-[min(18rem,calc(100vw-1.5rem))] md:absolute md:right-0 md:top-full rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-[var(--shadow-popover)] z-40 space-y-3"
                       role="dialog"
-                      aria-label="Manual Exchange Rate Editor"
+                      aria-label={t("Manual Exchange Rate Editor")}
                     >
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-semibold text-[var(--text)]">
-                          USD → KHR Rate
+                          {t("USD → KHR Rate")}
                         </span>
                         <button
                           type="button"
                           onClick={() => setDraftRate(String(DEFAULT_USD_TO_KHR))}
                           className="text-[11px] font-medium text-[var(--accent-text)] hover:underline cursor-pointer"
                         >
-                          Reset ({DEFAULT_USD_TO_KHR.toLocaleString()})
+                          {t("Reset ({rate})", { rate: DEFAULT_USD_TO_KHR.toLocaleString() })}
                         </button>
                       </div>
 
@@ -807,7 +826,7 @@ export const AppShellLayout: React.FC = () => {
                             value={draftRate}
                             onChange={(e) => setDraftRate(e.target.value)}
                             className="w-full rounded-[var(--radius-md)] bg-[var(--surface-raised)] border border-[var(--border)] px-2.5 py-1.5 text-xs font-mono text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
-                            aria-label="Custom KHR per 1 USD rate"
+                            aria-label={t("Custom KHR per 1 USD rate")}
                           />
                           <span className="text-xs font-mono text-[var(--text-muted)] shrink-0">
                             ៛
@@ -843,7 +862,7 @@ export const AppShellLayout: React.FC = () => {
                             size="xs"
                             onClick={() => setIsRatePopoverOpen(false)}
                           >
-                            Cancel
+                            {t("Cancel")}
                           </Button>
                           <Button
                             type="submit"
@@ -851,7 +870,7 @@ export const AppShellLayout: React.FC = () => {
                             size="xs"
                             loading={saveRate.isPending}
                           >
-                            Save rate
+                            {t("Save rate")}
                           </Button>
                         </div>
                       </form>
@@ -867,9 +886,9 @@ export const AppShellLayout: React.FC = () => {
                 leftIcon={<PlusCircle className="w-3.5 h-3.5" />}
                 onClick={() => setIsRecordOpen(true)}
                 className="hidden sm:inline-flex"
-                title="Record a new transaction"
+                title={t("Record a new transaction")}
               >
-                Record
+                {t("Record")}
               </Button>
 
               {/* Command Palette Trigger */}
@@ -882,12 +901,12 @@ export const AppShellLayout: React.FC = () => {
                 }}
                 className="inline-flex h-8 items-center gap-2 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)] hover:border-[var(--border-strong)] px-2.5 text-xs text-[var(--text-muted)] hover:text-[var(--text)] transition-colors cursor-pointer"
                 ref={searchTrigger}
-                aria-label="Quick jump"
+                aria-label={t("Quick jump")}
                 aria-keyshortcuts="Control+k Meta+k"
-                title="Quick jump (Ctrl+K)"
+                title={t("Quick jump (Ctrl+K)")}
               >
                 <Search className="w-3.5 h-3.5" />
-                <span className="hidden lg:inline">Quick jump</span>
+                <span className="hidden lg:inline">{t("Quick jump")}</span>
                 <kbd className="hidden lg:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono rounded-[4px] bg-[var(--surface)] border border-[var(--border)] text-[var(--text-faint)]">
                   Ctrl K
                 </kbd>
@@ -899,7 +918,7 @@ export const AppShellLayout: React.FC = () => {
                   className="inline-flex items-center gap-1 rounded-[var(--radius-md)] border border-[var(--negative-border)] bg-[var(--negative-bg)] px-2 py-1 text-[11px] font-medium text-[var(--negative)]"
                 >
                   <AlertTriangle className="w-3 h-3" />
-                  <span>Review ledger</span>
+                  <span>{t("Review ledger")}</span>
                 </Link>
               )}
 
@@ -909,13 +928,14 @@ export const AppShellLayout: React.FC = () => {
                   size="sm"
                   leftIcon={<Lock className="w-3 h-3 text-[var(--accent-text)]" />}
                   onClick={() => void lockAppNow().then(() => refetchLock())}
-                  title="Lock application screen"
+                  title={t("Lock application screen")}
                 >
-                  <span className="hidden sm:inline">Lock</span>
+                  <span className="hidden sm:inline">{t("Lock")}</span>
                 </Button>
               )}
 
               <NotificationBell />
+              <LanguageSwitcher className="hidden sm:inline-flex" />
               <AnimatedThemeToggler />
             </div>
           </div>
@@ -945,15 +965,15 @@ export const AppShellLayout: React.FC = () => {
               searchTrigger.current?.focus();
             }}
           >
-            <Dialog.Title className="sr-only">Quick jump</Dialog.Title>
+            <Dialog.Title className="sr-only">{t("Quick jump")}</Dialog.Title>
             <Dialog.Description className="sr-only">
-              Search workspace pages and quick actions.
+              {t("Search workspace pages and quick actions.")}
             </Dialog.Description>
             <div className="flex items-center gap-2.5 px-4 py-3 border-b border-[var(--border)]">
               <Search className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
               <input
                 type="text"
-                aria-label="Search pages and actions"
+                aria-label={t("Search pages and actions")}
                 value={commandQuery}
                 onChange={(e) => {
                   setCommandQuery(e.target.value);
@@ -972,7 +992,7 @@ export const AppShellLayout: React.FC = () => {
                     setIsCommandOpen(false);
                   }
                 }}
-                placeholder="Search pages and actions..."
+                placeholder={t("Search pages and actions...")}
                 className="w-full bg-transparent text-sm text-[var(--text)] placeholder:text-[var(--text-faint)] focus:outline-none"
               />
               <button
@@ -987,7 +1007,7 @@ export const AppShellLayout: React.FC = () => {
             <div className="max-h-[min(22rem,65dvh)] overflow-y-auto p-2 space-y-0.5">
               {commandOptions.length === 0 ? (
                 <div className="py-8 text-center text-xs text-[var(--text-muted)]">
-                  No matching navigation pages or actions found.
+                  {t("No matching navigation pages or actions found.")}
                 </div>
               ) : (
                 commandOptions.map((item, idx) => {

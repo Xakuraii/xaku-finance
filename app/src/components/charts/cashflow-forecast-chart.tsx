@@ -4,6 +4,7 @@ import { CurrencyDisplayMode } from "@/lib/currency-context";
 import { cn } from "@/lib/utils";
 import { UI_EASE_OUT } from "@/components/ui/motion-primitives";
 import { formatChartValue, formatCompactAxis, useChartWidth } from "./chart-theme";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 export type CashFlowMetricKey = "income" | "expense" | "net";
 
@@ -65,9 +66,11 @@ export const CashFlowForecastChart: React.FC<CashFlowForecastChartProps> = ({
   usdToKhrRate = 4100,
   height = 240,
   defaultMetric = "income",
-  ariaLabel = "Cash flow forecast column chart",
+  ariaLabel,
   className,
 }) => {
+  const { t } = useI18n();
+  const effectiveAriaLabel = ariaLabel ?? t("Cash flow forecast column chart");
   const containerRef = useRef<HTMLDivElement>(null);
   const svgWidth = useChartWidth(containerRef, 640);
   const gradId = useId().replace(/:/g, "");
@@ -147,7 +150,9 @@ export const CashFlowForecastChart: React.FC<CashFlowForecastChartProps> = ({
       ref={containerRef}
       tabIndex={0}
       role="application"
-      aria-label={`${ariaLabel}. Switch metric tabs or use arrow keys to inspect bars.`}
+      aria-label={t("{label}. Switch metric tabs or use arrow keys to inspect bars.", {
+        label: effectiveAriaLabel,
+      })}
       onKeyDown={handleKeyDown}
       onMouseLeave={() => setHoveredIdx(null)}
       className={cn(
@@ -187,7 +192,7 @@ export const CashFlowForecastChart: React.FC<CashFlowForecastChartProps> = ({
                 />
               )}
               <span className="block text-[11px] font-medium text-[var(--text-muted)]">
-                {tab.label}
+                {t(tab.label)}
               </span>
               <span
                 className={cn(
@@ -212,7 +217,7 @@ export const CashFlowForecastChart: React.FC<CashFlowForecastChartProps> = ({
         >
           <span className="font-mono font-semibold">{activeItem.label}</span>
           <span className="font-tabular font-semibold">
-            {meta.label}:{" "}
+            {t(meta.label)}:{" "}
             {activeItem.value > 0 && metric === "net" ? "+" : ""}
             {formatChartValue(activeItem.value, currency, currencyMode, usdToKhrRate)}
           </span>
@@ -226,7 +231,10 @@ export const CashFlowForecastChart: React.FC<CashFlowForecastChartProps> = ({
         viewBox={`0 0 ${svgWidth} ${height}`}
         className="overflow-visible select-none"
         role="img"
-        aria-label={`${ariaLabel} (${meta.label})`}
+        aria-label={t("{label} ({metric})", {
+          label: effectiveAriaLabel,
+          metric: t(meta.label),
+        })}
       >
         <defs>
           <linearGradient id={`cf-pos-${gradId}`} x1="0" y1="0" x2="0" y2="1">

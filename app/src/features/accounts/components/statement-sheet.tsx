@@ -44,8 +44,10 @@ import {
 } from "@/components/ui";
 import { RankedHorizontalBarChart, getCategoryColor } from "@/components/charts";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 export const StatementSheet: React.FC = () => {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const [includeArchived, setIncludeArchived] = useState(false);
@@ -106,26 +108,26 @@ export const StatementSheet: React.FC = () => {
             value: val,
             displayValue: `${a.balance} ${a.currency}`,
             percentage: totalAbs > 0 ? pct : undefined,
-            subtitle: formatAccountType(a.account_type),
+            subtitle: t(formatAccountType(a.account_type)),
             color: getCategoryColor(idx),
           };
         }),
       };
     });
-  }, [activeAccounts]);
+  }, [activeAccounts, t]);
 
   const spendableCount = activeAccounts.filter((a) => a.is_spendable).length;
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Accounts"
-        subtitle="Manage checking, cash, savings, and credit balances derived strictly from ledger postings."
+        title={t("Accounts")}
+        subtitle={t("Manage checking, cash, savings, and credit balances derived strictly from ledger postings.")}
         icon={<Wallet className="w-5 h-5" />}
         actions={
           <>
             <CheckboxField
-              label="Show Archived"
+              label={t("Show Archived")}
               checked={includeArchived}
               onChange={(e) => setIncludeArchived(e.target.checked)}
               className="mr-1"
@@ -136,7 +138,7 @@ export const StatementSheet: React.FC = () => {
               leftIcon={<UploadCloud className="w-3.5 h-3.5 text-[var(--accent-text)]" />}
               onClick={() => setIsImportOpen(true)}
             >
-              Import statement
+              {t("Import statement")}
             </Button>
             <Button
               variant="secondary"
@@ -144,7 +146,7 @@ export const StatementSheet: React.FC = () => {
               leftIcon={<History className="w-3.5 h-3.5" />}
               onClick={() => setIsTransferHistoryOpen(true)}
             >
-              Transfers
+              {t("Transfers")}
             </Button>
             <Button
               variant="secondary"
@@ -153,7 +155,7 @@ export const StatementSheet: React.FC = () => {
               onClick={() => setIsTransferOpen(true)}
               disabled={activeAccounts.length < 2}
             >
-              Transfer
+              {t("Transfer")}
             </Button>
             <Button
               variant="primary"
@@ -161,7 +163,7 @@ export const StatementSheet: React.FC = () => {
               leftIcon={<Plus className="w-3.5 h-3.5" />}
               onClick={() => setIsCreateOpen(true)}
             >
-              New Account
+              {t("New Account")}
             </Button>
           </>
         }
@@ -172,29 +174,29 @@ export const StatementSheet: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
           <Card padding="sm" className="lg:col-span-4 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="type-label">Account Directory</span>
+              <span className="type-label">{t("Account Directory")}</span>
               <Link
                 to="/app/dashboard"
                 className="text-xs font-medium text-[var(--accent-text)] hover:underline"
               >
-                View balance overview
+                {t("View balance overview")}
               </Link>
             </div>
             <div className="grid grid-cols-3 gap-2 pt-1">
               <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)] p-2.5">
-                <div className="text-[10px] text-[var(--text-faint)] uppercase">Active</div>
+                <div className="text-[10px] text-[var(--text-faint)] uppercase">{t("Active")}</div>
                 <div className="font-tabular text-lg font-bold text-[var(--text)]">
                   {activeAccounts.length}
                 </div>
               </div>
               <div className="rounded-[var(--radius-md)] border border-[var(--positive-border)] bg-[var(--positive-bg)] p-2.5">
-                <div className="text-[10px] text-[var(--positive)] uppercase">Spendable</div>
+                <div className="text-[10px] text-[var(--positive)] uppercase">{t("Spendable")}</div>
                 <div className="font-tabular text-lg font-bold text-[var(--text)]">
                   {spendableCount}
                 </div>
               </div>
               <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)] p-2.5">
-                <div className="text-[10px] text-[var(--text-faint)] uppercase">Excluded</div>
+                <div className="text-[10px] text-[var(--text-faint)] uppercase">{t("Excluded")}</div>
                 <div className="font-tabular text-lg font-bold text-[var(--text)]">
                   {activeAccounts.length - spendableCount}
                 </div>
@@ -205,14 +207,14 @@ export const StatementSheet: React.FC = () => {
           <Card padding="sm" className="lg:col-span-8">
             <CardHeader className="pb-2.5">
               <CardTitle className="text-xs uppercase tracking-wider text-[var(--text-muted)]">
-                Account Allocation (by native currency)
+                {t("Account Allocation (by native currency)")}
               </CardTitle>
             </CardHeader>
             <CardContent className="pt-3 grid grid-cols-1 md:grid-cols-2 gap-5">
               {allocationByCurrency.map((group) => (
                 <div key={group.currency} className="space-y-2">
                   <div className="text-[11px] font-mono font-semibold text-[var(--accent-text)]">
-                    {group.currency} Accounts
+                    {t("{currency} Accounts", { currency: group.currency })}
                   </div>
                   <RankedHorizontalBarChart items={group.items} maxItems={5} />
                 </div>
@@ -223,16 +225,16 @@ export const StatementSheet: React.FC = () => {
       )}
 
       {/* Statement Table */}
-      <DataTableContainer ariaLabel="Account table">
+      <DataTableContainer ariaLabel={t("Account table")}>
         <table className="w-full text-left text-sm min-w-[640px]">
           <thead className="border-b border-[var(--border)] bg-[var(--surface-raised)] text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
             <tr>
-              <th scope="col" className="py-3 px-4">Account Name</th>
-              <th scope="col" className="py-3 px-4">Type</th>
-              <th scope="col" className="py-3 px-4">Currency</th>
-              <th scope="col" className="py-3 px-4">Spendable</th>
-              <th scope="col" className="py-3 px-4 text-right">Ledger Balance</th>
-              <th scope="col" className="py-3 px-4 text-right">Actions</th>
+              <th scope="col" className="py-3 px-4">{t("Account Name")}</th>
+              <th scope="col" className="py-3 px-4">{t("Type")}</th>
+              <th scope="col" className="py-3 px-4">{t("Currency")}</th>
+              <th scope="col" className="py-3 px-4">{t("Spendable")}</th>
+              <th scope="col" className="py-3 px-4 text-right">{t("Ledger Balance")}</th>
+              <th scope="col" className="py-3 px-4 text-right">{t("Actions")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--border)] font-normal">
@@ -250,7 +252,7 @@ export const StatementSheet: React.FC = () => {
               <tr>
                 <td colSpan={6} className="p-4">
                   <ErrorState
-                    title="Could not load accounts"
+                    title={t("Could not load accounts")}
                     message={error.message}
                     onRetry={() => void refetch()}
                   />
@@ -261,8 +263,8 @@ export const StatementSheet: React.FC = () => {
                 <td colSpan={6} className="p-4">
                   <EmptyState
                     icon={<Wallet className="w-5 h-5" />}
-                    title="No accounts found"
-                    description="Add a checking account, cash wallet, or savings account to begin recording transactions."
+                    title={t("No accounts found")}
+                    description={t("Add a checking account, cash wallet, or savings account to begin recording transactions.")}
                     action={
                       <Button
                         variant="primary"
@@ -270,7 +272,7 @@ export const StatementSheet: React.FC = () => {
                         leftIcon={<Plus className="w-3.5 h-3.5" />}
                         onClick={() => setIsCreateOpen(true)}
                       >
-                        New Account
+                        {t("New Account")}
                       </Button>
                     }
                   />
@@ -288,7 +290,7 @@ export const StatementSheet: React.FC = () => {
                   <td className="py-3 px-4">
                     <div className="font-medium text-[var(--text)] flex items-center gap-2">
                       <span>{acc.name}</span>
-                      {acc.is_archived && <StatusBadge tone="neutral">Archived</StatusBadge>}
+                      {acc.is_archived && <StatusBadge tone="neutral">{t("Archived")}</StatusBadge>}
                     </div>
                     {acc.description && (
                       <div className="text-xs text-[var(--text-muted)] truncate max-w-xs mt-0.5">
@@ -298,7 +300,7 @@ export const StatementSheet: React.FC = () => {
                   </td>
 
                   <td className="py-3 px-4 text-xs text-[var(--text-muted)]">
-                    {formatAccountType(acc.account_type)}
+                    {t(formatAccountType(acc.account_type))}
                   </td>
 
                   <td className="py-3 px-4">
@@ -310,11 +312,11 @@ export const StatementSheet: React.FC = () => {
                   <td className="py-3 px-4">
                     {acc.is_spendable ? (
                       <StatusBadge tone="positive" icon={<ShieldCheck className="w-3 h-3" />}>
-                        Spendable
+                        {t("Spendable")}
                       </StatusBadge>
                     ) : (
                       <StatusBadge tone="neutral" icon={<MinusCircle className="w-3 h-3" />}>
-                        Excluded
+                        {t("Excluded")}
                       </StatusBadge>
                     )}
                   </td>
@@ -336,7 +338,7 @@ export const StatementSheet: React.FC = () => {
                         leftIcon={<RotateCcw className="w-3.5 h-3.5 text-[var(--accent-text)]" />}
                         onClick={() => restoreMutation.mutate(acc.id)}
                       >
-                        Restore
+                        {t("Restore")}
                       </Button>
                     ) : (
                       <div className="inline-flex items-center gap-1">
@@ -345,18 +347,18 @@ export const StatementSheet: React.FC = () => {
                           size="xs"
                           leftIcon={<Calendar className="w-3.5 h-3.5" />}
                           onClick={() => setAccountForOpening(acc)}
-                          title="Set opening balance"
+                          title={t("Set opening balance")}
                         >
-                          Opening
+                          {t("Opening")}
                         </Button>
                         <Button
                           variant="ghost"
                           size="xs"
                           leftIcon={<Pencil className="w-3.5 h-3.5" />}
                           onClick={() => setAccountToEdit(acc)}
-                          title="Edit account"
+                          title={t("Edit account")}
                         >
-                          Edit
+                          {t("Edit")}
                         </Button>
                         <Button
                           variant="ghost"
@@ -364,9 +366,9 @@ export const StatementSheet: React.FC = () => {
                           leftIcon={<Archive className="w-3.5 h-3.5 text-[var(--negative)]" />}
                           onClick={() => setAccountToArchive(acc)}
                           className="hover:text-[var(--negative)]"
-                          title="Archive account"
+                          title={t("Archive account")}
                         >
-                          Archive
+                          {t("Archive")}
                         </Button>
                       </div>
                     )}

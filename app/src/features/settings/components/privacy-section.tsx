@@ -19,6 +19,7 @@ import {
   StatusBadge,
   TextInput,
 } from "@/components/ui";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 interface PrivacySectionProps {
   onFeedback: (msg: { type: "success" | "error"; message: string }) => void;
@@ -29,6 +30,7 @@ export const PrivacySection: React.FC<PrivacySectionProps> = ({
   onFeedback,
   onOpenExport,
 }) => {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const [confirmPhrase, setConfirmPhrase] = useState("");
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
@@ -56,13 +58,15 @@ export const PrivacySection: React.FC<PrivacySectionProps> = ({
       setConfirmPhrase("");
       onFeedback({
         type: "success",
-        message: `Local workspace reset completed (${res.cleared_tables} tables cleared).`,
+        message: t("Local workspace reset completed ({count} tables cleared).", {
+          count: res.cleared_tables,
+        }),
       });
     },
     onError: (err: unknown) => {
       onFeedback({
         type: "error",
-        message: err instanceof Error ? err.message : "Failed to reset local data.",
+        message: err instanceof Error ? err.message : t("Failed to reset local data."),
       });
     },
   });
@@ -76,10 +80,10 @@ export const PrivacySection: React.FC<PrivacySectionProps> = ({
             <div>
               <CardTitle className="flex items-center gap-2 text-base">
                 <FileSpreadsheet className="w-4 h-4 text-[var(--accent-text)]" />
-                Data Export &amp; Portability
+                {t("Data Export & Portability")}
               </CardTitle>
               <p className="text-xs text-[var(--text-muted)] mt-1">
-                Export accounts, double-entry transactions, budgets, goals, and reports in CSV, Excel, PDF, or JSON.
+                {t("Export accounts, double-entry transactions, budgets, goals, and reports in CSV, Excel, PDF, or JSON.")}
               </p>
             </div>
             <Button
@@ -89,7 +93,7 @@ export const PrivacySection: React.FC<PrivacySectionProps> = ({
               onClick={onOpenExport}
               leftIcon={<Download className="w-4 h-4" />}
             >
-              Export Data
+              {t("Export Data")}
             </Button>
           </div>
         </CardHeader>
@@ -99,7 +103,7 @@ export const PrivacySection: React.FC<PrivacySectionProps> = ({
             <Skeleton className="h-24" />
           ) : exportsList.length === 0 ? (
             <div className="rounded-[var(--radius-md)] border border-dashed border-[var(--border)] p-4 text-center text-xs text-[var(--text-muted)]">
-              No local export files generated yet.
+              {t("No local export files generated yet.")}
             </div>
           ) : (
             <div className="space-y-2">
@@ -134,10 +138,10 @@ export const PrivacySection: React.FC<PrivacySectionProps> = ({
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <Eye className="w-4 h-4 text-[var(--accent-text)]" />
-            Data Transparency Map
+            {t("Data Transparency Map")}
           </CardTitle>
           <p className="text-xs text-[var(--text-muted)] mt-1">
-            Exactly what XakuFinance stores on this computer, where it lives, and why. Zero cloud telemetry.
+            {t("Exactly what XakuFinance stores on this computer, where it lives, and why. Zero cloud telemetry.")}
           </p>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -151,12 +155,15 @@ export const PrivacySection: React.FC<PrivacySectionProps> = ({
                   className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-raised)] p-3.5 text-xs space-y-1"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-[var(--text)]">{item.category}</span>
-                    <StatusBadge tone="positive">Local Only</StatusBadge>
+                    <span className="font-semibold text-[var(--text)]">{t(item.category)}</span>
+                    <StatusBadge tone="positive">{t("Local Only")}</StatusBadge>
                   </div>
-                  <p className="text-[var(--text-secondary)]">{item.description}</p>
+                  <p className="text-[var(--text-secondary)]">{t(item.description)}</p>
                   <div className="text-[11px] text-[var(--text-muted)]">
-                    Purpose: {item.purpose} · Retention: {item.retention}
+                    {t("Purpose: {purpose} · Retention: {retention}", {
+                      purpose: t(item.purpose),
+                      retention: t(item.retention),
+                    })}
                   </div>
                 </div>
               ))}
@@ -166,11 +173,14 @@ export const PrivacySection: React.FC<PrivacySectionProps> = ({
           {storage && (
             <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)] p-3 text-[11px] space-y-1 font-mono text-[var(--text-muted)]">
               <div className="truncate">
-                <strong className="text-[var(--text)]">Vault Path:</strong> {storage.db_path}
+                <strong className="text-[var(--text)]">{t("Vault Path:")}</strong> {storage.db_path}
               </div>
               <div>
-                DB {(storage.db_size_bytes / 1024).toFixed(1)} KB · WAL{" "}
-                {(storage.wal_size_bytes / 1024).toFixed(1)} KB · Schema v{storage.schema_version}
+                {t("DB {dbSize} KB · WAL {walSize} KB · Schema v{version}", {
+                  dbSize: (storage.db_size_bytes / 1024).toFixed(1),
+                  walSize: (storage.wal_size_bytes / 1024).toFixed(1),
+                  version: storage.schema_version,
+                })}
               </div>
             </div>
           )}
@@ -182,16 +192,16 @@ export const PrivacySection: React.FC<PrivacySectionProps> = ({
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base text-[var(--negative)]">
             <AlertTriangle className="w-4 h-4" />
-            Local Data Reset
+            {t("Local Data Reset")}
           </CardTitle>
           <p className="text-xs text-[var(--text-muted)] mt-1">
-            Permanently erases all accounts, transactions, budgets, savings goals, and liabilities from this vault. Create an encrypted backup first.
+            {t("Permanently erases all accounts, transactions, budgets, savings goals, and liabilities from this vault. Create an encrypted backup first.")}
           </p>
         </CardHeader>
         <CardContent className="space-y-3 max-w-md">
           <Field
-            label="Confirmation Phrase"
-            hint='Type RESET to unlock permanent deletion.'
+            label={t("Confirmation Phrase")}
+            hint={t("Type RESET to unlock permanent deletion.")}
           >
             {({ id, describedBy }) => (
               <TextInput
@@ -200,7 +210,7 @@ export const PrivacySection: React.FC<PrivacySectionProps> = ({
                 type="text"
                 value={confirmPhrase}
                 onChange={(e) => setConfirmPhrase(e.target.value)}
-                placeholder="Type RESET"
+                placeholder={t("Type RESET")}
                 className="font-mono"
               />
             )}
@@ -214,7 +224,7 @@ export const PrivacySection: React.FC<PrivacySectionProps> = ({
             onClick={() => setConfirmResetOpen(true)}
             leftIcon={<Trash2 className="w-4 h-4" />}
           >
-            Erase Local Financial Data
+            {t("Erase Local Financial Data")}
           </Button>
         </CardContent>
       </Card>
@@ -222,9 +232,9 @@ export const PrivacySection: React.FC<PrivacySectionProps> = ({
       <ConfirmDialog
         open={confirmResetOpen}
         onOpenChange={setConfirmResetOpen}
-        title="Confirm irreversible local vault reset?"
-        description="All local financial records in this workspace will be cleared immediately. External encrypted backup archives remain unaffected."
-        confirmLabel="Erase All Data"
+        title={t("Confirm irreversible local vault reset?")}
+        description={t("All local financial records in this workspace will be cleared immediately. External encrypted backup archives remain unaffected.")}
+        confirmLabel={t("Erase All Data")}
         tone="danger"
         loading={resetMutation.isPending}
         onConfirm={() => resetMutation.mutate()}

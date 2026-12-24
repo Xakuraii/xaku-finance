@@ -5,6 +5,7 @@ import { Account } from "@/features/accounts/types";
 import { Liability, RecordRepaymentPayload, recordDebtRepayment } from "../api/debts-api";
 import { Button, DialogShell, Field, SelectInput, TextInput } from "@/components/ui";
 import { StackedComparisonBar } from "@/components/charts";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 interface RepaymentDialogProps {
   liability: Liability | null;
@@ -19,6 +20,7 @@ export const RepaymentDialog: React.FC<RepaymentDialogProps> = ({
   onOpenChange,
   accounts,
 }) => {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const eligibleAccounts = accounts.filter(
     (a) => !a.is_archived && a.currency === liability?.currency
@@ -60,7 +62,7 @@ export const RepaymentDialog: React.FC<RepaymentDialogProps> = ({
       onOpenChange(false);
     },
     onError: (err: unknown) => {
-      const msg = err instanceof Error ? err.message : "Failed to record repayment.";
+      const msg = err instanceof Error ? err.message : t("Failed to record repayment.");
       setErrorMessage(msg);
     },
   });
@@ -77,13 +79,20 @@ export const RepaymentDialog: React.FC<RepaymentDialogProps> = ({
     setErrorMessage(null);
 
     if (pVal <= 0 && iVal <= 0 && fVal <= 0) {
-      setErrorMessage("Total repayment must be greater than zero.");
+      setErrorMessage(t("Total repayment must be greater than zero."));
       return;
     }
 
     if (pVal > parseFloat(liability.outstanding_principal)) {
       setErrorMessage(
-        `Principal repayment (${pVal.toFixed(2)} ${liability.currency}) cannot exceed outstanding principal (${liability.outstanding_principal} ${liability.currency}).`
+        t(
+          "Principal repayment ({amount} {currency}) cannot exceed outstanding principal ({outstanding} {currency}).",
+          {
+            amount: pVal.toFixed(2),
+            currency: liability.currency,
+            outstanding: liability.outstanding_principal,
+          }
+        )
       );
       return;
     }
@@ -105,7 +114,7 @@ export const RepaymentDialog: React.FC<RepaymentDialogProps> = ({
     <DialogShell
       open={open}
       onOpenChange={onOpenChange}
-      title="Record Debt Repayment"
+      title={t("Record Debt Repayment")}
       description={liability.name}
       icon={<ArrowDownRight className="w-4 h-4" />}
       size="md"
@@ -121,18 +130,28 @@ export const RepaymentDialog: React.FC<RepaymentDialogProps> = ({
         <div className="p-3 rounded-[var(--radius-md)] bg-[var(--accent-soft)] border border-[var(--accent-border)] text-xs space-y-1">
           <div className="flex items-center gap-1.5 font-semibold text-[var(--accent-text)]">
             <Info className="w-4 h-4 shrink-0" />
-            Double-Entry Accounting Effect
+            {t("Double-Entry Accounting Effect")}
           </div>
           <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
-            • Principal ({pVal.toFixed(2)} {liability.currency}) lowers both cash and debt — net worth unchanged.
-            <br />• Interest ({iVal.toFixed(2)} {liability.currency}) &amp; Fees ({fVal.toFixed(2)}{" "}
-            {liability.currency}) book as expense — net worth drops by {(iVal + fVal).toFixed(2)}{" "}
-            {liability.currency}.
+            {t(
+              "• Principal ({amount} {currency}) lowers both cash and debt — net worth unchanged.",
+              { amount: pVal.toFixed(2), currency: liability.currency }
+            )}
+            <br />
+            {t(
+              "• Interest ({interest} {currency}) & Fees ({fees} {currency}) book as expense — net worth drops by {total} {currency}.",
+              {
+                interest: iVal.toFixed(2),
+                fees: fVal.toFixed(2),
+                total: (iVal + fVal).toFixed(2),
+                currency: liability.currency,
+              }
+            )}
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <Field label="Paying Account">
+          <Field label={t("Paying Account")}>
             {({ id, describedBy }) => (
               <SelectInput
                 id={id}
@@ -150,8 +169,11 @@ export const RepaymentDialog: React.FC<RepaymentDialogProps> = ({
           </Field>
 
           <Field
-            label="Principal Reduction"
-            hint={`Max: ${liability.outstanding_principal} ${liability.currency}`}
+            label={t("Principal Reduction")}
+            hint={t("Max: {amount} {currency}", {
+              amount: liability.outstanding_principal,
+              currency: liability.currency,
+            })}
           >
             {({ id, describedBy }) => (
               <TextInput
@@ -168,7 +190,7 @@ export const RepaymentDialog: React.FC<RepaymentDialogProps> = ({
           </Field>
 
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Interest Expense">
+            <Field label={t("Interest Expense")}>
               {({ id, describedBy }) => (
                 <TextInput
                   id={id}
@@ -182,7 +204,7 @@ export const RepaymentDialog: React.FC<RepaymentDialogProps> = ({
                 />
               )}
             </Field>
-            <Field label="Bank / Finance Fee">
+            <Field label={t("Bank / Finance Fee")}>
               {({ id, describedBy }) => (
                 <TextInput
                   id={id}
@@ -200,32 +222,32 @@ export const RepaymentDialog: React.FC<RepaymentDialogProps> = ({
 
           <div className="p-3 rounded-[var(--radius-md)] bg-[var(--surface-raised)] border border-[var(--border-subtle)] space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-[var(--text-muted)]">Total Payment</span>
+              <span className="text-xs font-medium text-[var(--text-muted)]">{t("Total Payment")}</span>
               <span className="text-base font-bold text-[var(--text)] font-tabular">
                 {totalVal} {liability.currency}
               </span>
             </div>
             <StackedComparisonBar
-              ariaLabel="Current payment split between principal, interest, and fees"
+              ariaLabel={t("Current payment split between principal, interest, and fees")}
               height="sm"
               segments={[
                 {
                   key: "principal",
-                  label: "Principal",
+                  label: t("Principal"),
                   value: pVal,
                   displayValue: `${pVal.toFixed(2)} ${liability.currency}`,
                   color: "var(--chart-income)",
                 },
                 {
                   key: "interest",
-                  label: "Interest",
+                  label: t("Interest"),
                   value: iVal,
                   displayValue: `${iVal.toFixed(2)} ${liability.currency}`,
                   color: "var(--chart-expense)",
                 },
                 {
                   key: "fee",
-                  label: "Fees",
+                  label: t("Fees"),
                   value: fVal,
                   displayValue: `${fVal.toFixed(2)} ${liability.currency}`,
                   color: "var(--chart-1)",
@@ -235,7 +257,7 @@ export const RepaymentDialog: React.FC<RepaymentDialogProps> = ({
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Payment Date">
+            <Field label={t("Payment Date")}>
               {({ id, describedBy }) => (
                 <TextInput
                   id={id}
@@ -246,7 +268,7 @@ export const RepaymentDialog: React.FC<RepaymentDialogProps> = ({
                 />
               )}
             </Field>
-            <Field label="Note (Optional)">
+            <Field label={t("Note (Optional)")}>
               {({ id, describedBy }) => (
                 <TextInput
                   id={id}
@@ -254,7 +276,7 @@ export const RepaymentDialog: React.FC<RepaymentDialogProps> = ({
                   type="text"
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
-                  placeholder="e.g. Check #104"
+                  placeholder={t("e.g. Check #104")}
                 />
               )}
             </Field>
@@ -262,10 +284,10 @@ export const RepaymentDialog: React.FC<RepaymentDialogProps> = ({
 
           <div className="flex justify-end gap-2.5 pt-3 border-t border-[var(--border-subtle)]">
             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button type="submit" variant="primary" disabled={mutation.isPending}>
-              {mutation.isPending ? "Posting..." : "Confirm Repayment"}
+              {mutation.isPending ? t("Posting...") : t("Confirm Repayment")}
             </Button>
           </div>
         </form>

@@ -24,6 +24,7 @@ import {
 } from "../api/analytics-api";
 import { ReportResponse } from "../types";
 import { formatDualAmount, useCurrency } from "@/lib/currency-context";
+import { useI18n } from "@/lib/i18n/i18n-context";
 import { DataExportDialog } from "@/features/privacy/components/data-export-dialog";
 import { createExport } from "@/features/privacy/api/privacy-api";
 import { isTauriRuntime } from "@/lib/ipc/client";
@@ -82,6 +83,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
   currency,
   onInspectCategory,
 }) => {
+  const { t } = useI18n();
   const { mode, usdToKhrRate, isProviderMounted } = useCurrency();
   const [reportType, setReportType] = useState<ReportTab>("income_expense");
   const [incomeChartMode, setIncomeChartMode] = useState<"forecast" | "grouped">("forecast");
@@ -143,8 +145,8 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
       try {
         const chosen = await saveFileDialog({
           defaultPath: `xakufinance-${reportType}-${startDate}-to-${endDate}.csv`,
-          title: "Export Report CSV",
-          filters: [{ name: "CSV File", extensions: ["csv"] }],
+          title: t("Export Report CSV"),
+          filters: [{ name: t("CSV File"), extensions: ["csv"] }],
         });
         if (!chosen) return;
         await createExport({
@@ -171,22 +173,22 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
     let rows: string[][] = [];
 
     if (reportType === "income_expense") {
-      headers = ["Period", `Income (${displayCurrency})`, `Expense (${displayCurrency})`, `Net (${displayCurrency})`];
+      headers = [t("Period"), `${t("Income")} (${displayCurrency})`, `${t("Expense")} (${displayCurrency})`, `${t("Net")} (${displayCurrency})`];
       rows = tableData.map((r) => [String(r.period ?? ""), String(r.income ?? "0.00"), String(r.expense ?? "0.00"), String(r.net ?? "0.00")]);
     } else if (reportType === "cashflow") {
-      headers = ["Cash Flow Item", `Amount (${displayCurrency})`];
-      rows = tableData.map((r) => [String(r.item ?? ""), String(r.amount ?? "0.00")]);
+      headers = [t("Cash Flow Item"), `${t("Amount")} (${displayCurrency})`];
+      rows = tableData.map((r) => [t(String(r.item ?? "")), String(r.amount ?? "0.00")]);
     } else if (reportType === "category") {
-      headers = ["Category", "Share (%)", `Amount (${displayCurrency})`];
+      headers = [t("Category"), t("Share (%)"), `${t("Amount")} (${displayCurrency})`];
       rows = tableData.map((r) => [String(r.category_name ?? ""), String(r.percentage ?? "0"), String(r.amount ?? "0.00")]);
     } else if (reportType === "budgets") {
-      headers = ["Budget", "Category", "Budgeted", "Spent", "Remaining", "Health"];
+      headers = [t("Budget"), t("Category"), t("Budgeted"), t("Spent"), t("Remaining"), t("Health")];
       rows = tableData.map((r) => [String(r.name ?? ""), String(r.category_name ?? ""), String(r.budgeted ?? "0.00"), String(r.spent ?? "0.00"), String(r.remaining ?? "0.00"), String(r.health_status ?? "")]);
     } else if (reportType === "savings") {
-      headers = ["Goal", "Strategy", "Status", "Target", "Saved", "Progress (%)"];
+      headers = [t("Goal"), t("Strategy"), t("Status"), t("Target"), t("Saved"), t("Progress (%)")];
       rows = tableData.map((r) => [String(r.name ?? ""), String(r.strategy ?? ""), String(r.status ?? ""), String(r.target ?? "0.00"), String(r.saved ?? "0.00"), String(r.progress_percent ?? "0")]);
     } else {
-      headers = ["Liability", "Type", "Status", "Original", "Outstanding", "Paid"];
+      headers = [t("Liability"), t("Type"), t("Status"), t("Original"), t("Outstanding"), t("Paid")];
       rows = tableData.map((r) => [String(r.name ?? ""), String(r.liability_type ?? ""), String(r.status ?? ""), String(r.original_principal ?? "0.00"), String(r.outstanding_principal ?? "0.00"), String(r.paid_principal ?? "0.00")]);
     }
 
@@ -216,13 +218,13 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
     () =>
       tableData.map((row, idx) => ({
         key: String(row.category_name || `cat-${idx}`),
-        label: String(row.category_name || "Other"),
+        label: String(row.category_name || t("Other")),
         value: parseNullableNumber(String(row.amount ?? "0")) ?? 0,
         percentage: parseNullableNumber(String(row.percentage ?? "0")) ?? 0,
         displayValue: `${String(row.amount ?? "0.00")} ${displayCurrency}`,
         color: getCategoryColor(idx),
       })),
-    [tableData, displayCurrency]
+    [tableData, displayCurrency, t]
   );
 
   const cashFlowStats = useMemo(() => {
@@ -238,8 +240,8 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
       {/* Control bar */}
       <Card padding="sm" className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
         <SegmentedControl
-          ariaLabel="Report type"
-          options={REPORT_TABS}
+          ariaLabel={t("Report type")}
+          options={REPORT_TABS.map((tab) => ({ ...tab, label: t(tab.label) }))}
           value={reportType}
           onChange={setReportType}
           size="xs"
@@ -253,15 +255,15 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
               className="bg-transparent text-[var(--text)] focus:outline-none text-xs font-mono"
-              aria-label="Report start date"
+              aria-label={t("Report start date")}
             />
-            <span className="text-[var(--text-muted)]">to</span>
+            <span className="text-[var(--text-muted)]">{t("to")}</span>
             <input
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
               className="bg-transparent text-[var(--text)] focus:outline-none text-xs font-mono"
-              aria-label="Report end date"
+              aria-label={t("Report end date")}
             />
           </div>
 
@@ -272,7 +274,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
             disabled={tableData.length === 0}
             onClick={handleExportCsv}
           >
-            Export CSV
+            {t("Export CSV")}
           </Button>
           <Button
             variant="primary"
@@ -280,7 +282,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
             leftIcon={<Download className="w-3.5 h-3.5" />}
             onClick={() => setIsExportDialogOpen(true)}
           >
-            PDF / Excel
+            {t("PDF / Excel")}
           </Button>
         </div>
       </Card>
@@ -302,14 +304,20 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
               <AlertTriangle className="w-4 h-4 shrink-0" />
             )}
             <span>
-              <strong>Double-Entry Ledger Integrity:</strong>{" "}
+              <strong>{t("Double-Entry Ledger Integrity:")}</strong>{" "}
               {isReconciled
-                ? `Report verified against ledger postings (difference: ${recon.difference} ${displayCurrency})`
-                : `Discrepancy detected: ledger differs from reported transactions by ${recon.difference} ${displayCurrency}`}
+                ? t("Report verified against ledger postings (difference: {diff} {currency})", {
+                    diff: recon.difference,
+                    currency: displayCurrency,
+                  })
+                : t("Discrepancy detected: ledger differs from reported transactions by {diff} {currency}", {
+                    diff: recon.difference,
+                    currency: displayCurrency,
+                  })}
             </span>
           </div>
           <span className="font-mono text-[10px] text-[var(--text-muted)] shrink-0">
-            Checked: {recon.checked_at.slice(0, 19)}
+            {t("Checked: {timestamp}", { timestamp: recon.checked_at.slice(0, 19) })}
           </span>
         </div>
       )}
@@ -318,21 +326,21 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
       {reportType === "income_expense" && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <MetricCard
-            label="Total Income"
+            label={t("Total Income")}
             tone="positive"
             icon={<ArrowUpRight className="w-4 h-4" />}
             value={isProviderMounted ? kpiDuals.income.primary : `${totals.income || "0.00"} ${displayCurrency}`}
             secondaryValue={isProviderMounted ? kpiDuals.income.secondary : undefined}
           />
           <MetricCard
-            label="Total Expenses"
+            label={t("Total Expenses")}
             tone="negative"
             icon={<ArrowDownRight className="w-4 h-4" />}
             value={isProviderMounted ? kpiDuals.expense.primary : `${totals.expense || "0.00"} ${displayCurrency}`}
             secondaryValue={isProviderMounted ? kpiDuals.expense.secondary : undefined}
           />
           <MetricCard
-            label="Net Savings"
+            label={t("Net Savings")}
             tone="accent"
             icon={<DollarSign className="w-4 h-4" />}
             value={isProviderMounted ? kpiDuals.net.primary : `${totals.net || "0.00"} ${displayCurrency}`}
@@ -344,19 +352,19 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
       {reportType === "cashflow" && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <MetricCard
-            label="Operating Inflows"
+            label={t("Operating Inflows")}
             tone="positive"
             value={isProviderMounted ? kpiDuals.inflows.primary : `${totals.inflows || "0.00"} ${displayCurrency}`}
             secondaryValue={isProviderMounted ? kpiDuals.inflows.secondary : undefined}
           />
           <MetricCard
-            label="Operating Outflows"
+            label={t("Operating Outflows")}
             tone="negative"
             value={isProviderMounted ? kpiDuals.outflows.primary : `${totals.outflows || "0.00"} ${displayCurrency}`}
             secondaryValue={isProviderMounted ? kpiDuals.outflows.secondary : undefined}
           />
           <MetricCard
-            label="Net Cash Movement"
+            label={t("Net Cash Movement")}
             tone="accent"
             value={isProviderMounted ? kpiDuals.netCashFlow.primary : `${totals.net_cash_flow || "0.00"} ${displayCurrency}`}
             secondaryValue={isProviderMounted ? kpiDuals.netCashFlow.secondary : undefined}
@@ -366,7 +374,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
 
       {reportType === "category" && (
         <MetricCard
-          label="Total Category Spending"
+          label={t("Total Category Spending")}
           value={
             isProviderMounted
               ? kpiDuals.totalSpending.primary
@@ -381,19 +389,19 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
         <>
           {reportType === "income_expense" && incomeSeries.length > 0 && (
             <ChartCard
-              title="Income vs. Expense Trajectory"
+              title={t("Income vs. Expense Trajectory")}
               subtitle={
                 incomeChartMode === "forecast"
-                  ? "Interactive metric-switchable period columns with share badges"
-                  : "Zero-baseline grouped comparison with signed net cash line"
+                  ? t("Interactive metric-switchable period columns with share badges")
+                  : t("Zero-baseline grouped comparison with signed net cash line")
               }
               icon={<BarChart2 className="w-4 h-4" />}
               controls={
                 <SegmentedControl
-                  ariaLabel="Income chart style"
+                  ariaLabel={t("Income chart style")}
                   options={[
-                    { value: "forecast", label: "Forecast Bars" },
-                    { value: "grouped", label: "Grouped Bars" },
+                    { value: "forecast", label: t("Forecast Bars") },
+                    { value: "grouped", label: t("Grouped Bars") },
                   ]}
                   value={incomeChartMode}
                   onChange={setIncomeChartMode}
@@ -403,16 +411,16 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
               legend={
                 incomeChartMode === "grouped"
                   ? [
-                      { key: "inc", label: "Income", color: "var(--positive)" },
-                      { key: "exp", label: "Expense", color: "var(--negative)" },
-                      { key: "net", label: "Net Savings", color: "var(--chart-1)", dashed: true },
+                      { key: "inc", label: t("Income"), color: "var(--positive)" },
+                      { key: "exp", label: t("Expense"), color: "var(--negative)" },
+                      { key: "net", label: t("Net Savings"), color: "var(--chart-1)", dashed: true },
                     ]
                   : undefined
               }
               footnote={
                 <>
-                  <span>Rate policy: {data?.rate_policy || "transaction_date"}</span>
-                  <span className="font-mono">Currency: {displayCurrency}</span>
+                  <span>{t("Rate policy:")} {data?.rate_policy || "transaction_date"}</span>
+                  <span className="font-mono">{t("Currency:")} {displayCurrency}</span>
                 </>
               }
             >
@@ -439,13 +447,13 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
 
           {reportType === "category" && categoryDonutItems.length > 0 && (
             <ChartCard
-              title="Category Distribution"
-              subtitle="Click any category row to inspect matching transactions"
+              title={t("Category Distribution")}
+              subtitle={t("Click any category row to inspect matching transactions")}
               icon={<PieChartIcon className="w-4 h-4" />}
               footnote={
                 <>
-                  <span>Categories beyond top 6 roll into Other in the ring</span>
-                  <span className="font-mono">Currency: {displayCurrency}</span>
+                  <span>{t("Categories beyond top 6 roll into Other in the ring")}</span>
+                  <span className="font-mono">{t("Currency:")} {displayCurrency}</span>
                 </>
               }
             >
@@ -453,12 +461,12 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                 <div className="flex justify-center">
                   <FinancialDonutChart
                     items={categoryDonutItems}
-                    centerTitle="Total Spending"
+                    centerTitle={t("Total Spending")}
                     centerValue={totals.total_spending || "0.00"}
                     centerSubtext={displayCurrency}
                     highlightedKey={highlightedCategory}
                     onHighlightKey={setHighlightedCategory}
-                    ariaLabel="Category Distribution Donut Chart"
+                    ariaLabel={t("Category Distribution Donut Chart")}
                   />
                 </div>
                 <RankedHorizontalBarChart
@@ -473,11 +481,11 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
 
           {reportType === "cashflow" && (
             <ChartCard
-              title="Cash Flow Efficiency & Retention"
+              title={t("Cash Flow Efficiency & Retention")}
               icon={<Activity className="w-4 h-4" />}
               controls={
                 <StatusBadge tone={cashFlowStats.retentionRate >= 0 ? "positive" : "negative"} dot>
-                  Savings Rate: {cashFlowStats.retentionRate.toFixed(1)}%
+                  {t("Savings Rate: {rate}%", { rate: cashFlowStats.retentionRate.toFixed(1) })}
                 </StatusBadge>
               }
             >
@@ -488,21 +496,21 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                 items={[
                   {
                     key: "inflows",
-                    label: "Operating Inflows",
+                    label: t("Operating Inflows"),
                     value: cashFlowStats.inflows,
                     tone: "positive",
                     formatted: `+${totals.inflows || "0.00"} ${displayCurrency}`,
                   },
                   {
                     key: "outflows",
-                    label: "Operating Outflows",
+                    label: t("Operating Outflows"),
                     value: -cashFlowStats.outflows,
                     tone: "negative",
                     formatted: `${totals.outflows || "0.00"} ${displayCurrency}`,
                   },
                   {
                     key: "net",
-                    label: "Net Cash Retained",
+                    label: t("Net Cash Retained"),
                     value: cashFlowStats.net,
                     tone: "accent",
                     formatted: `${totals.net_cash_flow || "0.00"} ${displayCurrency}`,
@@ -513,7 +521,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           )}
 
           {reportType === "budgets" && (
-            <ChartCard title="Budget Utilization Comparison" icon={<BarChart2 className="w-4 h-4" />}>
+            <ChartCard title={t("Budget Utilization Comparison")} icon={<BarChart2 className="w-4 h-4" />}>
               <div className="space-y-3.5">
                 {tableData.map((row, idx) => {
                   const budgeted = parseNullableNumber(String(row.budgeted ?? "0")) ?? 0;
@@ -541,7 +549,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           )}
 
           {reportType === "savings" && (
-            <ChartCard title="Savings Goals Progress" icon={<BarChart2 className="w-4 h-4" />}>
+            <ChartCard title={t("Savings Goals Progress")} icon={<BarChart2 className="w-4 h-4" />}>
               <div className="space-y-3.5">
                 {tableData.map((row, idx) => {
                   const pct = parseNullableNumber(String(row.progress_percent ?? "0")) ?? 0;
@@ -562,7 +570,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           )}
 
           {reportType === "debts" && (
-            <ChartCard title="Debt Principal Progress" icon={<BarChart2 className="w-4 h-4" />}>
+            <ChartCard title={t("Debt Principal Progress")} icon={<BarChart2 className="w-4 h-4" />}>
               <div className="space-y-4">
                 {tableData.map((row, idx) => {
                   const paid = parseNullableNumber(String(row.paid_principal ?? "0")) ?? 0;
@@ -571,18 +579,18 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                     <div key={idx} className="space-y-1.5">
                       <div className="text-xs font-medium text-[var(--text)]">{String(row.name)}</div>
                       <StackedComparisonBar
-                        ariaLabel={`${String(row.name)} principal paid vs outstanding`}
+                        ariaLabel={t("{name} principal paid vs outstanding", { name: String(row.name) })}
                         segments={[
                           {
                             key: "paid",
-                            label: "Repaid",
+                            label: t("Repaid"),
                             value: paid,
                             displayValue: `${String(row.paid_principal)} ${displayCurrency}`,
                             color: "var(--positive)",
                           },
                           {
                             key: "outstanding",
-                            label: "Outstanding",
+                            label: t("Outstanding"),
                             value: out,
                             displayValue: `${String(row.outstanding_principal)} ${displayCurrency}`,
                             color: "var(--negative)",
@@ -603,11 +611,11 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <FileText className="w-4 h-4 text-[var(--accent-text)]" />
-            Statement Breakdown
+            {t("Statement Breakdown")}
           </CardTitle>
           {data?.rate_policy && (
             <span className="text-[11px] font-mono text-[var(--text-faint)]">
-              Source: {data.generated_from} · Rate policy: {data.rate_policy}
+              {t("Source:")} {data.generated_from} · {t("Rate policy:")} {data.rate_policy}
             </span>
           )}
         </CardHeader>
@@ -621,60 +629,60 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
             </div>
           ) : tableData.length === 0 ? (
             <EmptyState
-              title="No statement entries for this period"
-              description="Adjust the date range or record completed transactions to populate this report."
+              title={t("No statement entries for this period")}
+              description={t("Adjust the date range or record completed transactions to populate this report.")}
               dashed
             />
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs min-w-[500px]" aria-label="Statement Table">
+              <table className="w-full text-left text-xs min-w-[500px]" aria-label={t("Statement Table")}>
                 <thead>
                   <tr className="border-b border-[var(--border)] text-[var(--text-muted)] uppercase tracking-wider text-[10px] bg-[var(--surface-raised)]">
                     {reportType === "income_expense" && (
                       <>
-                        <th scope="col" className="py-2.5 px-3 font-semibold">Period</th>
-                        <th scope="col" className="py-2.5 px-3 font-semibold text-right">Income</th>
-                        <th scope="col" className="py-2.5 px-3 font-semibold text-right">Expense</th>
-                        <th scope="col" className="py-2.5 px-3 font-semibold text-right">Net</th>
+                        <th scope="col" className="py-2.5 px-3 font-semibold">{t("Period")}</th>
+                        <th scope="col" className="py-2.5 px-3 font-semibold text-right">{t("Income")}</th>
+                        <th scope="col" className="py-2.5 px-3 font-semibold text-right">{t("Expense")}</th>
+                        <th scope="col" className="py-2.5 px-3 font-semibold text-right">{t("Net")}</th>
                       </>
                     )}
                     {reportType === "cashflow" && (
                       <>
-                        <th scope="col" className="py-2.5 px-3 font-semibold">Cash Flow Item</th>
-                        <th scope="col" className="py-2.5 px-3 font-semibold text-right">Amount</th>
+                        <th scope="col" className="py-2.5 px-3 font-semibold">{t("Cash Flow Item")}</th>
+                        <th scope="col" className="py-2.5 px-3 font-semibold text-right">{t("Amount")}</th>
                       </>
                     )}
                     {reportType === "category" && (
                       <>
-                        <th scope="col" className="py-2.5 px-3 font-semibold">Category</th>
-                        <th scope="col" className="py-2.5 px-3 font-semibold text-right">Share (%)</th>
-                        <th scope="col" className="py-2.5 px-3 font-semibold text-right">Amount</th>
+                        <th scope="col" className="py-2.5 px-3 font-semibold">{t("Category")}</th>
+                        <th scope="col" className="py-2.5 px-3 font-semibold text-right">{t("Share (%)")}</th>
+                        <th scope="col" className="py-2.5 px-3 font-semibold text-right">{t("Amount")}</th>
                       </>
                     )}
                     {reportType === "budgets" && (
                       <>
-                        <th scope="col" className="py-2.5 px-3 font-semibold">Budget</th>
-                        <th scope="col" className="py-2.5 px-3 font-semibold">Category</th>
-                        <th scope="col" className="py-2.5 px-3 font-semibold text-right">Budgeted</th>
-                        <th scope="col" className="py-2.5 px-3 font-semibold text-right">Spent</th>
-                        <th scope="col" className="py-2.5 px-3 font-semibold text-right">Remaining</th>
+                        <th scope="col" className="py-2.5 px-3 font-semibold">{t("Budget")}</th>
+                        <th scope="col" className="py-2.5 px-3 font-semibold">{t("Category")}</th>
+                        <th scope="col" className="py-2.5 px-3 font-semibold text-right">{t("Budgeted")}</th>
+                        <th scope="col" className="py-2.5 px-3 font-semibold text-right">{t("Spent")}</th>
+                        <th scope="col" className="py-2.5 px-3 font-semibold text-right">{t("Remaining")}</th>
                       </>
                     )}
                     {reportType === "savings" && (
                       <>
-                        <th scope="col" className="py-2.5 px-3 font-semibold">Goal</th>
-                        <th scope="col" className="py-2.5 px-3 font-semibold">Status</th>
-                        <th scope="col" className="py-2.5 px-3 font-semibold text-right">Saved</th>
-                        <th scope="col" className="py-2.5 px-3 font-semibold text-right">Target</th>
-                        <th scope="col" className="py-2.5 px-3 font-semibold text-right">Progress</th>
+                        <th scope="col" className="py-2.5 px-3 font-semibold">{t("Goal")}</th>
+                        <th scope="col" className="py-2.5 px-3 font-semibold">{t("Status")}</th>
+                        <th scope="col" className="py-2.5 px-3 font-semibold text-right">{t("Saved")}</th>
+                        <th scope="col" className="py-2.5 px-3 font-semibold text-right">{t("Target")}</th>
+                        <th scope="col" className="py-2.5 px-3 font-semibold text-right">{t("Progress")}</th>
                       </>
                     )}
                     {reportType === "debts" && (
                       <>
-                        <th scope="col" className="py-2.5 px-3 font-semibold">Liability</th>
-                        <th scope="col" className="py-2.5 px-3 font-semibold">Status</th>
-                        <th scope="col" className="py-2.5 px-3 font-semibold text-right">Outstanding</th>
-                        <th scope="col" className="py-2.5 px-3 font-semibold text-right">Paid</th>
+                        <th scope="col" className="py-2.5 px-3 font-semibold">{t("Liability")}</th>
+                        <th scope="col" className="py-2.5 px-3 font-semibold">{t("Status")}</th>
+                        <th scope="col" className="py-2.5 px-3 font-semibold text-right">{t("Outstanding")}</th>
+                        <th scope="col" className="py-2.5 px-3 font-semibold text-right">{t("Paid")}</th>
                       </>
                     )}
                   </tr>
@@ -694,7 +702,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                       )}
                       {reportType === "cashflow" && (
                         <>
-                          <td className="py-2.5 px-3 font-medium text-[var(--text)]">{String(row.item)}</td>
+                          <td className="py-2.5 px-3 font-medium text-[var(--text)]">{t(String(row.item))}</td>
                           <td className="py-2.5 px-3 font-tabular text-right font-semibold text-[var(--text)]">
                             {String(row.amount)} {displayCurrency}
                           </td>

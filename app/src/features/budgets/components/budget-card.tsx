@@ -20,6 +20,7 @@ import {
   ProgressTone,
   StatusBadge,
 } from "@/components/ui";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 interface BudgetCardProps {
   budget: Budget;
@@ -62,6 +63,7 @@ const STATUS_BADGE_MAP: Record<
 };
 
 export const BudgetCard: React.FC<BudgetCardProps> = ({ budget, onEdit }) => {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const [confirmAction, setConfirmAction] = useState<"close" | "archive" | null>(null);
 
@@ -94,7 +96,7 @@ export const BudgetCard: React.FC<BudgetCardProps> = ({ budget, onEdit }) => {
 
   const periodLabel = period
     ? `${period.period_start} – ${period.period_end}`
-    : `${budget.period_type} cycle`;
+    : t("{periodType} cycle", { periodType: t(budget.period_type) });
 
   return (
     <>
@@ -111,12 +113,12 @@ export const BudgetCard: React.FC<BudgetCardProps> = ({ budget, onEdit }) => {
                 </h3>
                 {budget.is_flexible && (
                   <StatusBadge tone="accent" className="text-[10px]">
-                    Flexible
+                    {t("Flexible")}
                   </StatusBadge>
                 )}
                 {budget.is_archived && (
                   <StatusBadge tone="neutral" className="text-[10px]">
-                    Archived
+                    {t("Archived")}
                   </StatusBadge>
                 )}
               </div>
@@ -125,7 +127,7 @@ export const BudgetCard: React.FC<BudgetCardProps> = ({ budget, onEdit }) => {
                   {budget.category.name}
                 </span>
                 <span aria-hidden="true">·</span>
-                <span className="capitalize">{budget.period_type}</span>
+                <span className="capitalize">{t(budget.period_type)}</span>
                 <span aria-hidden="true">·</span>
                 <span className="font-tabular">{periodLabel}</span>
               </div>
@@ -137,7 +139,7 @@ export const BudgetCard: React.FC<BudgetCardProps> = ({ budget, onEdit }) => {
                 tone={statusInfo.tone}
                 icon={<StatusIcon className="w-3 h-3" />}
               >
-                {statusInfo.label}
+                {t(statusInfo.label)}
               </StatusBadge>
             </div>
           </div>
@@ -150,13 +152,16 @@ export const BudgetCard: React.FC<BudgetCardProps> = ({ budget, onEdit }) => {
                   className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--accent-text)] font-tabular"
                 >
                   <Sparkles className="w-3 h-3" />
-                  +{period.rollover_in} {budget.currency} rollover
+                  {t("+{amount} {currency} rollover", {
+                    amount: period.rollover_in,
+                    currency: budget.currency,
+                  })}
                 </span>
               )}
               {!hasRolloverIn && budget.rollover_enabled && (
                 <span className="inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)]">
                   <Sparkles className="w-3 h-3 text-[var(--accent-text)]" />
-                  Rollover enabled
+                  {t("Rollover enabled")}
                 </span>
               )}
             </div>
@@ -166,7 +171,7 @@ export const BudgetCard: React.FC<BudgetCardProps> = ({ budget, onEdit }) => {
                 isOver ? "text-[var(--negative)]" : "text-[var(--text-secondary)]"
               }`}
             >
-              {spentPct.toFixed(1)}% used
+              {t("{percent}% used", { percent: spentPct.toFixed(1) })}
             </span>
           </div>
 
@@ -174,7 +179,7 @@ export const BudgetCard: React.FC<BudgetCardProps> = ({ budget, onEdit }) => {
             value={spentPct}
             max={100}
             tone={statusInfo.progressTone}
-            label={`${budget.name} budget utilization`}
+            label={t("{name} budget utilization", { name: budget.name })}
             showThresholdTicks
             height="md"
           />
@@ -183,21 +188,21 @@ export const BudgetCard: React.FC<BudgetCardProps> = ({ budget, onEdit }) => {
             <div className="grid grid-cols-3 gap-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-raised)] p-3">
               <div>
                 <div className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
-                  Allocated
+                  {t("Allocated")}
                 </div>
                 <div className="mt-0.5 text-sm font-semibold font-tabular text-[var(--text)]">
                   {period.total_available} {budget.currency}
                 </div>
                 {hasRolloverIn && (
                   <div className="text-[10px] text-[var(--text-muted)] font-tabular">
-                    Base {period.base_amount}
+                    {t("Base {amount}", { amount: period.base_amount })}
                   </div>
                 )}
               </div>
 
               <div>
                 <div className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
-                  Spent
+                  {t("Spent")}
                 </div>
                 <div
                   className={`mt-0.5 text-sm font-bold font-tabular ${
@@ -211,7 +216,7 @@ export const BudgetCard: React.FC<BudgetCardProps> = ({ budget, onEdit }) => {
 
               <div className="text-right">
                 <div className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
-                  {isOver ? "Exceeded" : "Remaining"}
+                  {isOver ? t("Exceeded") : t("Remaining")}
                 </div>
                 <div
                   className={`mt-0.5 text-sm font-semibold font-tabular ${
@@ -219,14 +224,20 @@ export const BudgetCard: React.FC<BudgetCardProps> = ({ budget, onEdit }) => {
                   }`}
                 >
                   {isOver
-                    ? `${period.remaining} ${budget.currency} over`
-                    : `${period.remaining} ${budget.currency} left`}
+                    ? t("{amount} {currency} over", {
+                        amount: period.remaining,
+                        currency: budget.currency,
+                      })
+                    : t("{amount} {currency} left", {
+                        amount: period.remaining,
+                        currency: budget.currency,
+                      })}
                 </div>
               </div>
             </div>
           ) : (
             <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-raised)] px-3 py-2 text-xs text-[var(--text-muted)] flex items-center justify-between">
-              <span>Target Base Limit</span>
+              <span>{t("Target Base Limit")}</span>
               <span className="font-tabular font-semibold text-[var(--text)]">
                 {budget.base_amount} {budget.currency}
               </span>
@@ -243,7 +254,7 @@ export const BudgetCard: React.FC<BudgetCardProps> = ({ budget, onEdit }) => {
                     onClick={() => onEdit(budget)}
                     leftIcon={<Pencil className="w-3.5 h-3.5" />}
                   >
-                    Edit
+                    {t("Edit")}
                   </Button>
                 )}
                 <Button
@@ -252,7 +263,7 @@ export const BudgetCard: React.FC<BudgetCardProps> = ({ budget, onEdit }) => {
                   onClick={() => setConfirmAction("close")}
                   leftIcon={<Lock className="w-3.5 h-3.5" />}
                 >
-                  Close Period
+                  {t("Close Period")}
                 </Button>
               </div>
               <Button
@@ -262,7 +273,7 @@ export const BudgetCard: React.FC<BudgetCardProps> = ({ budget, onEdit }) => {
                 className="text-[var(--text-muted)] hover:text-[var(--negative)]"
                 leftIcon={<Archive className="w-3.5 h-3.5" />}
               >
-                Archive
+                {t("Archive")}
               </Button>
             </div>
           )}
@@ -272,9 +283,11 @@ export const BudgetCard: React.FC<BudgetCardProps> = ({ budget, onEdit }) => {
       <ConfirmDialog
         open={confirmAction === "close"}
         onOpenChange={(open) => !open && setConfirmAction(null)}
-        title={`Close current period for "${budget.name}"?`}
-        description="Closing this period finalizes its spending record and calculates any eligible rollover balance into a new period."
-        confirmLabel="Close Period"
+        title={t('Close current period for "{name}"?', { name: budget.name })}
+        description={t(
+          "Closing this period finalizes its spending record and calculates any eligible rollover balance into a new period."
+        )}
+        confirmLabel={t("Close Period")}
         tone="primary"
         loading={closePeriodMutation.isPending}
         onConfirm={() => closePeriodMutation.mutate()}
@@ -283,9 +296,11 @@ export const BudgetCard: React.FC<BudgetCardProps> = ({ budget, onEdit }) => {
       <ConfirmDialog
         open={confirmAction === "archive"}
         onOpenChange={(open) => !open && setConfirmAction(null)}
-        title={`Archive budget "${budget.name}"?`}
-        description="Archived budgets are excluded from Safe-to-Spend calculations and active monthly tracking. Historical transactions remain untouched."
-        confirmLabel="Archive Budget"
+        title={t('Archive budget "{name}"?', { name: budget.name })}
+        description={t(
+          "Archived budgets are excluded from Safe-to-Spend calculations and active monthly tracking. Historical transactions remain untouched."
+        )}
+        confirmLabel={t("Archive Budget")}
         tone="danger"
         loading={archiveMutation.isPending}
         onConfirm={() => archiveMutation.mutate()}

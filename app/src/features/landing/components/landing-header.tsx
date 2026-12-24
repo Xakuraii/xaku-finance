@@ -3,6 +3,8 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { Download, Github, Menu, X } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
 import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
+import { LanguageSwitcher } from "@/components/ui/language-switcher";
+import { useI18n } from "@/lib/i18n/i18n-context";
 import { GITHUB_REPO_URL } from "../landing-data";
 
 const NAV_LINKS = [
@@ -14,6 +16,7 @@ const NAV_LINKS = [
 ];
 
 export const LandingHeader: React.FC = () => {
+  const { t } = useI18n();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
@@ -30,7 +33,7 @@ export const LandingHeader: React.FC = () => {
         </a>
 
         <nav
-          aria-label="Primary landing navigation"
+          aria-label={t("Primary landing navigation")}
           className="hidden lg:flex items-center gap-6 text-[13px] font-medium text-[var(--text-muted)]"
         >
           {NAV_LINKS.map((link) => (
@@ -39,19 +42,20 @@ export const LandingHeader: React.FC = () => {
               href={link.href}
               className="hover:text-[var(--text)] transition-colors whitespace-nowrap"
             >
-              {link.label}
+              {t(link.label)}
             </a>
           ))}
         </nav>
 
         <div className="flex items-center gap-2 shrink-0">
+          <LanguageSwitcher />
           <AnimatedThemeToggler />
 
           <a
             href={GITHUB_REPO_URL}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="View XakuFinance source on GitHub"
+            aria-label={t("View XakuFinance source on GitHub")}
             className="hidden sm:inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-raised)] transition-colors"
           >
             <Github className="w-4 h-4" />
@@ -62,14 +66,14 @@ export const LandingHeader: React.FC = () => {
             className="hidden sm:inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-md)] bg-[#F0B90B] px-3 text-xs font-semibold text-[#0B0E11] hover:bg-[#F5C52B] transition-colors whitespace-nowrap"
           >
             <Download className="w-3.5 h-3.5 shrink-0" />
-            <span>Download</span>
+            <span>{t("Download")}</span>
           </a>
 
           {/* Mobile / Tablet Menu Trigger */}
           <button
             type="button"
             onClick={() => setMobileMenuOpen(true)}
-            aria-label="Open navigation menu"
+            aria-label={t("Open navigation menu")}
             aria-expanded={mobileMenuOpen}
             className="lg:hidden inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-raised)] cursor-pointer"
           >
@@ -94,7 +98,7 @@ export const LandingHeader: React.FC = () => {
                 <Dialog.Close asChild>
                   <button
                     type="button"
-                    aria-label="Close navigation menu"
+                    aria-label={t("Close navigation menu")}
                     className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] text-[var(--text-muted)] hover:bg-[var(--surface-raised)] hover:text-[var(--text)] cursor-pointer"
                   >
                     <X className="w-4 h-4" />
@@ -102,10 +106,10 @@ export const LandingHeader: React.FC = () => {
                 </Dialog.Close>
               </div>
               <Dialog.Description className="sr-only">
-                Navigate landing page sections or download XakuFinance.
+                {t("Navigate landing page sections or download XakuFinance.")}
               </Dialog.Description>
 
-              <nav aria-label="Mobile sections" className="flex flex-col gap-1">
+              <nav aria-label={t("Mobile sections")} className="flex flex-col gap-1">
                 {NAV_LINKS.map((link) => (
                   <a
                     key={link.href}
@@ -113,20 +117,29 @@ export const LandingHeader: React.FC = () => {
                     onClick={() => setMobileMenuOpen(false)}
                     className="rounded-[var(--radius-md)] px-3 py-2.5 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--surface-raised)] hover:text-[var(--text)] transition-colors"
                   >
-                    {link.label}
+                    {t(link.label)}
                   </a>
                 ))}
               </nav>
             </div>
 
             <div className="space-y-2.5 pt-4 border-t border-[var(--border)]">
+              <div className="flex items-center justify-between gap-2 pb-1">
+                <span className="text-xs font-medium text-[var(--text-muted)]">
+                  {t("Language")}
+                </span>
+                <div className="flex items-center gap-2">
+                  <LanguageSwitcher />
+                  <AnimatedThemeToggler />
+                </div>
+              </div>
               <a
                 href="#download"
                 onClick={() => setMobileMenuOpen(false)}
                 className="flex h-10 w-full items-center justify-center gap-2 rounded-[var(--radius-md)] bg-[#F0B90B] text-xs font-semibold text-[#0B0E11] hover:bg-[#F5C52B]"
               >
                 <Download className="w-4 h-4" />
-                Download for Windows
+                {t("Download for Windows")}
               </a>
               <a
                 href={GITHUB_REPO_URL}
@@ -135,7 +148,7 @@ export const LandingHeader: React.FC = () => {
                 className="flex h-10 w-full items-center justify-center gap-2 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)] text-xs font-medium text-[var(--text)]"
               >
                 <Github className="w-4 h-4" />
-                View Source on GitHub
+                {t("View Source on GitHub")}
               </a>
             </div>
           </Dialog.Content>

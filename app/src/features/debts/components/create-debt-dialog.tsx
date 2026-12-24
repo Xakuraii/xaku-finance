@@ -11,6 +11,7 @@ import {
   TextInput,
   TextareaInput,
 } from "@/components/ui";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 interface CreateDebtDialogProps {
   open: boolean;
@@ -23,6 +24,7 @@ export const CreateDebtDialog: React.FC<CreateDebtDialogProps> = ({
   onOpenChange,
   accounts,
 }) => {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const activeAccounts = accounts.filter((a) => !a.is_archived);
 
@@ -49,7 +51,7 @@ export const CreateDebtDialog: React.FC<CreateDebtDialogProps> = ({
       resetForm();
     },
     onError: (err: unknown) => {
-      const msg = err instanceof Error ? err.message : "Failed to create liability.";
+      const msg = err instanceof Error ? err.message : t("Failed to create liability.");
       setErrorMessage(msg);
     },
   });
@@ -71,12 +73,12 @@ export const CreateDebtDialog: React.FC<CreateDebtDialogProps> = ({
     setErrorMessage(null);
 
     if (!name.trim()) {
-      setErrorMessage("Liability name is required.");
+      setErrorMessage(t("Liability name is required."));
       return;
     }
     const amt = parseFloat(originalPrincipal);
     if (isNaN(amt) || amt <= 0) {
-      setErrorMessage("Principal amount must be a positive number.");
+      setErrorMessage(t("Principal amount must be a positive number."));
       return;
     }
 
@@ -99,8 +101,8 @@ export const CreateDebtDialog: React.FC<CreateDebtDialogProps> = ({
     <DialogShell
       open={open}
       onOpenChange={onOpenChange}
-      title="Add Liability / Loan"
-      description="Track principal, interest terms, and double-entry repayments."
+      title={t("Add Liability / Loan")}
+      description={t("Track principal, interest terms, and double-entry repayments.")}
       icon={<CreditCard className="w-4 h-4" />}
       size="lg"
     >
@@ -112,7 +114,7 @@ export const CreateDebtDialog: React.FC<CreateDebtDialogProps> = ({
           </div>
         )}
 
-        <Field label="Loan / Liability Name" required>
+        <Field label={t("Loan / Liability Name")} required>
           {({ id, describedBy, invalid }) => (
             <TextInput
               id={id}
@@ -121,14 +123,14 @@ export const CreateDebtDialog: React.FC<CreateDebtDialogProps> = ({
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Student Loan, Auto Financing, Mortgage"
+              placeholder={t("e.g. Student Loan, Auto Financing, Mortgage")}
               required
             />
           )}
         </Field>
 
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Original Principal" required>
+          <Field label={t("Original Principal")} required>
             {({ id, describedBy, invalid }) => (
               <TextInput
                 id={id}
@@ -144,7 +146,7 @@ export const CreateDebtDialog: React.FC<CreateDebtDialogProps> = ({
               />
             )}
           </Field>
-          <Field label="Currency">
+          <Field label={t("Currency")}>
             {({ id, describedBy }) => (
               <SelectInput
                 id={id}
@@ -160,7 +162,7 @@ export const CreateDebtDialog: React.FC<CreateDebtDialogProps> = ({
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Liability Type">
+          <Field label={t("Liability Type")}>
             {({ id, describedBy }) => (
               <SelectInput
                 id={id}
@@ -168,16 +170,16 @@ export const CreateDebtDialog: React.FC<CreateDebtDialogProps> = ({
                 value={liabilityType}
                 onChange={(e) => setLiabilityType(e.target.value)}
               >
-                <option value="personal_loan">Personal Loan</option>
-                <option value="student_loan">Student Loan</option>
-                <option value="credit_card">Credit Card</option>
-                <option value="mortgage">Mortgage</option>
-                <option value="family_loan">Family Loan</option>
-                <option value="other">Other Liability</option>
+                <option value="personal_loan">{t("Personal Loan")}</option>
+                <option value="student_loan">{t("Student Loan")}</option>
+                <option value="credit_card">{t("Credit Card")}</option>
+                <option value="mortgage">{t("Mortgage")}</option>
+                <option value="family_loan">{t("Family Loan")}</option>
+                <option value="other">{t("Other Liability")}</option>
               </SelectInput>
             )}
           </Field>
-          <Field label="Lender / Creditor">
+          <Field label={t("Lender / Creditor")}>
             {({ id, describedBy }) => (
               <TextInput
                 id={id}
@@ -185,14 +187,14 @@ export const CreateDebtDialog: React.FC<CreateDebtDialogProps> = ({
                 type="text"
                 value={lender}
                 onChange={(e) => setLender(e.target.value)}
-                placeholder="e.g. ABA Bank, Family member"
+                placeholder={t("e.g. ABA Bank, Family member")}
               />
             )}
           </Field>
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Interest Rate (% APR)">
+          <Field label={t("Interest Rate (% APR)")}>
             {({ id, describedBy }) => (
               <TextInput
                 id={id}
@@ -206,7 +208,7 @@ export const CreateDebtDialog: React.FC<CreateDebtDialogProps> = ({
               />
             )}
           </Field>
-          <Field label="Interest Type">
+          <Field label={t("Interest Type")}>
             {({ id, describedBy }) => (
               <SelectInput
                 id={id}
@@ -214,16 +216,16 @@ export const CreateDebtDialog: React.FC<CreateDebtDialogProps> = ({
                 value={interestType}
                 onChange={(e) => setInterestType(e.target.value)}
               >
-                <option value="simple">Simple</option>
-                <option value="compound">Compound</option>
-                <option value="none">Interest-free</option>
+                <option value="simple">{t("Simple")}</option>
+                <option value="compound">{t("Compound")}</option>
+                <option value="none">{t("Interest-free")}</option>
               </SelectInput>
             )}
           </Field>
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Monthly Due Day (1–31)">
+          <Field label={t("Monthly Due Day (1–31)")}>
             {({ id, describedBy }) => (
               <TextInput
                 id={id}
@@ -237,7 +239,7 @@ export const CreateDebtDialog: React.FC<CreateDebtDialogProps> = ({
               />
             )}
           </Field>
-          <Field label="Next Due Date">
+          <Field label={t("Next Due Date")}>
             {({ id, describedBy }) => (
               <TextInput
                 id={id}
@@ -253,34 +255,34 @@ export const CreateDebtDialog: React.FC<CreateDebtDialogProps> = ({
         <div className="p-3 rounded-[var(--radius-md)] bg-[var(--accent-soft)] border border-[var(--accent-border)] space-y-2">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-text)]">
             <Info className="w-4 h-4 shrink-0" />
-            Initial Disbursement (Optional)
+            {t("Initial Disbursement (Optional)")}
           </div>
           <p className="text-[11px] text-[var(--text-muted)]">
-            If this is a newly borrowed loan deposited into an account, select the receiving account to credit assets and book double-entry liability.
+            {t("If this is a newly borrowed loan deposited into an account, select the receiving account to credit assets and book double-entry liability.")}
           </p>
           <SelectInput
             value={disburseAccountId}
             onChange={(e) => setDisburseAccountId(e.target.value)}
           >
-            <option value="">Do not disburse (Pre-existing loan)</option>
+            <option value="">{t("Do not disburse (Pre-existing loan)")}</option>
             {activeAccounts
               .filter((a) => a.currency === currency)
               .map((acc) => (
                 <option key={acc.id} value={acc.id}>
-                  Deposit to: {acc.name} ({acc.currency})
+                  {t("Deposit to: {name} ({currency})", { name: acc.name, currency: acc.currency })}
                 </option>
               ))}
           </SelectInput>
         </div>
 
-        <Field label="Notes (Optional)">
+        <Field label={t("Notes (Optional)")}>
           {({ id, describedBy }) => (
             <TextareaInput
               id={id}
               aria-describedby={describedBy}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Loan terms, account numbers, or details"
+              placeholder={t("Loan terms, account numbers, or details")}
               rows={2}
             />
           )}
@@ -288,10 +290,10 @@ export const CreateDebtDialog: React.FC<CreateDebtDialogProps> = ({
 
         <div className="flex justify-end gap-2.5 pt-3 border-t border-[var(--border-subtle)]">
           <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button type="submit" variant="primary" disabled={mutation.isPending}>
-            {mutation.isPending ? "Creating..." : "Add Liability"}
+            {mutation.isPending ? t("Creating...") : t("Add Liability")}
           </Button>
         </div>
       </form>

@@ -31,6 +31,7 @@ import {
   StatusBadge,
   TextInput,
 } from "@/components/ui";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 interface TransactionAuditDrawerProps {
   transaction: Transaction | null;
@@ -43,6 +44,7 @@ const TransactionInspectorBody: React.FC<{
   transaction: Transaction;
   onTransactionUpdated?: (tx: Transaction) => void;
 }> = ({ transaction, onTransactionUpdated }) => {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const [isEditing, setIsEditing] = useState(false);
   const [isArchiving, setIsArchiving] = useState(false);
@@ -83,11 +85,11 @@ const TransactionInspectorBody: React.FC<{
       invalidateAll(updated.id);
       setIsEditing(false);
       setActionError(null);
-      setActionSuccess("Transaction updated with new immutable revision.");
+      setActionSuccess(t("Transaction updated with new immutable revision."));
       onTransactionUpdated?.(updated);
     },
     onError: (err: unknown) => {
-      setActionError(err instanceof IpcError ? err.message : "Failed to update transaction.");
+      setActionError(err instanceof IpcError ? err.message : t("Failed to update transaction."));
     },
   });
 
@@ -97,11 +99,11 @@ const TransactionInspectorBody: React.FC<{
       invalidateAll(archived.id);
       setIsArchiving(false);
       setActionError(null);
-      setActionSuccess("Transaction archived and offsetting ledger entries posted.");
+      setActionSuccess(t("Transaction archived and offsetting ledger entries posted."));
       onTransactionUpdated?.(archived);
     },
     onError: (err: unknown) => {
-      setActionError(err instanceof IpcError ? err.message : "Failed to archive transaction.");
+      setActionError(err instanceof IpcError ? err.message : t("Failed to archive transaction."));
     },
   });
 
@@ -110,11 +112,11 @@ const TransactionInspectorBody: React.FC<{
     onSuccess: (restored) => {
       invalidateAll(restored.id);
       setActionError(null);
-      setActionSuccess("Transaction restored to active ledger.");
+      setActionSuccess(t("Transaction restored to active ledger."));
       onTransactionUpdated?.(restored);
     },
     onError: (err: unknown) => {
-      setActionError(err instanceof IpcError ? err.message : "Failed to restore transaction.");
+      setActionError(err instanceof IpcError ? err.message : t("Failed to restore transaction."));
     },
   });
 
@@ -124,14 +126,16 @@ const TransactionInspectorBody: React.FC<{
     setActionSuccess(null);
 
     if (!editReason.trim()) {
-      setActionError("Please enter an audit reason for modifying this ledger entry.");
+      setActionError(t("Please enter an audit reason for modifying this ledger entry."));
       return;
     }
 
     const parsed = parseMoneyInput(editAmount, transaction.minor_unit ?? 2);
     if (!parsed.ok) {
       setActionError(
-        `Please enter a valid monetary amount (up to ${transaction.minor_unit ?? 2} decimal places).`
+        t("Please enter a valid monetary amount (up to {max} decimal places).", {
+          max: transaction.minor_unit ?? 2,
+        })
       );
       return;
     }
@@ -177,7 +181,7 @@ const TransactionInspectorBody: React.FC<{
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
-          <span>Account: {transaction.account_name}</span>
+          <span>{t("Account: {name}", { name: transaction.account_name })}</span>
           <span className="font-mono">
             {transaction.occurred_on} · v{transaction.version}
           </span>
@@ -205,7 +209,7 @@ const TransactionInspectorBody: React.FC<{
                 setActionError(null);
               }}
             >
-              {isEditing ? "Cancel Edit" : "Edit Entry"}
+              {isEditing ? t("Cancel Edit") : t("Edit Entry")}
             </Button>
           )}
 
@@ -217,7 +221,7 @@ const TransactionInspectorBody: React.FC<{
               loading={restoreMutation.isPending}
               onClick={() => restoreMutation.mutate()}
             >
-              {restoreMutation.isPending ? "Restoring..." : "Restore Entry"}
+              {restoreMutation.isPending ? t("Restoring...") : t("Restore Entry")}
             </Button>
           ) : (
             <Button
@@ -230,7 +234,7 @@ const TransactionInspectorBody: React.FC<{
                 setActionError(null);
               }}
             >
-              Archive Entry
+              {t("Archive Entry")}
             </Button>
           )}
         </div>
@@ -243,10 +247,13 @@ const TransactionInspectorBody: React.FC<{
           className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface-raised)] p-4 space-y-3"
         >
           <div className="text-xs font-semibold text-[var(--text)]">
-            Correct Ledger Entry (v{transaction.version} → v{transaction.version + 1})
+            {t("Correct Ledger Entry (v{from} → v{to})", {
+              from: transaction.version,
+              to: transaction.version + 1,
+            })}
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <Field label="Title" required className="sm:col-span-2">
+            <Field label={t("Title")} required className="sm:col-span-2">
               {({ id }) => (
                 <TextInput
                   id={id}
@@ -257,7 +264,7 @@ const TransactionInspectorBody: React.FC<{
                 />
               )}
             </Field>
-            <Field label={`Amount (${transaction.currency})`} required>
+            <Field label={t("Amount ({currency})", { currency: transaction.currency })} required>
               {({ id }) => (
                 <TextInput
                   id={id}
@@ -270,7 +277,7 @@ const TransactionInspectorBody: React.FC<{
                 />
               )}
             </Field>
-            <Field label="Date" required>
+            <Field label={t("Date")} required>
               {({ id }) => (
                 <TextInput
                   id={id}
@@ -284,7 +291,7 @@ const TransactionInspectorBody: React.FC<{
               )}
             </Field>
             {!transaction.is_split && categories.length > 0 && (
-              <Field label="Category" className="sm:col-span-2">
+              <Field label={t("Category")} className="sm:col-span-2">
                 {({ id }) => (
                   <SelectInput
                     id={id}
@@ -292,7 +299,7 @@ const TransactionInspectorBody: React.FC<{
                     value={editCategoryId}
                     onChange={(e) => setEditCategoryId(e.target.value)}
                   >
-                    <option value="">Uncategorized</option>
+                    <option value="">{t("Uncategorized")}</option>
                     {categories.map((cat) => (
                       <option key={cat.id} value={cat.id}>
                         {cat.name}
@@ -302,7 +309,7 @@ const TransactionInspectorBody: React.FC<{
                 )}
               </Field>
             )}
-            <Field label="Merchant">
+            <Field label={t("Merchant")}>
               {({ id }) => (
                 <TextInput
                   id={id}
@@ -312,7 +319,7 @@ const TransactionInspectorBody: React.FC<{
                 />
               )}
             </Field>
-            <Field label="Notes">
+            <Field label={t("Notes")}>
               {({ id }) => (
                 <TextInput
                   id={id}
@@ -322,7 +329,7 @@ const TransactionInspectorBody: React.FC<{
                 />
               )}
             </Field>
-            <Field label="Audit Reason" required className="sm:col-span-2">
+            <Field label={t("Audit Reason")} required className="sm:col-span-2">
               {({ id }) => (
                 <TextInput
                   id={id}
@@ -330,14 +337,14 @@ const TransactionInspectorBody: React.FC<{
                   required
                   value={editReason}
                   onChange={(e) => setEditReason(e.target.value)}
-                  placeholder="e.g. Corrected receipt total or merchant typo"
+                  placeholder={t("e.g. Corrected receipt total or merchant typo")}
                 />
               )}
             </Field>
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="ghost" size="xs" onClick={() => setIsEditing(false)}>
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button
               type="submit"
@@ -345,7 +352,7 @@ const TransactionInspectorBody: React.FC<{
               size="xs"
               loading={updateMutation.isPending}
             >
-              {updateMutation.isPending ? "Posting..." : "Save Revision"}
+              {updateMutation.isPending ? t("Posting...") : t("Save Revision")}
             </Button>
           </div>
         </form>
@@ -355,20 +362,20 @@ const TransactionInspectorBody: React.FC<{
       {isArchiving && (
         <div className="rounded-[var(--radius-lg)] border border-[var(--negative-border)] bg-[var(--negative-bg)] p-4 space-y-3">
           <div className="text-xs font-semibold text-[var(--negative)]">
-            Soft-Archive Transaction
+            {t("Soft-Archive Transaction")}
           </div>
           <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-            Archiving preserves full audit history while posting reversing ledger entries.
+            {t("Archiving preserves full audit history while posting reversing ledger entries.")}
           </p>
           <TextInput
             compact
             value={archiveReason}
             onChange={(e) => setArchiveReason(e.target.value)}
-            placeholder="Reason for archiving (e.g. Duplicate entry)"
+            placeholder={t("Reason for archiving (e.g. Duplicate entry)")}
           />
           <div className="flex justify-end gap-2">
             <Button variant="ghost" size="xs" onClick={() => setIsArchiving(false)}>
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button
               variant="danger"
@@ -376,7 +383,7 @@ const TransactionInspectorBody: React.FC<{
               loading={archiveMutation.isPending}
               onClick={() => archiveMutation.mutate(archiveReason.trim() || "Archived by user")}
             >
-              {archiveMutation.isPending ? "Archiving..." : "Confirm Archive"}
+              {archiveMutation.isPending ? t("Archiving...") : t("Confirm Archive")}
             </Button>
           </div>
         </div>
@@ -385,7 +392,7 @@ const TransactionInspectorBody: React.FC<{
       {/* Revisions Timeline */}
       <div className="space-y-3">
         <h3 className="text-[11px] font-semibold text-[var(--text-muted)] uppercase tracking-wider">
-          Revision Log ({auditLogs.length})
+          {t("Revision Log ({count})", { count: auditLogs.length })}
         </h3>
 
         {isLoading ? (
@@ -402,7 +409,15 @@ const TransactionInspectorBody: React.FC<{
                 <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)] p-3 space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-[var(--text)]">
-                      Revision {log.revision} · {log.action.toUpperCase()}
+                      {t("Revision {revision} · {action}", {
+                        revision: log.revision,
+                        action:
+                          log.action === "create"
+                            ? t("CREATE")
+                            : log.action === "update"
+                            ? t("UPDATE")
+                            : log.action.toUpperCase(),
+                      })}
                     </span>
                     <span className="text-[10px] text-[var(--text-faint)] font-mono">
                       {formatDateTime(log.created_at)}
@@ -411,7 +426,7 @@ const TransactionInspectorBody: React.FC<{
 
                   {log.reason && (
                     <div className="text-xs text-[var(--text-muted)] bg-[var(--surface)] border border-[var(--border)] px-2.5 py-1.5 rounded-[var(--radius-sm)]">
-                      <span className="text-[var(--text-faint)] font-medium">Reason: </span>
+                      <span className="text-[var(--text-faint)] font-medium">{t("Reason: ")}</span>
                       <span>{log.reason}</span>
                     </div>
                   )}
@@ -431,7 +446,7 @@ const TransactionInspectorBody: React.FC<{
 
                   {log.revision > 1 && log.before && log.after && log.changed_fields.includes("amount") && (
                     <div className="flex items-center gap-2 text-[11px] pt-1 border-t border-[var(--border)]">
-                      <span className="text-[var(--text-muted)]">Amount:</span>
+                      <span className="text-[var(--text-muted)]">{t("Amount:")}</span>
                       <span className="line-through text-[var(--negative)] font-tabular">
                         {String(log.before.amount || "")}
                       </span>
@@ -456,27 +471,30 @@ export const TransactionAuditDrawer: React.FC<TransactionAuditDrawerProps> = ({
   isOpen,
   onClose,
   onTransactionUpdated,
-}) => (
-  <DrawerShell
-    open={Boolean(isOpen && transaction)}
-    onOpenChange={(open) => {
-      if (!open) onClose();
-    }}
-    title="Transaction Inspector"
-    description="Edit, archive, or inspect immutable ledger revisions."
-    icon={<History className="w-4 h-4" />}
-    footer={
-      <p className="text-[11px] text-[var(--text-faint)] text-center leading-relaxed">
-        Accounting rule: posted history is never overwritten; edits post offsetting reversals.
-      </p>
-    }
-  >
-    {transaction && (
-      <TransactionInspectorBody
-        key={`${transaction.id}-${transaction.version}`}
-        transaction={transaction}
-        onTransactionUpdated={onTransactionUpdated}
-      />
-    )}
-  </DrawerShell>
-);
+}) => {
+  const { t } = useI18n();
+  return (
+    <DrawerShell
+      open={Boolean(isOpen && transaction)}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      title={t("Transaction Inspector")}
+      description={t("Edit, archive, or inspect immutable ledger revisions.")}
+      icon={<History className="w-4 h-4" />}
+      footer={
+        <p className="text-[11px] text-[var(--text-faint)] text-center leading-relaxed">
+          {t("Accounting rule: posted history is never overwritten; edits post offsetting reversals.")}
+        </p>
+      }
+    >
+      {transaction && (
+        <TransactionInspectorBody
+          key={`${transaction.id}-${transaction.version}`}
+          transaction={transaction}
+          onTransactionUpdated={onTransactionUpdated}
+        />
+      )}
+    </DrawerShell>
+  );
+};

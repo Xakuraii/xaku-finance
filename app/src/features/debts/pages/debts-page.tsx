@@ -27,9 +27,11 @@ import {
   Skeleton,
 } from "@/components/ui";
 import { useCurrency } from "@/lib/currency-context";
+import { useI18n } from "@/lib/i18n/i18n-context";
 import { formatMoney } from "@/lib/money";
 
 export const DebtsPage: React.FC = () => {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const { mode } = useCurrency();
   const primaryCurrency = mode === "KHR" ? "KHR" : "USD";
@@ -95,18 +97,18 @@ export const DebtsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Debts & Liabilities"
-        subtitle="Track loans, double-entry repayments across principal, interest, and fees, plus payoff forecasts."
+        title={t("Debts & Liabilities")}
+        subtitle={t("Track loans, double-entry repayments across principal, interest, and fees, plus payoff forecasts.")}
         actions={
           <div className="flex flex-wrap items-center gap-2.5">
             <SegmentedControl
               value={showArchived ? "archived" : "active"}
               onChange={(v) => setShowArchived(v === "archived")}
               options={[
-                { value: "active", label: "Active" },
-                { value: "archived", label: "Archived" },
+                { value: "active", label: t("Active") },
+                { value: "archived", label: t("Archived") },
               ]}
-              ariaLabel="Filter liabilities"
+              ariaLabel={t("Filter liabilities")}
             />
             <Button
               variant="primary"
@@ -114,7 +116,7 @@ export const DebtsPage: React.FC = () => {
               onClick={() => setCreateOpen(true)}
               leftIcon={<Plus className="w-4 h-4" />}
             >
-              Add Liability
+              {t("Add Liability")}
             </Button>
           </div>
         }
@@ -123,24 +125,31 @@ export const DebtsPage: React.FC = () => {
       {!showArchived && visibleLiabilities.length > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <MetricCard
-            label={`Outstanding (${primaryCurrency})`}
+            label={t("Outstanding ({currency})", { currency: primaryCurrency })}
             value={formatMoney(totalOutstandingMinor, primaryCurrency, "en-US", minorUnit)}
             tone={totalOutstandingMinor > 0 ? "negative" : "positive"}
-            hint={`${sameCurrency.length} ${primaryCurrency} liabilit${
-              sameCurrency.length === 1 ? "y" : "ies"
-            }`}
+            hint={
+              sameCurrency.length === 1
+                ? t("1 {currency} liability", { currency: primaryCurrency })
+                : t("{count} {currency} liabilities", {
+                    count: sameCurrency.length,
+                    currency: primaryCurrency,
+                  })
+            }
           />
           <MetricCard
-            label={`Principal Repaid (${primaryCurrency})`}
+            label={t("Principal Repaid ({currency})", { currency: primaryCurrency })}
             value={formatMoney(totalPaidMinor, primaryCurrency, "en-US", minorUnit)}
             tone="positive"
-            hint={`${overallProgress.toFixed(1)}% of original principal`}
+            hint={t("{percent}% of original principal", { percent: overallProgress.toFixed(1) })}
           />
           <MetricCard
-            label="Active Obligations"
+            label={t("Active Obligations")}
             value={String(visibleLiabilities.filter((l) => l.status !== "paid_off").length)}
             tone="default"
-            hint={`${visibleLiabilities.filter((l) => l.status === "paid_off").length} paid off`}
+            hint={t("{count} paid off", {
+              count: visibleLiabilities.filter((l) => l.status === "paid_off").length,
+            })}
           />
         </div>
       )}
@@ -157,18 +166,18 @@ export const DebtsPage: React.FC = () => {
         </div>
       ) : error ? (
         <ErrorState
-          title="Unable to load liabilities"
-          message={error instanceof Error ? error.message : "Failed to load debts."}
+          title={t("Unable to load liabilities")}
+          message={error instanceof Error ? error.message : t("Failed to load debts.")}
           onRetry={() => refetch()}
         />
       ) : visibleLiabilities.length === 0 ? (
         <EmptyState
           icon={<CreditCard className="w-7 h-7" />}
-          title={showArchived ? "No archived liabilities" : "No liabilities tracked"}
+          title={showArchived ? t("No archived liabilities") : t("No liabilities tracked")}
           description={
             showArchived
-              ? "Archived loans and paid-off liabilities appear here."
-              : "Add a loan or credit obligation to track remaining principal, accrued interest, and payoff timelines."
+              ? t("Archived loans and paid-off liabilities appear here.")
+              : t("Add a loan or credit obligation to track remaining principal, accrued interest, and payoff timelines.")
           }
           action={
             !showArchived ? (
@@ -178,7 +187,7 @@ export const DebtsPage: React.FC = () => {
                 onClick={() => setCreateOpen(true)}
                 leftIcon={<Plus className="w-4 h-4" />}
               >
-                Add First Liability
+                {t("Add First Liability")}
               </Button>
             ) : undefined
           }
@@ -227,9 +236,9 @@ export const DebtsPage: React.FC = () => {
       <ConfirmDialog
         open={Boolean(confirmArchiveTarget)}
         onOpenChange={(open) => !open && setConfirmArchiveTarget(null)}
-        title={`Archive liability "${confirmArchiveTarget?.name}"?`}
-        description="Archived liabilities remain in your double-entry ledger history and can be restored anytime."
-        confirmLabel="Archive Liability"
+        title={t('Archive liability "{name}"?', { name: confirmArchiveTarget?.name ?? "" })}
+        description={t("Archived liabilities remain in your double-entry ledger history and can be restored anytime.")}
+        confirmLabel={t("Archive Liability")}
         tone="danger"
         loading={archiveMutation.isPending}
         onConfirm={() => confirmArchiveTarget && archiveMutation.mutate(confirmArchiveTarget.id)}
