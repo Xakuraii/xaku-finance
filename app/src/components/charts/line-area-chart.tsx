@@ -128,55 +128,68 @@ export const FinancialLineAreaChart: React.FC<FinancialLineAreaChartProps> = ({
       onMouseLeave={() => setInspect(null)}
       className="relative w-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] rounded-[var(--radius-md)]"
     >
-      {/* Floating Tooltip */}
-      {activeIndex !== null && inspectedLabel !== undefined && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-[var(--radius-md)] border border-[var(--chart-tooltip-border)] bg-[var(--chart-tooltip-bg)] px-3 py-2 text-xs text-[var(--chart-tooltip-text)] shadow-[var(--shadow-md)]"
-        >
-          <span className="font-mono font-semibold">{inspectedLabel}</span>
-          {series.map((s) => {
-            const val = s.values[activeIndex];
-            const prevVal = activeIndex > 0 ? s.values[activeIndex - 1] : null;
-            const deltaPct =
-              val !== null &&
-              val !== undefined &&
-              prevVal !== null &&
-              prevVal !== undefined &&
-              prevVal !== 0
-                ? ((val - prevVal) / Math.abs(prevVal)) * 100
-                : null;
-            return (
-              <span key={s.key} className="inline-flex items-center gap-1.5 font-tabular">
-                <span
-                  aria-hidden="true"
-                  className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: s.color }}
-                />
-                <span className="opacity-80">{s.label}:</span>
-                <span className="font-semibold">
-                  {val === null || val === undefined
-                    ? t("No data")
-                    : formatChartValue(val, currency, currencyMode, usdToKhrRate)}
-                </span>
-                {deltaPct !== null && Number.isFinite(deltaPct) && (
+      {/* Fixed-height inspector readout strip (always visible to prevent layout shift) */}
+      <div
+        role="status"
+        aria-live="polite"
+        className={`mb-3 min-h-[36px] flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 rounded-[var(--radius-md)] border px-3 py-1.5 text-xs transition-colors ${
+          activeIndex !== null && inspectedLabel !== undefined
+            ? "border-[var(--chart-tooltip-border)] bg-[var(--chart-tooltip-bg)] text-[var(--chart-tooltip-text)] shadow-[var(--shadow-sm)]"
+            : "border-[var(--border)] bg-[var(--surface-sunken)] text-[var(--text-muted)]"
+        }`}
+      >
+        {activeIndex !== null && inspectedLabel !== undefined ? (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span className="font-mono font-semibold">{inspectedLabel}</span>
+            {series.map((s) => {
+              const val = s.values[activeIndex];
+              const prevVal = activeIndex > 0 ? s.values[activeIndex - 1] : null;
+              const deltaPct =
+                val !== null &&
+                val !== undefined &&
+                prevVal !== null &&
+                prevVal !== undefined &&
+                prevVal !== 0
+                  ? ((val - prevVal) / Math.abs(prevVal)) * 100
+                  : null;
+              return (
+                <span key={s.key} className="inline-flex items-center gap-1.5 font-tabular">
                   <span
-                    className={`text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded ${
-                      deltaPct >= 0
-                        ? "bg-[var(--positive-bg)] text-[var(--positive)]"
-                        : "bg-[var(--negative-bg)] text-[var(--negative)]"
-                    }`}
-                  >
-                    {deltaPct >= 0 ? "+" : ""}
-                    {deltaPct.toFixed(1)}%
+                    aria-hidden="true"
+                    className="h-2 w-2 rounded-full"
+                    style={{ backgroundColor: s.color }}
+                  />
+                  <span className="opacity-80">{s.label}:</span>
+                  <span className="font-semibold">
+                    {val === null || val === undefined
+                      ? t("No data")
+                      : formatChartValue(val, currency, currencyMode, usdToKhrRate)}
                   </span>
-                )}
-              </span>
-            );
-          })}
-        </div>
-      )}
+                  {deltaPct !== null && Number.isFinite(deltaPct) && (
+                    <span
+                      className={`text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded ${
+                        deltaPct >= 0
+                          ? "bg-[var(--positive-bg)] text-[var(--positive)]"
+                          : "bg-[var(--negative-bg)] text-[var(--negative)]"
+                      }`}
+                    >
+                      {deltaPct >= 0 ? "+" : ""}
+                      {deltaPct.toFixed(1)}%
+                    </span>
+                  )}
+                </span>
+              );
+            })}
+          </div>
+        ) : (
+          <>
+            <span className="truncate">{t("Hover or use arrow keys to inspect a period")}</span>
+            <span className="font-mono text-[11px] opacity-75 shrink-0">
+              {labels.length > 0 ? `${labels[0]} → ${labels[labels.length - 1]}` : "—"}
+            </span>
+          </>
+        )}
+      </div>
 
       <svg
         width="100%"
@@ -218,7 +231,7 @@ export const FinancialLineAreaChart: React.FC<FinancialLineAreaChartProps> = ({
               fontSize="10.5"
               fontFamily="var(--font-mono)"
             >
-              {formatCompactAxis(tick.value, currency)}
+              {formatCompactAxis(tick.value, currency, currencyMode, usdToKhrRate)}
             </text>
           </g>
         ))}

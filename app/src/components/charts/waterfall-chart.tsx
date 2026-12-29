@@ -1,6 +1,7 @@
 import React, { useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { CurrencyDisplayMode } from "@/lib/currency-context";
+import { cn } from "@/lib/utils";
 import { UI_EASE_OUT } from "@/components/ui/motion-primitives";
 import { formatChartValue, formatCompactAxis, useChartWidth } from "./chart-theme";
 import { useI18n } from "@/lib/i18n/i18n-context";
@@ -93,26 +94,36 @@ export const WaterfallChart: React.FC<WaterfallChartProps> = ({
       onMouseLeave={() => setHoveredIdx(null)}
       className="w-full"
     >
-      {active && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--chart-tooltip-border)] bg-[var(--chart-tooltip-bg)] px-3 py-1.5 text-xs text-[var(--chart-tooltip-text)]"
-        >
-          <span className="font-medium">{active.label}</span>
-          <span className="font-tabular font-semibold">
-            {active.kind === "delta" && active.value > 0 ? "+" : ""}
-            {formatChartValue(active.value, currency, currencyMode, usdToKhrRate)}
-            {active.kind === "delta" && (
-              <span className="ml-2 opacity-75 text-[11px]">
-                ({t("Running: {value}", {
-                  value: formatChartValue(active.to, currency, currencyMode, usdToKhrRate),
-                })})
-              </span>
-            )}
-          </span>
-        </div>
-      )}
+      {/* Fixed-height inspector readout strip (always visible to prevent layout shift) */}
+      <div
+        role="status"
+        aria-live="polite"
+        className={cn(
+          "mb-2.5 min-h-[34px] flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border px-3 py-1.5 text-xs transition-colors",
+          active
+            ? "border-[var(--chart-tooltip-border)] bg-[var(--chart-tooltip-bg)] text-[var(--chart-tooltip-text)]"
+            : "border-[var(--border)] bg-[var(--surface-sunken)] text-[var(--text-muted)]"
+        )}
+      >
+        {active ? (
+          <>
+            <span className="font-medium">{active.label}</span>
+            <span className="font-tabular font-semibold">
+              {active.kind === "delta" && active.value > 0 ? "+" : ""}
+              {formatChartValue(active.value, currency, currencyMode, usdToKhrRate)}
+              {active.kind === "delta" && (
+                <span className="ml-2 opacity-75 text-[11px]">
+                  ({t("Running: {value}", {
+                    value: formatChartValue(active.to, currency, currencyMode, usdToKhrRate),
+                  })})
+                </span>
+              )}
+            </span>
+          </>
+        ) : (
+          <span className="truncate">{t("Hover a step to inspect its exact amount")}</span>
+        )}
+      </div>
 
       <svg
         width="100%"
@@ -140,7 +151,7 @@ export const WaterfallChart: React.FC<WaterfallChartProps> = ({
               fontSize="10.5"
               fontFamily="var(--font-mono)"
             >
-              {formatCompactAxis(tick.val, currency)}
+              {formatCompactAxis(tick.val, currency, currencyMode, usdToKhrRate)}
             </text>
           </g>
         ))}
