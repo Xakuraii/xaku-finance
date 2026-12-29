@@ -8,10 +8,12 @@ import { DailyAllowanceCard } from "../components/daily-allowance-card";
 import { ReportsView } from "../components/reports-view";
 import { RecurringObligationsPanel } from "../components/recurring-obligations-panel";
 import { SmartInsightsPanel } from "../components/smart-insights-panel";
+import { PeriodComparePanel } from "../components/period-compare-panel";
 import { useWorkspace } from "@/lib/workspace-context";
 import { useI18n } from "@/lib/i18n/i18n-context";
 import { PageHeader, SegmentedControl } from "@/components/ui";
 import {
+  ArrowLeftRight,
   BarChart3,
   Landmark,
   PieChart,
@@ -20,10 +22,11 @@ import {
   Lightbulb,
 } from "lucide-react";
 
-type AnalyticsSection = "net_worth" | "pacing" | "reports" | "spending" | "insights";
+type AnalyticsSection = "compare" | "net_worth" | "pacing" | "reports" | "spending" | "insights";
 type SpendingPeriod = "30d" | "this_month" | "all";
 
 const SECTION_TABS: Array<{ value: AnalyticsSection; label: string; icon: React.ReactNode }> = [
+  { value: "compare", label: "Compare", icon: <ArrowLeftRight className="w-3.5 h-3.5" /> },
   { value: "net_worth", label: "Net Worth", icon: <Landmark className="w-3.5 h-3.5" /> },
   { value: "pacing", label: "Safe-to-Spend", icon: <Sparkles className="w-3.5 h-3.5" /> },
   { value: "reports", label: "Reports", icon: <FileSpreadsheet className="w-3.5 h-3.5" /> },
@@ -73,6 +76,8 @@ export const AnalyticsPage: React.FC = () => {
           />
         }
       />
+
+      {activeTab === "compare" && <PeriodComparePanel currency={currency} />}
 
       {activeTab === "net_worth" && (
         <div className="space-y-6">
