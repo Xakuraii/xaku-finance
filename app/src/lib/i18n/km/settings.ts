@@ -1,4 +1,4 @@
-﻿export const KM_SETTINGS: Record<string, string> = {
+export const KM_SETTINGS: Record<string, string> = {
   // Settings page & navigation rail
   "Settings & Preferences": "ការកំណត់ និងចំណូលចិត្ត",
   "Manage your local profile, visual theme, currency conversion rules, encryption lock, encrypted backups, and alert channels.":
@@ -7,7 +7,7 @@
   "Settings sections": "ផ្នែកការកំណត់",
   Profile: "ប្រវត្តិរូប",
   "Local identity & locale": "អត្តសញ្ញាណក្នុងម៉ាស៊ីន និងតំបន់",
-  Workspace: "កន្លែងធ្វើការ",
+  Workspace: "ផ្ទាំងការងារ",
   "Theme, FX rate & diagnostics": "រូបរាង អត្រា FX និងការវិនិច្ឆ័យ",
   Security: "សុវត្ថិភាព",
   "SQLCipher & App Lock": "SQLCipher និងការចាក់សោកម្មវិធី",
@@ -18,7 +18,7 @@
   Notifications: "ការជូនដំណឹង",
   "Alerts, push & quiet hours": "ការជូនដំណឹង Push និងម៉ោងស្ងាត់",
   "Workspace data export generated successfully.":
-    "បានបង្កើតឯកសារនាំចេញទិន្នន័យកន្លែងធ្វើការដោយជោគជ័យ។",
+    "បានបង្កើតឯកសារនាំចេញទិន្នន័យផ្ទាំងការងារដោយជោគជ័យ។",
 
   // Profile section
   "Local Profile": "ប្រវត្តិរូបក្នុងម៉ាស៊ីន",
@@ -55,22 +55,26 @@
   // Workspace section
   "Interface Appearance": "រូបរាងចំណុចប្រទាក់",
   "Synchronized immediately across your desktop workspace, financial charts, and dialogs.":
-    "ធ្វើសមកាលកម្មភ្លាមៗនៅទូទាំងកន្លែងធ្វើការ កាលវិភាគហិរញ្ញវត្ថុ និងប្រអប់សន្ទនារបស់អ្នក។",
-  "Workspace Configuration": "ការកំណត់រចនាសម្ព័ន្ធកន្លែងធ្វើការ",
+    "ធ្វើសមកាលកម្មភ្លាមៗនៅទូទាំងផ្ទាំងការងារ កាលវិភាគហិរញ្ញវត្ថុ និងប្រអប់សន្ទនារបស់អ្នក។",
+  "Workspace Configuration": "ការកំណត់រចនាសម្ព័ន្ធផ្ទាំងការងារ",
   "Configure your primary workspace identity, reporting currency, and calendar week boundary.":
-    "កំណត់អត្តសញ្ញាណកន្លែងធ្វើការចម្បង រូបិយប័ណ្ណរបាយការណ៍ និងថ្ងៃចាប់ផ្តើមសប្តាហ៍។",
-  "Workspace Name": "ឈ្មោះកន្លែងធ្វើការ",
+    "កំណត់អត្តសញ្ញាណផ្ទាំងការងារចម្បង រូបិយប័ណ្ណរបាយការណ៍ និងថ្ងៃចាប់ផ្តើមសប្តាហ៍។",
+  "Workspace Name": "ឈ្មោះផ្ទាំងការងារ",
   "Primary Reporting Currency": "រូបិយប័ណ្ណរបាយការណ៍ចម្បង",
   "First Day of Week": "ថ្ងៃដំបូងនៃសប្តាហ៍",
   Monday: "ថ្ងៃច័ន្ទ",
   Sunday: "ថ្ងៃអាទិត្យ",
   Saturday: "ថ្ងៃសៅរ៍",
-  "Save Workspace": "រក្សាទុកកន្លែងធ្វើការ",
+  "Save Workspace": "រក្សាទុកផ្ទាំងការងារ",
   "Manage Categories & Tags": "គ្រប់គ្រងប្រភេទ និងស្លាក",
   "Migrate 0.1.0 JSON": "ផ្ទេរទិន្នន័យ JSON 0.1.0",
-  "Workspace configuration updated.": "បានធ្វើបច្ចុប្បន្នភាពការកំណត់កន្លែងធ្វើការ។",
-  "Failed to save workspace settings.": "បរាជ័យក្នុងការរក្សាទុកការកំណត់កន្លែងធ្វើការ។",
+  "Workspace configuration updated.": "បានធ្វើបច្ចុប្បន្នភាពការកំណត់ផ្ទាំងការងារ។",
+  "Failed to save workspace settings.": "បរាជ័យក្នុងការរក្សាទុកការកំណត់ផ្ទាំងការងារ។",
   "USD ↔ KHR Exchange Rate": "អត្រាប្តូរប្រាក់ USD ↔ KHR",
+  "USD+KHR Primary Display Order": "លំដាប់បង្ហាញចម្បង USD+KHR",
+  "When viewing combined USD + KHR totals, choose which currency appears on top.": "ពេលមើលផលបូករួម USD + KHR សូមជ្រើសរូបិយប័ណ្ណណាដែលបង្ហាញនៅខាងលើ។",
+  "USD primary, KHR below": "USD នៅខាងលើ, KHR នៅខាងក្រោម",
+  "KHR primary, USD below": "KHR នៅខាងលើ, USD នៅខាងក្រោម",
   "Used strictly for combined USD/KHR display summaries. Underlying ledger amounts stay fixed in their native currency.":
     "ប្រើសម្រាប់តែការបង្ហាញសង្ខេបរួម USD/KHR ប៉ុណ្ណោះ។ ចំនួនទឹកប្រាក់ក្នុងបញ្ជីគណនីនៅតែរក្សាជារូបិយប័ណ្ណដើម។",
   "1 USD equals (KHR)": "1 USD ស្មើនឹង (KHR)",
@@ -79,9 +83,9 @@
   "USD/KHR reference rate updated to {rate}.":
     "បានធ្វើបច្ចុប្បន្នភាពអត្រាយោង USD/KHR ទៅ {rate}។",
   "Failed to save exchange rate.": "បរាជ័យក្នុងការរក្សាទុកអត្រាប្តូរប្រាក់។",
-  "Workspace Diagnostics": "ការវិនិច្ឆ័យកន្លែងធ្វើការ",
+  "Workspace Diagnostics": "ការវិនិច្ឆ័យផ្ទាំងការងារ",
   "Live record counts and local double-entry balance reconciliation check.":
-    "ចំនួនកំណត់ត្រាផ្ទាល់ និងការផ្ទៀងផ្ទាត់តុល្យភាពគណនេយ្យទ្វេភាគីក្នុងម៉ាស៊ីន។",
+    "ចំនួនកំណត់ត្រាផ្ទាល់ និងការផ្ទៀងផ្ទាត់តុល្យភាពគណនេយ្យទ្វេីក្នុងម៉ាស៊ីន។",
   "Verify Ledger Balance": "ផ្ទៀងផ្ទាត់សមតុល្យបញ្ជីគណនី",
   "Ledger Seq": "លេខរៀងបញ្ជី",
   Accounts: "គណនី",
@@ -214,7 +218,7 @@
   "Vault Path:": "ទីតាំងឃ្លាំង៖",
   "DB {dbSize} KB · WAL {walSize} KB · Schema v{version}":
     "DB {dbSize} KB · WAL {walSize} KB · Schema v{version}",
-  "Accounts & Double-Entry Ledger": "គណនី និងបញ្ជីគណនេយ្យទ្វេភាគី",
+  "Accounts & Double-Entry Ledger": "គណនី និងបញ្ជីគណនេយ្យទ្វេី",
   "Encrypted SQLite accounts, journal entries, and postings stored locally on this device.":
     "គណនី SQLite ដែលបានអ៊ិនគ្រីប កំណត់ត្រាទិនានុប្បវត្តិ និងបញ្ជីបង្ហោះត្រូវបានរក្សាទុកក្នុងម៉ាស៊ីននេះ។",
   "Accurate local financial accounting and net worth computation.":
@@ -225,7 +229,7 @@
   "Expenses, income, transfers, split lines, rollover periods, and savings/debt schedules.":
     "ចំណាយ ចំណូល ការផ្ទេរ បន្ទាត់បំបែក រយៈពេលបង្វិល និងកាលវិភាគសន្សំ/បំណុល។",
   "Personal budgeting, Safe-to-Spend pacing, and offline reporting.":
-    "ការរៀបចំថវិកាផ្ទាល់ខ្លួន ល្បឿនទឹកប្រាក់អាចចំណាយបាន និងរបាយការណ៍ក្រៅបណ្តាញ។",
+    "ការរៀបចំថវិកាផ្ទាល់ខ្លួន ល្បឿនប្រាក់អាចចាយបាន និងរបាយការណ៍ក្រៅបណ្តាញ។",
   "Append-only history; archive/restore anytime.":
     "ប្រវត្តិបន្ថែមតែម្ខាង។ អាចរក្សាទុកជាបណ្ណសារ/ស្តារឡើងវិញបានគ្រប់ពេល។",
   "SQLCipher Encryption Key": "កូនសោអ៊ិនគ្រីប SQLCipher",
@@ -243,10 +247,10 @@
   "Erase Local Financial Data": "លុបទិន្នន័យហិរញ្ញវត្ថុក្នុងម៉ាស៊ីន",
   "Confirm irreversible local vault reset?": "បញ្ជាក់ការកំណត់ឃ្លាំងក្នុងម៉ាស៊ីនឡើងវិញដែលមិនអាចត្រឡប់បាន?",
   "All local financial records in this workspace will be cleared immediately. External encrypted backup archives remain unaffected.":
-    "កំណត់ត្រាហិរញ្ញវត្ថុក្នុងម៉ាស៊ីនទាំងអស់នៅក្នុងកន្លែងធ្វើការនេះនឹងត្រូវបានលុបភ្លាមៗ។ បណ្ណសារបម្រុងទុកដែលបានអ៊ិនគ្រីបខាងក្រៅនឹងមិនរងផលប៉ះពាល់ឡើយ។",
+    "កំណត់ត្រាហិរញ្ញវត្ថុក្នុងម៉ាស៊ីនទាំងអស់នៅក្នុងផ្ទាំងការងារនេះនឹងត្រូវបានលុបភ្លាមៗ។ បណ្ណសារបម្រុងទុកដែលបានអ៊ិនគ្រីបខាងក្រៅនឹងមិនរងផលប៉ះពាល់ឡើយ។",
   "Erase All Data": "លុបទិន្នន័យទាំងអស់",
   "Local workspace reset completed ({count} tables cleared).":
-    "បានបញ្ចប់ការកំណត់កន្លែងធ្វើការក្នុងម៉ាស៊ីនឡើងវិញ (បានលុប {count} តារាង)។",
+    "បានបញ្ចប់ការកំណត់ផ្ទាំងការងារក្នុងម៉ាស៊ីនឡើងវិញ (បានលុប {count} តារាង)។",
   "Failed to reset local data.": "បរាជ័យក្នុងការកំណត់ទិន្នន័យក្នុងម៉ាស៊ីនឡើងវិញ។",
 
   // Notifications section
@@ -281,7 +285,7 @@
   // Restore backup dialog
   "Restore from Encrypted Backup": "ស្តារពីការបម្រុងទុកដែលបានអ៊ិនគ្រីប",
   "Verifies SHA-256 checksum, decryption key, and double-entry ledger before swapping":
-    "ផ្ទៀងផ្ទាត់ SHA-256 checksum កូនសោឌីគ្រីប និងបញ្ជីគណនេយ្យទ្វេភាគីមុនពេលផ្លាស់ប្តូរ",
+    "ផ្ទៀងផ្ទាត់ SHA-256 checksum កូនសោឌីគ្រីប និងបញ្ជីគណនេយ្យទ្វេីមុនពេលផ្លាស់ប្តូរ",
   "Backup Archive (.zip)": "បណ្ណសារបម្រុងទុក (.zip)",
   "Browse for xakufinance_backup_*.zip": "រកមើលឯកសារ xakufinance_backup_*.zip",
   "Backup Passphrase (required for portable backups)":
@@ -303,7 +307,7 @@
   "Schema v{version} · {entries} ledger entries verified balanced.":
     "Schema v{version} · កំណត់ត្រាបញ្ជីគណនីចំនួន {entries} ត្រូវបានផ្ទៀងផ្ទាត់ថាមានតុល្យភាព។",
   "Pre-restore safety backup:": "ការបម្រុងទុកសុវត្ថិភាពមុនពេលស្តារ៖",
-  "Open Restored Workspace": "បើកកន្លែងធ្វើការដែលបានស្តារ",
+  "Open Restored Workspace": "បើកផ្ទាំងការងារដែលបានស្តារ",
   "Backup verification and restore requires the desktop application runtime.":
     "ការផ្ទៀងផ្ទាត់ និងការស្តារការបម្រុងទុកតម្រូវឱ្យមានកម្មវិធីកុំព្យូទ័រ។",
   "Select Encrypted XakuFinance Backup (.zip)":
@@ -317,7 +321,7 @@
     "ការស្តារត្រូវបានបោះបង់ដោយសុវត្ថិភាព។ ឃ្លាំងដែលមានស្រាប់របស់អ្នកនៅតែមានសុវត្ថិភាពដដែល។",
 
   // Data export dialog
-  "Export Workspace Data": "នាំចេញទិន្នន័យកន្លែងធ្វើការ",
+  "Export Workspace Data": "នាំចេញទិន្នន័យផ្ទាំងការងារ",
   "Generate a portable export of your local financial records":
     "បង្កើតឯកសារនាំចេញចល័តនៃកំណត់ត្រាហិរញ្ញវត្ថុក្នុងម៉ាស៊ីនរបស់អ្នក",
   "Export Scope": "វិសាលភាពការនាំចេញ",
@@ -369,7 +373,7 @@
   "Select Legacy Export JSON (.json)": "ជ្រើសរើសឯកសារនាំចេញចាស់ JSON (.json)",
   "Validated in an isolated encrypted staging database before touching your vault":
     "ត្រូវបានផ្ទៀងផ្ទាត់នៅក្នុងមូលដ្ឋានទិន្នន័យសាកល្បងដែលបានអ៊ិនគ្រីបដាច់ដោយឡែកមុនពេលប៉ះពាល់ឃ្លាំងរបស់អ្នក",
-  "Workspace to Migrate": "កន្លែងធ្វើការដែលត្រូវផ្ទេរ",
+  "Workspace to Migrate": "ផ្ទាំងការងារដែលត្រូវផ្ទេរ",
   "{name} ({currency}) — {count} txns": "{name} ({currency}) — {count} ប្រតិបត្តិការ",
   "Reporting: {currency} · {timezone} · Ledger seq #{seq}":
     "របាយការណ៍៖ {currency} · {timezone} · លេខរៀងបញ្ជី #{seq}",
@@ -383,11 +387,11 @@
   "Verify & Migrate Vault": "ផ្ទៀងផ្ទាត់ និងផ្ទេរឃ្លាំង",
   "Migration Verified & Complete ({name})": "បានផ្ទៀងផ្ទាត់ និងបញ្ចប់ការផ្ទេរ ({name})",
   "Double-entry ledger balanced ({entries} posted/reversed entries) · Foreign keys verified ({status})":
-    "បញ្ជីគណនេយ្យទ្វេភាគីមានតុល្យភាព ({entries} កំណត់ត្រាបានបង្ហោះ/ត្រឡប់) · បានផ្ទៀងផ្ទាត់កូនសោបរទេស ({status})",
+    "បញ្ជីគណនេយ្យទ្វេីមានតុល្យភាព ({entries} កំណត់ត្រាបានបង្ហោះ/ត្រឡប់) · បានផ្ទៀងផ្ទាត់កូនសោបរទេស ({status})",
   Failed: "បរាជ័យ",
   "Account Balance Parity Checks": "ការត្រួតពិនិត្យភាពសមមូលសមតុល្យគណនី",
   "Previous vault saved to:": "ឃ្លាំងមុនត្រូវបានរក្សាទុកនៅ៖",
-  "Open Migrated Workspace": "បើកកន្លែងធ្វើការដែលបានផ្ទេរ",
+  "Open Migrated Workspace": "បើកផ្ទាំងការងារដែលបានផ្ទេរ",
   "Legacy 0.1.0 migration requires the desktop application runtime.":
     "ការផ្ទេរទិន្នន័យ 0.1.0 ចាស់តម្រូវឱ្យមានកម្មវិធីកុំព្យូទ័រ។",
   "Select XakuFinance 0.1.0 Legacy Export (.json)":

@@ -1,8 +1,50 @@
-﻿export const KM_DEBTS: Record<string, string> = {
+export const KM_DEBTS: Record<string, string> = {
   // Debts page
+  "Borrow & Lend": "ខ្ចី និង ឱ្យខ្ចី",
+  "Track money you borrowed from others and money friends borrowed from you — 0% friendly loans included.": "តាមដានប្រាក់ដែលអ្នកខ្ចីពីអ្នកដទៃ និងប្រាក់ដែលមិត្តភក្តិខ្ចីពីអ្នក — រួមទាំងការខ្ចីឥតការប្រាក់ 0%។",
+  "I Borrowed": "ខ្ញុំខ្ចី",
+  "I Lent": "ខ្ញុំឱ្យខ្ចី",
+  "Filter borrow or lend": "ត្រងការខ្ចី ឬឱ្យខ្ចី",
+  "Add Record": "បន្ថែម",
+  "I Owe (Borrowed)": "ខ្ញុំជំពាក់ (ខ្ចី)",
+  "Owed to Me (Lent)": "គេជំពាក់ខ្ញុំ (ឱ្យខ្ចី)",
+  "Net Position": "សមតុល្យសុទ្ធ",
+  "{count} borrowed record(s)": "កំណត់ត្រាខ្ចី {count}",
+  "{count} lent record(s)": "កំណត់ត្រាឱ្យខ្ចី {count}",
+  "Others owe you more overall": "អ្នកដទៃជំពាក់អ្នកច្រើនជាង",
+  "You owe more overall": "អ្នកជំពាក់ច្រើនជាង",
+  "All even": "ស្មើគ្នា",
+  "Borrowed (I Owe)": "ខ្ចី (ខ្ញុំជំពាក់)",
+  "Lent (Owed to Me)": "ឱ្យខ្ចី (គេជំពាក់ខ្ញុំ)",
+  "0% Friendly": "0% ឥតការប្រាក់",
+  "No interest (friendly)": "គ្មានការប្រាក់ (មិត្តភក្តិ)",
+  "Still Owed to Me": "នៅជំពាក់ខ្ញុំ",
+  "Returned": "បានសងវិញ",
+  "Amount Lent": "ចំនួនឱ្យខ្ចី",
+  "Record Return": "កត់ត្រាប្រាក់សងវិញ",
+  "Record Money Lent": "កត់ត្រាការឱ្យខ្ចី",
+  "Record Money Borrowed": "កត់ត្រាការខ្ចី",
+  "Track money a friend or family member borrowed from you — 0% friendly by default.": "តាមដានប្រាក់ដែលមិត្តភក្តិ ឬគ្រួសារខ្ចីពីអ្នក — ឥតការប្រាក់ 0% ជាលំនាំដើម។",
+  "Track money you borrowed from a friend, family member, or bank — 0% friendly by default.": "តាមដានប្រាក់ដែលអ្នកខ្ចីពីមិត្តភក្តិ គ្រួសារ ឬធនាគារ — ឥតការប្រាក់ 0% ជាលំនាំដើម។",
+  "Direction": "ទិសដៅ",
+  "Borrow or lend direction": "ទិសដៅខ្ចី ឬឱ្យខ្ចី",
+  "Lend Title / Purpose": "ចំណងជើង / មូលហេតុឱ្យខ្ចី",
+  "Borrow / Loan Name": "ឈ្មោះការខ្ចី / កម្ចី",
+  "Category / Type": "ប្រភេទ",
+  "Friend / Family (0% Friendly)": "មិត្តភក្តិ / គ្រួសារ (0% ឥតការប្រាក់)",
+  "Person / Friend": "ឈ្មោះមិត្តភក្តិ / អ្នកខ្ចី",
+  "Person / Friend / Lender": "ឈ្មោះអ្នកឱ្យខ្ចី / ធនាគារ",
+  "Interest Rate (% APR, Optional)": "អត្រាការប្រាក់ (% APR, ស្រេចចិត្ត)",
+  "0 (No profit / friendly)": "0 (គ្មានការប្រាក់)",
+  "0% Interest — Friendly / No Profit": "ការប្រាក់ 0% — មិត្តភក្តិ / គ្មានចំណេញ",
+  "Expected Return Day (1–31)": "ថ្ងៃរំពឹងសងវិញ (1–31)",
+  "Expected Payback Date": "កាលបរិច្ឆេទរំពឹងសងវិញ",
+  "Save Lent Record": "រក្សាទុកការឱ្យខ្ចី",
+  "Save Borrowed Record": "រក្សាទុកការខ្ចី",
+  "Failed to save record.": "បរាជ័យក្នុងការរក្សាទុក។",
   "Debts & Liabilities": "បំណុល និងបំណុលសរុប",
   "Track loans, double-entry repayments across principal, interest, and fees, plus payoff forecasts.":
-    "តាមដានកម្ចី ការសងបំណុលតាមគណនេយ្យទ្វេភាគីលើប្រាក់ដើម ការប្រាក់ និងថ្លៃសេវា ព្រមទាំងការព្យាករណ៍ពេលវេលាសងដាច់។",
+    "តាមដានកម្ចី ការសងបំណុលតាមគណនេយ្យទ្វេីលើប្រាក់ដើម ការប្រាក់ និងថ្លៃសេវា ព្រមទាំងការព្យាករណ៍ពេលវេលាសងដាច់។",
   "Active": "សកម្ម",
   "Archived": "បានទុកក្នុងបណ្ណសារ",
   "Filter liabilities": "ត្រងបំណុលសរុប",
@@ -25,7 +67,7 @@
   "Add First Liability": "បន្ថែមបំណុលដំបូង",
   'Archive liability "{name}"?': 'ទុកបំណុល "{name}" ក្នុងបណ្ណសារ?',
   "Archived liabilities remain in your double-entry ledger history and can be restored anytime.":
-    "បំណុលដែលបានទុកក្នុងបណ្ណសារនៅតែរក្សាទុកក្នុងប្រវត្តិសៀវភៅគណនេយ្យទ្វេភាគីរបស់អ្នក ហើយអាចស្តារវិញបានគ្រប់ពេល។",
+    "បំណុលដែលបានទុកក្នុងបណ្ណសារនៅតែរក្សាទុកក្នុងប្រវត្តិសៀវភៅគណនេយ្យទ្វេីរបស់អ្នក ហើយអាចស្តារវិញបានគ្រប់ពេល។",
   "Archive Liability": "ទុកបំណុលក្នុងបណ្ណសារ",
 
   // Create debt dialog
@@ -34,7 +76,7 @@
   "Principal amount must be a positive number.": "ចំនួនប្រាក់ដើមត្រូវតែជាចំនួនវិជ្ជមាន។",
   "Add Liability / Loan": "បន្ថែមបំណុល / កម្ចី",
   "Track principal, interest terms, and double-entry repayments.":
-    "តាមដានប្រាក់ដើម លក្ខខណ្ឌការប្រាក់ និងការសងតាមគណនេយ្យទ្វេភាគី។",
+    "តាមដានប្រាក់ដើម លក្ខខណ្ឌការប្រាក់ និងការសងតាមគណនេយ្យទ្វេី។",
   "Loan / Liability Name": "ឈ្មោះកម្ចី / បំណុល",
   "e.g. Student Loan, Auto Financing, Mortgage": "ឧ. កម្ចីសិក្សា កម្ចីទិញរថយន្ត កម្ចីទិញផ្ទះ",
   "Original Principal": "ប្រាក់ដើមដំបូង",
@@ -57,7 +99,7 @@
   "Next Due Date": "កាលបរិច្ឆេទដល់កំណត់បន្ទាប់",
   "Initial Disbursement (Optional)": "ការបញ្ចេញប្រាក់ដំបូង (ស្រេចចិត្ត)",
   "If this is a newly borrowed loan deposited into an account, select the receiving account to credit assets and book double-entry liability.":
-    "ប្រសិនបើនេះជាកម្ចីថ្មីដែលដាក់ចូលក្នុងគណនី សូមជ្រើសរើសគណនីទទួលដើម្បីបូកទ្រព្យសកម្ម និងកត់ត្រាបំណុលតាមគណនេយ្យទ្វេភាគី។",
+    "ប្រសិនបើនេះជាកម្ចីថ្មីដែលដាក់ចូលក្នុងគណនី សូមជ្រើសរើសគណនីទទួលដើម្បីបូកទ្រព្យសកម្ម និងកត់ត្រាបំណុលតាមគណនេយ្យទ្វេី។",
   "Do not disburse (Pre-existing loan)": "មិនបញ្ចេញប្រាក់ទេ (កម្ចីមានស្រាប់)",
   "Deposit to: {name} ({currency})": "ដាក់ចូលទៅ: {name} ({currency})",
   "Notes (Optional)": "កំណត់ចំណាំ (ស្រេចចិត្ត)",
@@ -170,7 +212,7 @@
   "Principal repayment ({amount} {currency}) cannot exceed outstanding principal ({outstanding} {currency}).":
     "ការសងប្រាក់ដើម ({amount} {currency}) មិនអាចលើសពីប្រាក់ដើមនៅសល់ ({outstanding} {currency}) ឡើយ។",
   "Record Debt Repayment": "កត់ត្រាការសងបំណុល",
-  "Double-Entry Accounting Effect": "ផលប៉ះពាល់គណនេយ្យទ្វេភាគី",
+  "Double-Entry Accounting Effect": "ផលប៉ះពាល់គណនេយ្យទ្វេី",
   "• Principal ({amount} {currency}) lowers both cash and debt — net worth unchanged.":
     "• ប្រាក់ដើម ({amount} {currency}) កាត់បន្ថយទាំងសាច់ប្រាក់ និងបំណុល — ទ្រព្យសុទ្ធមិនផ្លាស់ប្តូរ។",
   "• Interest ({interest} {currency}) & Fees ({fees} {currency}) book as expense — net worth drops by {total} {currency}.":

@@ -41,9 +41,9 @@
   "Switch to dark theme": "ប្តូរទៅរូបរាងងងឹត",
 
   // Dialog & Drawer Shell
-  "Dialog content": "មាតិកាប្រអប់សន្ទនា",
-  "Close dialog": "បិទប្រអប់សន្ទនា",
-  "Panel details": "ព័ត៌មានលម្អិតផ្ទាំង",
+  "Dialog content": "ខ្លឹមសារផ្ទាំង",
+  "Close dialog": "បិទផ្ទាំង",
+  "Panel details": "ព័ត៌មានលម្អិត",
 
   // Form Controls
   "(Optional)": "(ស្រេចចិត្ត)",
@@ -63,11 +63,21 @@
   "View trend chart": "មើលគំនូសតាងនិន្នាការ",
   "View accessible data table": "មើលតារាងទិន្នន័យ",
 
+  // Chart inspector & type toggles
+  "Hover or use arrow keys to inspect a period": "ដាក់កណ្ដុរ ឬចុចព្រួញដើម្បីមើលលម្អិត",
+  "Hover a step to inspect its exact amount": "ដាក់កណ្ដុរលើជំហានដើម្បីមើលចំនួន",
+  "Chart type": "ប្រភេទក្រាហ្វ",
+  "Bars": "សសរ",
+  "Line": "ខ្សែ",
+  "Area": "ផ្ទៃ",
+  "Donut": "រង្វង់",
+  "Both": "ទាំងពីរ",
+
   // Cash Flow Forecast Chart
   "Total income": "ចំណូលសរុប",
   "Total expenses": "ចំណាយសរុប",
-  "Net cash flow": "លំហូរសាច់ប្រាក់សុទ្ធ",
-  "Cash flow forecast column chart": "គំនូសតាងសសរព្យាករណ៍លំហូរសាច់ប្រាក់",
+  "Net cash flow": "ប្រាក់សល់សុទ្ធ",
+  "Cash flow forecast column chart": "ក្រាហ្វសសរលំហូរសាច់ប្រាក់",
   "{label}. Switch metric tabs or use arrow keys to inspect bars.":
     "{label}។ ប្តូរផ្ទាំងសូចនាករ ឬប្រើគ្រាប់ចុចព្រួញដើម្បីពិនិត្យសសរ។",
   "{label} ({metric})": "{label} ({metric})",
@@ -98,6 +108,6 @@
   "No data": "គ្មានទិន្នន័យ",
 
   // Waterfall Chart
-  "Waterfall calculation chart": "គំនូសតាងគណនាបែបទឹកជ្រោះ",
+  "Waterfall calculation chart": "ក្រាហ្វបំបែកសមតុល្យ",
   "Running: {value}": "សមតុល្យបន្ត៖ {value}",
 };

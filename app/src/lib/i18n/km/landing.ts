@@ -1,4 +1,4 @@
-﻿export const KM_LANDING: Record<string, string> = {
+export const KM_LANDING: Record<string, string> = {
   // Header & navigation
   Architecture: "ស្ថាបត្យកម្ម",
   Analytics: "ការវិភាគ",
@@ -18,11 +18,11 @@
 
   // Hero section
   "Local-First Double-Entry Accounting · Windows Desktop":
-    "គណនេយ្យទ្វេភាគរក្សាទុកក្នុងម៉ាស៊ីនជាអាទិភាព · Windows Desktop",
+    "គណនេយ្យទ្វេរក្សាទុកក្នុងម៉ាស៊ីនជាអាទិភាព · Windows Desktop",
   "Master your money. Own your financial future.":
     "គ្រប់គ្រងលុយរបស់អ្នកឱ្យបានច្បាស់។ ធ្វើជាម្ចាស់លើអនាគតហិរញ្ញវត្ថុរបស់អ្នក។",
   "A self-contained personal finance desktop vault powered by Rust and SQLCipher. Track multi-currency USD & KHR accounts in exact integer minor units, plan budgets with Safe-to-Spend pacing, and keep 100% of your financial ledger on your own hardware.":
-    "ឃ្លាំងហិរញ្ញវត្ថុផ្ទាល់ខ្លួនលើកុំព្យូទ័រដែលដំណើរការដោយ Rust និង SQLCipher។ តាមដានគណនីពហុរូបិយប័ណ្ណ USD និង KHR ជាឯកតាតូចលេខគត់យ៉ាងជាក់លាក់ រៀបចំថវិកាជាមួយទឹកប្រាក់អាចចំណាយបាន និងរក្សាទុកបញ្ជីហិរញ្ញវត្ថុ 100% នៅលើម៉ាស៊ីនរបស់អ្នកផ្ទាល់។",
+    "ឃ្លាំងហិរញ្ញវត្ថុផ្ទាល់ខ្លួនលើកុំព្យូទ័រដែលដំណើរការដោយ Rust និង SQLCipher។ តាមដានគណនីពហុរូបិយប័ណ្ណ USD និង KHR ជាឯកតាតូចលេខគត់យ៉ាងជាក់លាក់ រៀបចំថវិកាជាមួយប្រាក់អាចចាយបាន និងរក្សាទុកបញ្ជីហិរញ្ញវត្ថុ 100% នៅលើម៉ាស៊ីនរបស់អ្នកផ្ទាល់។",
   "Download for Windows (v1.0.0)": "ទាញយកសម្រាប់ Windows (v1.0.0)",
   "Explore Source": "ស្វែងយល់កូដប្រភព",
   "See Analytics Showcase": "មើលការបង្ហាញការវិភាគ",
@@ -32,17 +32,17 @@
   "SQLCipher encrypted local storage + OS credential custody":
     "ការរក្សាទុកក្នុងម៉ាស៊ីនអ៊ិនគ្រីបដោយ SQLCipher + ការគ្រប់គ្រងសោតាមប្រព័ន្ធប្រតិបត្តិការ",
   "Native USD & KHR workspaces with explicit FX rates":
-    "កន្លែងធ្វើការ USD និង KHR ដើមជាមួយអត្រា FX ច្បាស់លាស់",
+    "ផ្ទាំងការងារ USD និង KHR ដើមជាមួយអត្រា FX ច្បាស់លាស់",
 
   // Hero sparkline KPIs
   "Sample Net Worth": "ទ្រព្យសុទ្ធគំរូ",
   "Monthly Inflows": "លំហូរចូលប្រចាំខែ",
   "Monthly Outflows": "លំហូរចេញប្រចាំខែ",
-  "Safe-to-Spend": "ទឹកប្រាក់អាចចំណាយបាន",
+  "Safe-to-Spend": "ប្រាក់អាចចាយបាន",
   "{label} sample sparkline": "ក្រាហ្វតូចគំរូ {label}",
 
   // Architecture / Story Contrast section
-  "Why Local-First Double-Entry": "ហេតុអ្វីត្រូវប្រើគណនេយ្យទ្វេភាគក្នុងម៉ាស៊ីនជាអាទិភាព",
+  "Why Local-First Double-Entry": "ហេតុអ្វីត្រូវប្រើគណនេយ្យទ្វេក្នុងម៉ាស៊ីនជាអាទិភាព",
   "Engineered to eliminate subscription clutter and spreadsheet drift":
     "រចនាឡើងដើម្បីលុបបំបាត់ការជាវសេវាដដែលៗ និងភាពខុសគ្នាក្នុងតារាងទិន្នន័យ",
   "Instead of sync brittle bank scrapers or fragile spreadsheets, XakuFinance anchors your finances in an auditable offline database.":
@@ -52,7 +52,7 @@
   "Small untracked expenses drain the month": "ចំណាយតូចតាចដែលមិនបានកត់ត្រាធ្វើឱ្យអស់លុយប្រចាំខែ",
   "Coffee, impulse buys, and scattered transfers blend together until your balance drops faster than expected.":
     "កាហ្វេ ការទិញតាមអារម្មណ៍ និងការផ្ទេរប្រាក់រាយប៉ាយលាយឡំគ្នារហូតដល់សមតុល្យរបស់អ្នកធ្លាក់ចុះលឿនជាងការរំពឹងទុក។",
-  "Daily Safe-to-Spend & necessity tagging": "ទឹកប្រាក់អាចចំណាយបានប្រចាំថ្ងៃ និងការដាក់ស្លាកភាពចាំបាច់",
+  "Daily Safe-to-Spend & necessity tagging": "ប្រាក់អាចចាយបានប្រចាំថ្ងៃ និងការដាក់ស្លាកភាពចាំបាច់",
   "Separate essential bills from lifestyle spending and see your exact safe daily budget after recurring bills and savings earmarks.":
     "បែងចែកវិក្កយបត្រចាំបាច់ពីការចំណាយរបៀបរស់នៅ ហើយមើលថវិកាប្រចាំថ្ងៃដែលមានសុវត្ថិភាពពិតប្រាកដបន្ទាប់ពីដកវិក្កយបត្រទៀងទាត់ និងប្រាក់សន្សំបម្រុងទុក។",
   "Cloud finance apps sell access or require logins":
@@ -106,11 +106,11 @@
   "Groceries & Dining": "គ្រឿងទេស និងអាហារ",
   "Transit & Fuel": "ការធ្វើដំណើរ និងប្រេងឥន្ធនៈ",
   Subscriptions: "ការជាវសេវា",
-  "Safe-to-Spend Waterfall Bridge": "ស្ពានទឹកជ្រោះទឹកប្រាក់អាចចំណាយបាន",
+  "Safe-to-Spend Waterfall Bridge": "ស្ពានទឹកជ្រោះប្រាក់អាចចាយបាន",
   "Deducts fixed commitments & goal earmarks before computing daily headroom":
     "កាត់កាតព្វកិច្ចថេរ និងប្រាក់បម្រុងគោលដៅ មុននឹងគណនាទឹកប្រាក់អាចចំណាយប្រចាំថ្ងៃ",
   "Sample safe to spend waterfall calculation chart":
-    "ក្រាហ្វទឹកជ្រោះគណនាទឹកប្រាក់អាចចំណាយបានគំរូ",
+    "ក្រាហ្វទឹកជ្រោះគណនាប្រាក់អាចចាយបានគំរូ",
   "Liquid Cash": "សាច់ប្រាក់ងាយស្រួលប្រើ",
   "Fixed Bills": "វិក្កយបត្រថេរ",
   "Goal Earmarks": "ប្រាក់បម្រុងគោលដៅ",
@@ -118,9 +118,9 @@
   // Core Capabilities section
   "Core Capabilities": "សមត្ថភាពស្នូល",
   "Every workflow in one cohesive offline desk":
-    "រាល់ដំណើរការការងារទាំងអស់ក្នុងកន្លែងធ្វើការក្រៅបណ្តាញតែមួយ",
+    "រាល់ដំណើរការការងារទាំងអស់ក្នុងផ្ទាំងការងារក្រៅបណ្តាញតែមួយ",
   "XakuFinance core capabilities": "សមត្ថភាពស្នូលរបស់ XakuFinance",
-  "Double-Entry Ledger": "បញ្ជីគណនេយ្យទ្វេភាគ",
+  "Double-Entry Ledger": "បញ្ជីគណនេយ្យទ្វេ",
   "Accounting Core": "ស្នូលគណនេយ្យ",
   "Every account balance is proven by balanced journal postings.":
     "រាល់សមតុល្យគណនីត្រូវបានផ្ទៀងផ្ទាត់ដោយការកត់ត្រាទិនានុប្បវត្តិដែលមានតុល្យភាព។",
@@ -169,18 +169,18 @@
   "Control daily spending while guarding savings and debt payoff.":
     "គ្រប់គ្រងការចំណាយប្រចាំថ្ងៃ ស្របពេលការពារការសន្សំ និងការសងបំណុល។",
   "Combine category budgets and positive-only rollover with live Safe-to-Spend pacing, earmarked savings capacity checks, Emergency Fund runway tracking, and APR payoff schedules.":
-    "រួមបញ្ចូលថវិកាតាមប្រភេទ និងការផ្ទេរសមតុល្យវិជ្ជមានទៅខែក្រោយ ជាមួយការតាមដានទឹកប្រាក់អាចចំណាយបានផ្ទាល់ ការត្រួតពិនិត្យសមត្ថភាពសន្សំបម្រុង ការតាមដានមូលនិធិបន្ទាន់ និងកាលវិភាគសងបំណុល APR។",
+    "រួមបញ្ចូលថវិកាតាមប្រភេទ និងការផ្ទេរសមតុល្យវិជ្ជមានទៅខែក្រោយ ជាមួយការតាមដានប្រាក់អាចចាយបានផ្ទាល់ ការត្រួតពិនិត្យសមត្ថភាពសន្សំបម្រុង ការតាមដានមូលនិធិបន្ទាន់ និងកាលវិភាគសងបំណុល APR។",
   "Safe-to-Spend & Daily Allowance factor recurring bills and savings earmarks":
-    "ទឹកប្រាក់អាចចំណាយបាន និងប្រាក់ចំណាយប្រចាំថ្ងៃ គិតបញ្ចូលវិក្កយបត្រទៀងទាត់ និងប្រាក់សន្សំបម្រុង",
+    "ប្រាក់អាចចាយបាន និងកម្រិតចាយប្រចាំថ្ងៃ គិតបញ្ចូលវិក្កយបត្រទៀងទាត់ និងប្រាក់សន្សំបម្រុង",
   "Earmark goals block over-allocation so saved money cannot be spent twice":
     "គោលដៅបម្រុងទុករារាំងការបែងចែកលើសកម្រិត ដើម្បីកុំឱ្យលុយសន្សំត្រូវបានចំណាយពីរដង",
   "Debt tracker splits principal, interest, and fees with payoff projection timelines":
     "កម្មវិធីតាមដានបំណុលបំបែកប្រាក់ដើម ការប្រាក់ និងកម្រៃសេវា ជាមួយកាលវិភាគព្យាករណ៍ការសងដាច់",
   "Spendable Capacity Formula": "រូបមន្តសមត្ថភាពចំណាយបាន",
-  "Liquid Checking Balance": "សមតុល្យគណនីចរន្តងាយស្រួលប្រើ",
+  "Liquid Checking Balance": "សមតុល្យគណនីធនាគារងាយស្រួលប្រើ",
   "Earmarked Emergency Savings": "ប្រាក់សន្សំបន្ទាន់ដែលបានបម្រុង",
   "Upcoming Recurring Bills": "វិក្កយបត្រទៀងទាត់នាពេលខាងមុខ",
-  "Safe-to-Spend Balance": "សមតុល្យទឹកប្រាក់អាចចំណាយបាន",
+  "Safe-to-Spend Balance": "សមតុល្យប្រាក់អាចចាយបាន",
   "$460.50 available": "មាន $460.50 អាចប្រើបាន",
 
   "SQLCipher & Portable Backups": "SQLCipher និងការបម្រុងទុកចល័ត",

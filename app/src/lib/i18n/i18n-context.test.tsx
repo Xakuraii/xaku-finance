@@ -23,7 +23,7 @@ describe("I18nProvider & LanguageSwitcher", () => {
 
   it("defaults to English and interpolates placeholders", () => {
     expect(translate("en", "Dashboard")).toBe("Dashboard");
-    expect(translate("km", "Dashboard")).toBe("ផ្ទាំងគ្រប់គ្រង");
+    expect(translate("km", "Dashboard")).toBe("ផ្ទាំងដើម");
     expect(translate("km", "Unknown source key")).toBe("Unknown source key");
   });
 
