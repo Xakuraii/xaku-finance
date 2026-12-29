@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, ArrowRightLeft, Calendar, Pencil } from "lucide-react";
-import { Account } from "../types";
+import { Account, AccountStorageGroup } from "../types";
 import { setOpeningBalance, updateAccount } from "../api";
 import { archiveTransfer, getTransfers } from "@/features/transfers/api/transfers-api";
 import { queryKeys } from "@/lib/query-keys";
@@ -14,6 +14,7 @@ import {
   EmptyState,
   ErrorState,
   Field,
+  SelectInput,
   Skeleton,
   StatusBadge,
   TextInput,
@@ -33,6 +34,9 @@ const EditAccountForm: React.FC<{ account: Account; onClose: () => void }> = ({
   const { t } = useI18n();
   const queryClient = useQueryClient();
   const [name, setName] = useState(account.name);
+  const [storageGroup, setStorageGroup] = useState<AccountStorageGroup>(
+    account.storage_group || "bank_phone"
+  );
   const [description, setDescription] = useState(account.description || "");
   const [isSpendable, setIsSpendable] = useState(account.is_spendable);
   const [allowsNegative, setAllowsNegative] = useState(account.allows_negative_balance);
@@ -42,6 +46,7 @@ const EditAccountForm: React.FC<{ account: Account; onClose: () => void }> = ({
     mutationFn: () =>
       updateAccount(account.id, {
         name: name.trim(),
+        storage_group: storageGroup,
         description: description.trim() || undefined,
         is_spendable: isSpendable,
         allows_negative_balance: allowsNegative,
@@ -78,6 +83,21 @@ const EditAccountForm: React.FC<{ account: Account; onClose: () => void }> = ({
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
+        )}
+      </Field>
+
+      <Field label={t("Where is this money kept?")}>
+        {({ id }) => (
+          <SelectInput
+            id={id}
+            value={storageGroup}
+            onChange={(e) => setStorageGroup(e.target.value as AccountStorageGroup)}
+          >
+            <option value="bank_phone">{t("In Bank — Phone App Account")}</option>
+            <option value="bank_card">{t("In Bank — Physical Card (Outside Phone)")}</option>
+            <option value="cash_manual">{t("Cash (Manual / Wallet)")}</option>
+            <option value="other">{t("Other / Investment")}</option>
+          </SelectInput>
         )}
       </Field>
 

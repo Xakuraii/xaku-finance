@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Plus,
@@ -13,6 +13,9 @@ import {
   Calendar,
   History,
   MinusCircle,
+  Smartphone,
+  CreditCard,
+  Banknote,
 } from "lucide-react";
 import { getAccounts, restoreAccount } from "../api";
 import { Account } from "../types";
@@ -26,14 +29,19 @@ import {
 import { TransferDialog } from "@/features/transfers/components/transfer-dialog";
 import { ImportWizardDialog } from "@/features/imports/components/import-wizard-dialog";
 import { MoneyDisplay } from "@/components/money";
+import {
+  convertMajorToUsdAndKhr,
+  formatKhr,
+  formatUsd,
+  parseNumeric,
+  useCurrency,
+} from "@/lib/currency-context";
 import { formatAccountType } from "@/lib/format";
 import { queryKeys } from "@/lib/query-keys";
 import {
   Button,
   Card,
   CardContent,
-  CardHeader,
-  CardTitle,
   CheckboxField,
   DataTableContainer,
   EmptyState,
@@ -42,12 +50,12 @@ import {
   Skeleton,
   StatusBadge,
 } from "@/components/ui";
-import { RankedHorizontalBarChart, getCategoryColor } from "@/components/charts";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/i18n-context";
 
 export const StatementSheet: React.FC = () => {
   const { t } = useI18n();
+  const { mode, dualPrimary, usdToKhrRate } = useCurrency();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const [includeArchived, setIncludeArchived] = useState(false);
@@ -85,44 +93,94 @@ export const StatementSheet: React.FC = () => {
     [accounts]
   );
 
-  // Group positive account balances by native currency so USD & KHR are never silently mixed
-  const allocationByCurrency = useMemo(() => {
-    const groups = new Map<string, Account[]>();
-    for (const acc of activeAccounts) {
-      const code = acc.currency.toUpperCase();
-      const list = groups.get(code) ?? [];
-      list.push(acc);
-      groups.set(code, list);
-    }
-    return Array.from(groups.entries()).map(([curr, list]) => {
-      const sorted = [...list].sort((a, b) => b.balance_minor - a.balance_minor);
-      const totalAbs = sorted.reduce((sum, a) => sum + Math.max(0, a.balance_minor), 0);
-      return {
-        currency: curr,
-        items: sorted.map((a, idx) => {
-          const val = Math.max(0, a.balance_minor);
-          const pct = totalAbs > 0 ? (val / totalAbs) * 100 : 0;
-          return {
-            key: a.id,
-            label: a.name,
-            value: val,
-            displayValue: `${a.balance} ${a.currency}`,
-            percentage: totalAbs > 0 ? pct : undefined,
-            subtitle: t(formatAccountType(a.account_type)),
-            color: getCategoryColor(idx),
-          };
-        }),
-      };
-    });
-  }, [activeAccounts, t]);
+  const moneyGroups = useMemo(() => {
+    const empty = () => ({ usd: 0, khr: 0, count: 0 });
+    const phone = empty();
+    const card = empty();
+    const cash = empty();
+    const other = empty();
 
-  const spendableCount = activeAccounts.filter((a) => a.is_spendable).length;
+    for (const acc of activeAccounts) {
+      const signed =
+        acc.nature === "liability"
+          ? -Math.max(0, parseNumeric(acc.balance))
+          : parseNumeric(acc.balance);
+      const target =
+        acc.storage_group === "bank_phone"
+          ? phone
+          : acc.storage_group === "bank_card"
+          ? card
+          : acc.storage_group === "cash_manual"
+          ? cash
+          : other;
+      target.count += 1;
+      if (acc.currency.toUpperCase() === "KHR") {
+        target.khr += signed;
+      } else {
+        target.usd += signed;
+      }
+    }
+
+    const totalUsd = phone.usd + card.usd + cash.usd + other.usd;
+    const totalKhr = phone.khr + card.khr + cash.khr + other.khr;
+    const combinedSum = (u: number, k: number) => {
+      const fromKhr = convertMajorToUsdAndKhr(k, "KHR", usdToKhrRate);
+      const sumUsd = u + fromKhr.usd;
+      const sumKhr = u * usdToKhrRate + k;
+      const useKhrPrimary = mode === "KHR" || (mode === "BOTH" && dualPrimary === "KHR");
+      return {
+        primary: useKhrPrimary ? formatKhr(sumKhr) : formatUsd(sumUsd),
+        secondary: useKhrPrimary ? formatUsd(sumUsd) : formatKhr(sumKhr),
+      };
+    };
+
+    return {
+      total: combinedSum(totalUsd, totalKhr),
+      totalUsd,
+      totalKhr,
+      buckets: [
+        {
+          key: "bank_phone",
+          group: t("In Bank"),
+          title: t("Phone App Account"),
+          icon: <Smartphone className="w-4 h-4" />,
+          tone: "bg-[var(--info-bg)] text-[var(--info)] border-[var(--info-border)]",
+          usd: phone.usd,
+          khr: phone.khr,
+          count: phone.count,
+          combined: combinedSum(phone.usd, phone.khr),
+        },
+        {
+          key: "bank_card",
+          group: t("In Bank"),
+          title: t("Physical Card (Outside Phone)"),
+          icon: <CreditCard className="w-4 h-4" />,
+          tone: "bg-[var(--accent-subtle)] text-[var(--accent-text)] border-[var(--accent-border)]",
+          usd: card.usd,
+          khr: card.khr,
+          count: card.count,
+          combined: combinedSum(card.usd, card.khr),
+        },
+        {
+          key: "cash_manual",
+          group: t("Cash"),
+          title: t("Cash (Manual)"),
+          icon: <Banknote className="w-4 h-4" />,
+          tone: "bg-[var(--positive-bg)] text-[var(--positive)] border-[var(--positive-border)]",
+          usd: cash.usd,
+          khr: cash.khr,
+          count: cash.count,
+          combined: combinedSum(cash.usd, cash.khr),
+        },
+      ],
+    };
+  }, [activeAccounts, dualPrimary, mode, t, usdToKhrRate]);
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title={t("Accounts")}
-        subtitle={t("Manage checking, cash, savings, and credit balances derived strictly from ledger postings.")}
+        title={t("Money")}
+        subtitle={t("Your bank app accounts, physical cards, and manual cash — separate USD & KHR plus combined total.")}
         icon={<Wallet className="w-5 h-5" />}
         actions={
           <>
@@ -169,58 +227,97 @@ export const StatementSheet: React.FC = () => {
         }
       />
 
-      {/* Allocation & Summary Strip */}
+      {/* Combined Total + Money Location Cards (Bank Phone / Card / Cash Manual — USD & KHR) */}
       {activeAccounts.length > 0 && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-          <Card padding="sm" className="lg:col-span-4 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <span className="type-label">{t("Account Directory")}</span>
-              <Link
-                to="/app/dashboard"
-                className="text-xs font-medium text-[var(--accent-text)] hover:underline"
-              >
-                {t("View balance overview")}
-              </Link>
-            </div>
-            <div className="grid grid-cols-3 gap-2 pt-1">
-              <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)] p-2.5">
-                <div className="text-[10px] text-[var(--text-faint)] uppercase">{t("Active")}</div>
-                <div className="font-tabular text-lg font-bold text-[var(--text)]">
-                  {activeAccounts.length}
+        <div className="space-y-4">
+          <Card padding="sm" className="bg-[var(--surface)] border-[var(--accent-border)]">
+            <CardContent className="p-2 flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  {t("Combined Total Money (USD + KHR)")}
+                </div>
+                <div className="mt-1 flex flex-wrap items-baseline gap-3">
+                  <span className="font-display text-2xl sm:text-3xl font-extrabold font-tabular text-[var(--accent-text)]">
+                    {moneyGroups.total.primary}
+                  </span>
+                  <span className="text-sm font-mono text-[var(--text-muted)] tabular-nums">
+                    {moneyGroups.total.secondary}
+                  </span>
                 </div>
               </div>
-              <div className="rounded-[var(--radius-md)] border border-[var(--positive-border)] bg-[var(--positive-bg)] p-2.5">
-                <div className="text-[10px] text-[var(--positive)] uppercase">{t("Spendable")}</div>
-                <div className="font-tabular text-lg font-bold text-[var(--text)]">
-                  {spendableCount}
-                </div>
-              </div>
-              <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)] p-2.5">
-                <div className="text-[10px] text-[var(--text-faint)] uppercase">{t("Excluded")}</div>
-                <div className="font-tabular text-lg font-bold text-[var(--text)]">
-                  {activeAccounts.length - spendableCount}
-                </div>
-              </div>
-            </div>
-          </Card>
-
-          <Card padding="sm" className="lg:col-span-8">
-            <CardHeader className="pb-2.5">
-              <CardTitle className="text-xs uppercase tracking-wider text-[var(--text-muted)]">
-                {t("Account Allocation (by native currency)")}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-3 grid grid-cols-1 md:grid-cols-2 gap-5">
-              {allocationByCurrency.map((group) => (
-                <div key={group.currency} className="space-y-2">
-                  <div className="text-[11px] font-mono font-semibold text-[var(--accent-text)]">
-                    {t("{currency} Accounts", { currency: group.currency })}
+              <div className="flex flex-wrap gap-2">
+                <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-1.5">
+                  <div className="text-[10px] uppercase text-[var(--text-faint)]">USD ($)</div>
+                  <div className="font-mono text-sm font-bold text-[var(--text)]">
+                    {formatUsd(moneyGroups.totalUsd)}
                   </div>
-                  <RankedHorizontalBarChart items={group.items} maxItems={5} />
                 </div>
-              ))}
+                <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-1.5">
+                  <div className="text-[10px] uppercase text-[var(--text-faint)]">KHR (៛)</div>
+                  <div className="font-mono text-sm font-bold text-[var(--text)]">
+                    {formatKhr(moneyGroups.totalKhr)}
+                  </div>
+                </div>
+              </div>
             </CardContent>
           </Card>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
+            {moneyGroups.buckets.map((b) => (
+              <div
+                key={b.key}
+                className="flex flex-col gap-3 rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-[var(--shadow-sm)]"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className={cn(
+                        "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-md)] border",
+                        b.tone
+                      )}
+                    >
+                      {b.icon}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-faint)]">
+                        {b.group}
+                      </div>
+                      <div className="text-xs sm:text-[13px] font-semibold text-[var(--text)] truncate">
+                        {b.title}
+                      </div>
+                    </div>
+                  </div>
+                  <StatusBadge tone="neutral">
+                    {t("{count} accts", { count: b.count })}
+                  </StatusBadge>
+                </div>
+
+                <div>
+                  <div className="font-tabular text-lg font-bold text-[var(--text)]">
+                    {b.combined.primary}
+                  </div>
+                  <div className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
+                    {b.combined.secondary}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 mt-auto pt-2 border-t border-[var(--border-subtle)]">
+                  <div className="rounded-[var(--radius-md)] bg-[var(--surface-raised)] px-2.5 py-1.5">
+                    <div className="text-[10px] text-[var(--text-faint)]">USD ($)</div>
+                    <div className="font-mono text-xs font-semibold text-[var(--text)] truncate">
+                      {formatUsd(b.usd)}
+                    </div>
+                  </div>
+                  <div className="rounded-[var(--radius-md)] bg-[var(--surface-raised)] px-2.5 py-1.5">
+                    <div className="text-[10px] text-[var(--text-faint)]">KHR (៛)</div>
+                    <div className="font-mono text-xs font-semibold text-[var(--text)] truncate">
+                      {formatKhr(b.khr)}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
@@ -300,7 +397,28 @@ export const StatementSheet: React.FC = () => {
                   </td>
 
                   <td className="py-3 px-4 text-xs text-[var(--text-muted)]">
-                    {t(formatAccountType(acc.account_type))}
+                    <div>{t(formatAccountType(acc.account_type))}</div>
+                    <div className="mt-1">
+                      <StatusBadge
+                        tone={
+                          acc.storage_group === "cash_manual"
+                            ? "positive"
+                            : acc.storage_group === "bank_card"
+                            ? "accent"
+                            : acc.storage_group === "bank_phone"
+                            ? "info"
+                            : "neutral"
+                        }
+                      >
+                        {acc.storage_group === "bank_phone"
+                          ? t("Phone App")
+                          : acc.storage_group === "bank_card"
+                          ? t("Physical Card")
+                          : acc.storage_group === "cash_manual"
+                          ? t("Cash (Manual)")
+                          : t("Other")}
+                      </StatusBadge>
+                    </div>
                   </td>
 
                   <td className="py-3 px-4">

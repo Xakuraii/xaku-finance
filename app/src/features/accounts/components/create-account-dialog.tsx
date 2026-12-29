@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Wallet } from "lucide-react";
 import { createAccount } from "../api";
 import { listCurrencies } from "@/features/settings/api/settings-api";
-import { AccountType } from "../types";
+import { AccountStorageGroup, AccountType } from "../types";
 import { queryKeys } from "@/lib/query-keys";
 import { IpcError } from "@/lib/ipc/client";
 import {
@@ -31,6 +31,7 @@ export const CreateAccountDialog: React.FC<CreateAccountDialogProps> = ({
   const queryClient = useQueryClient();
   const [name, setName] = useState("");
   const [accountType, setAccountType] = useState<AccountType>("checking");
+  const [storageGroup, setStorageGroup] = useState<AccountStorageGroup>("bank_phone");
   const [currency, setCurrency] = useState("USD");
   const [openingBalance, setOpeningBalance] = useState("");
   const [description, setDescription] = useState("");
@@ -71,6 +72,15 @@ export const CreateAccountDialog: React.FC<CreateAccountDialogProps> = ({
     } else {
       setIsSpendable(true);
     }
+    if (type === "cash") {
+      setStorageGroup("cash_manual");
+    } else if (type === "credit_card") {
+      setStorageGroup("bank_card");
+    } else if (type === "checking" || type === "savings" || type === "ewallet") {
+      setStorageGroup("bank_phone");
+    } else {
+      setStorageGroup("other");
+    }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -80,6 +90,7 @@ export const CreateAccountDialog: React.FC<CreateAccountDialogProps> = ({
     mutation.mutate({
       name: name.trim(),
       account_type: accountType,
+      storage_group: storageGroup,
       currency,
       opening_balance: openingBalance.trim() ? openingBalance.trim() : undefined,
       is_spendable: accountType === "savings" ? false : isSpendable,
@@ -171,6 +182,25 @@ export const CreateAccountDialog: React.FC<CreateAccountDialogProps> = ({
             )}
           </Field>
         </div>
+
+        <Field
+          label={t("Where is this money kept?")}
+          hint={t("Groups bank phone apps, physical bank cards, and manual cash separately in USD & KHR.")}
+        >
+          {({ id, describedBy }) => (
+            <SelectInput
+              id={id}
+              aria-describedby={describedBy}
+              value={storageGroup}
+              onChange={(e) => setStorageGroup(e.target.value as AccountStorageGroup)}
+            >
+              <option value="bank_phone">{t("In Bank — Phone App Account")}</option>
+              <option value="bank_card">{t("In Bank — Physical Card (Outside Phone)")}</option>
+              <option value="cash_manual">{t("Cash (Manual / Wallet)")}</option>
+              <option value="other">{t("Other / Investment")}</option>
+            </SelectInput>
+          )}
+        </Field>
 
         <Field
           label={t("Opening Balance")}

@@ -9,10 +9,13 @@ export type AccountType =
 
 export type AccountNature = "asset" | "liability";
 
+export type AccountStorageGroup = "bank_phone" | "bank_card" | "cash_manual" | "other";
+
 export interface Account {
   id: string;
   name: string;
   account_type: AccountType;
+  storage_group: AccountStorageGroup;
   currency: string;
   minor_unit?: number;
   nature: AccountNature;
@@ -34,6 +37,7 @@ export interface Account {
 export interface CreateAccountInput {
   name: string;
   account_type: AccountType;
+  storage_group?: AccountStorageGroup;
   currency: string;
   opening_balance?: string;
   opening_balance_date?: string;

@@ -3,8 +3,9 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { Transaction } from "../types";
 import { MoneyDisplay } from "@/components/money";
 import { formatDate } from "@/lib/format";
-import { ArrowDownLeft, ArrowUpRight, History, Split } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Split, Trash2 } from "lucide-react";
 import { DataTableContainer, EmptyState, Skeleton, StatusBadge } from "@/components/ui";
+import { AccountStorageGroup } from "@/features/accounts/types";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/i18n-context";
 
@@ -12,7 +13,9 @@ interface TransactionsTableProps {
   transactions: Transaction[];
   isLoading: boolean;
   hasFilters?: boolean;
+  paymentMethodByAccountId?: Record<string, AccountStorageGroup>;
   onSelectTransaction: (tx: Transaction) => void;
+  onDeleteTransaction?: (tx: Transaction) => void;
 }
 
 const ROW_HEIGHT_PX = 56;
@@ -21,7 +24,9 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
   transactions,
   isLoading,
   hasFilters = false,
+  paymentMethodByAccountId,
   onSelectTransaction,
+  onDeleteTransaction,
 }) => {
   const { t } = useI18n();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -69,11 +74,11 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
           <tr>
             <th scope="col" className="py-3 px-4">{t("Date")}</th>
             <th scope="col" className="py-3 px-4">{t("Title / Merchant")}</th>
-            <th scope="col" className="py-3 px-4">{t("Account")}</th>
+            <th scope="col" className="py-3 px-4">{t("Payment Method")}</th>
             <th scope="col" className="py-3 px-4">{t("Category")}</th>
             <th scope="col" className="py-3 px-4">{t("Status")}</th>
             <th scope="col" className="py-3 px-4 text-right">{t("Amount")}</th>
-            <th scope="col" className="py-3 px-4 text-right">{t("Audit")}</th>
+            <th scope="col" className="py-3 px-4 text-right">{t("Delete")}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-[var(--border)] font-normal">
@@ -174,7 +179,18 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
                     </td>
 
                     <td className="py-3 px-4 text-xs text-[var(--text-muted)] whitespace-nowrap">
-                      {tx.account_name}
+                      <div>{tx.account_name}</div>
+                      {paymentMethodByAccountId?.[tx.account_id] && (
+                        <div className="text-[10px] text-[var(--text-faint)] mt-0.5">
+                          {paymentMethodByAccountId[tx.account_id] === "bank_phone"
+                            ? t("Phone App")
+                            : paymentMethodByAccountId[tx.account_id] === "bank_card"
+                            ? t("Physical Card")
+                            : paymentMethodByAccountId[tx.account_id] === "cash_manual"
+                            ? t("Cash (Manual)")
+                            : t("Other")}
+                        </div>
+                      )}
                     </td>
 
                     <td className="py-3 px-4 text-xs text-[var(--text-muted)]">
@@ -211,22 +227,22 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
                     </td>
 
                     <td className="py-3 px-4 text-right">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onSelectTransaction(tx);
-                        }}
-                        className="inline-flex items-center gap-1 text-xs font-mono text-[var(--text-muted)] hover:text-[var(--accent-text)] cursor-pointer transition-colors"
-                        title={t("View audit revision history")}
-                        aria-label={t("Inspect {title} audit history (v{version})", {
-                          title: tx.title,
-                          version: tx.version,
-                        })}
-                      >
-                        <History className="w-3.5 h-3.5" />
-                        <span className="text-[11px]">v{tx.version}</span>
-                      </button>
+                      {!tx.is_archived && onDeleteTransaction ? (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDeleteTransaction(tx);
+                          }}
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-[var(--radius-md)] text-[var(--text-muted)] hover:text-[var(--negative)] hover:bg-[var(--negative-bg)] cursor-pointer transition-colors"
+                          title={t("Delete transaction (reverses balance)")}
+                          aria-label={t("Delete {title}", { title: tx.title })}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      ) : (
+                        <span className="text-[11px] text-[var(--text-faint)]">—</span>
+                      )}
                     </td>
                   </tr>
                 );

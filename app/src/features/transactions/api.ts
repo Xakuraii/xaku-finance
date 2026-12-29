@@ -10,6 +10,7 @@ import {
 export interface TransactionFilters {
   account_id?: string;
   category_id?: string;
+  transaction_type?: string;
   status?: string;
   necessity?: string;
   from?: string;

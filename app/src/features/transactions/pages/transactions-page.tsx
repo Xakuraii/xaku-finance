@@ -1,10 +1,10 @@
 import React, { useDeferredValue, useEffect, useMemo, useState } from "react";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { save as saveFileDialog } from "@tauri-apps/plugin-dialog";
 import { openPath, revealItemInDir } from "@tauri-apps/plugin-opener";
 import { Plus, Search, Download, Tags, CheckCircle2, FolderOpen, ArrowLeftRight } from "lucide-react";
-import { getTransactions } from "../api";
+import { archiveTransaction, getTransactions } from "../api";
 import { Transaction } from "../types";
 import { TransactionsTable } from "../components/transactions-table";
 import { CreateTransactionDrawer } from "../components/create-transaction-drawer";
@@ -12,14 +12,17 @@ import { TransactionAuditDrawer } from "../components/transaction-audit-drawer";
 import { CategoryTagManagerDialog } from "@/features/categories/components/category-tag-manager-dialog";
 import { createExport } from "@/features/privacy/api/privacy-api";
 import { getAccounts } from "@/features/accounts/api";
+import { AccountStorageGroup } from "@/features/accounts/types";
 import { fetchCategories } from "@/features/categories/api";
 import { queryKeys } from "@/lib/query-keys";
 import {
   Button,
   CheckboxField,
+  ConfirmDialog,
   ErrorState,
   FilterBar,
   PageHeader,
+  SegmentedControl,
   SelectInput,
   StatusBadge,
   TextInput,
@@ -28,6 +31,7 @@ import { useI18n } from "@/lib/i18n/i18n-context";
 
 export const TransactionsPage: React.FC = () => {
   const { t } = useI18n();
+  const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isCatTagOpen, setIsCatTagOpen] = useState(false);
@@ -35,6 +39,8 @@ export const TransactionsPage: React.FC = () => {
   const [isExporting, setIsExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
   const [selectedTx, setSelectedTx] = useState<Transaction | null>(null);
+  const [txToDelete, setTxToDelete] = useState<Transaction | null>(null);
+  const [txType, setTxType] = useState<"" | "expense" | "income" | "transfer">("");
   const [accountId, setAccountId] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [status, setStatus] = useState("");
@@ -46,6 +52,7 @@ export const TransactionsPage: React.FC = () => {
   const invalidDates = Boolean(fromDate && toDate && fromDate > toDate);
 
   const filters = {
+    transaction_type: txType || undefined,
     account_id: accountId || undefined,
     category_id: categoryId || undefined,
     status: status || undefined,
@@ -58,6 +65,7 @@ export const TransactionsPage: React.FC = () => {
   const hasFilters = activeFilterCount > 0;
 
   const clearFilters = () => {
+    setTxType("");
     setAccountId("");
     setCategoryId("");
     setStatus("");
@@ -66,6 +74,18 @@ export const TransactionsPage: React.FC = () => {
     setIncludeArchived(false);
     setSearchQuery("");
   };
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => archiveTransaction(id, "Deleted by user"),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.transactions.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.accounts.all });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-data"] });
+      queryClient.invalidateQueries({ queryKey: ["analytics"] });
+      queryClient.invalidateQueries({ queryKey: ["budgets"] });
+      setTxToDelete(null);
+    },
+  });
 
   useEffect(() => {
     if (searchParams.get("action") === "new") {
@@ -205,19 +225,33 @@ export const TransactionsPage: React.FC = () => {
       {exportError && <ErrorState title={t("CSV export failed")} message={exportError} />}
 
       <FilterBar>
-        <div className="relative min-w-0">
-          <Search
-            className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2"
-            aria-hidden="true"
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <SegmentedControl
+            ariaLabel={t("Filter by spend or get")}
+            size="xs"
+            value={txType}
+            onChange={(val) => setTxType(val)}
+            options={[
+              { value: "", label: t("All Types") },
+              { value: "expense", label: t("Spend") },
+              { value: "income", label: t("Get") },
+              { value: "transfer", label: t("Transfer") },
+            ]}
           />
-          <TextInput
-            type="text"
-            aria-label={t("Search transactions")}
-            placeholder={t("Search by title, merchant, or notes...")}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9"
-          />
+          <div className="relative min-w-[220px] flex-1 max-w-md">
+            <Search
+              className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2"
+              aria-hidden="true"
+            />
+            <TextInput
+              type="text"
+              aria-label={t("Search transactions")}
+              placeholder={t("Search by title, merchant, or notes...")}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-9"
+            />
+          </div>
         </div>
 
         <div className="grid grid-cols-2 items-end gap-2.5 md:grid-cols-3 xl:grid-cols-5">
@@ -371,7 +405,15 @@ export const TransactionsPage: React.FC = () => {
                 transactions={transactions}
                 isLoading={isLoading}
                 hasFilters={hasFilters}
+                paymentMethodByAccountId={accounts.reduce<Record<string, AccountStorageGroup>>(
+                  (acc, a) => {
+                    acc[a.id] = a.storage_group;
+                    return acc;
+                  },
+                  {}
+                )}
                 onSelectTransaction={setSelectedTx}
+                onDeleteTransaction={setTxToDelete}
               />
             </section>
           ) : null}
@@ -405,6 +447,31 @@ export const TransactionsPage: React.FC = () => {
           } else {
             setSelectedTx(updated);
           }
+        }}
+      />
+      <ConfirmDialog
+        open={Boolean(txToDelete)}
+        onOpenChange={(open) => {
+          if (!open) setTxToDelete(null);
+        }}
+        title={t("Delete transaction?")}
+        description={
+          txToDelete
+            ? t(
+                'Remove "{title}" ({amount} {currency})? Its journal posting will be reversed so your account balance updates automatically.',
+                {
+                  title: txToDelete.title,
+                  amount: txToDelete.amount,
+                  currency: txToDelete.currency,
+                }
+              )
+            : ""
+        }
+        confirmLabel={t("Delete Transaction")}
+        tone="danger"
+        loading={deleteMutation.isPending}
+        onConfirm={() => {
+          if (txToDelete) deleteMutation.mutate(txToDelete.id);
         }}
       />
     </div>

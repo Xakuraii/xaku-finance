@@ -9,6 +9,7 @@ import { fetchCategories, fetchTags, CategoryItem } from "@/features/categories/
 import { queryKeys } from "@/lib/query-keys";
 import { IpcError } from "@/lib/ipc/client";
 import { formatMinorPlain, parseMoneyInput } from "@/lib/money";
+import { formatKhr, formatUsd, useCurrency } from "@/lib/currency-context";
 import {
   Button,
   CheckboxField,
@@ -47,6 +48,7 @@ export const CreateTransactionDrawer: React.FC<CreateTransactionDrawerProps> = (
   onClose,
 }) => {
   const { t } = useI18n();
+  const { usdToKhrRate } = useCurrency();
   const queryClient = useQueryClient();
   const [txType, setTxType] = useState<TransactionType>("expense");
   const [txStatus, setTxStatus] = useState<TransactionStatus>("completed");
@@ -98,6 +100,8 @@ export const CreateTransactionDrawer: React.FC<CreateTransactionDrawerProps> = (
       queryClient.invalidateQueries({ queryKey: queryKeys.accounts.all });
       queryClient.invalidateQueries({ queryKey: ["dashboard-data"] });
       queryClient.invalidateQueries({ queryKey: ["budgets"] });
+      queryClient.invalidateQueries({ queryKey: ["analytics"] });
+      queryClient.invalidateQueries({ queryKey: ["savings-goals"] });
       onClose();
       setTitle("");
       setAmount("");
@@ -249,7 +253,7 @@ export const CreateTransactionDrawer: React.FC<CreateTransactionDrawerProps> = (
 
           {/* Account, Date & Status */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <Field label={t("Account")}>
+            <Field label={t("Payment Method")}>
               {({ id }) => (
                 <SelectInput
                   id={id}
@@ -257,11 +261,22 @@ export const CreateTransactionDrawer: React.FC<CreateTransactionDrawerProps> = (
                   value={accountId || selectedAccount?.id || ""}
                   onChange={(e) => setAccountId(e.target.value)}
                 >
-                  {accounts.map((acc) => (
-                    <option key={acc.id} value={acc.id}>
-                      {acc.name} ({acc.currency})
-                    </option>
-                  ))}
+                  {accounts.map((acc) => {
+                    const methodLabel =
+                      acc.storage_group === "bank_phone"
+                        ? t("Phone App")
+                        : acc.storage_group === "bank_card"
+                        ? t("Physical Card")
+                        : acc.storage_group === "cash_manual"
+                        ? t("Cash (Manual)")
+                        : "";
+                    return (
+                      <option key={acc.id} value={acc.id}>
+                        {acc.name} · {acc.currency}
+                        {methodLabel ? ` · ${methodLabel}` : ""}
+                      </option>
+                    );
+                  })}
                 </SelectInput>
               )}
             </Field>
@@ -312,20 +327,30 @@ export const CreateTransactionDrawer: React.FC<CreateTransactionDrawerProps> = (
 
             <Field label={t("Amount")} required>
               {({ id }) => (
-                <div className="relative">
-                  <TextInput
-                    id={id}
-                    type="text"
-                    inputMode="decimal"
-                    required
-                    value={amount}
-                    onChange={(e) => setAmount(e.target.value)}
-                    placeholder="0.00"
-                    className="pr-12 font-tabular"
-                  />
-                  <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] text-[var(--text-muted)] font-mono">
-                    {currency}
-                  </span>
+                <div className="space-y-1">
+                  <div className="relative">
+                    <TextInput
+                      id={id}
+                      type="text"
+                      inputMode="decimal"
+                      required
+                      value={amount}
+                      onChange={(e) => setAmount(e.target.value)}
+                      placeholder="0.00"
+                      className="pr-12 font-tabular"
+                    />
+                    <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] text-[var(--text-muted)] font-mono">
+                      {currency}
+                    </span>
+                  </div>
+                  {totalMinor > 0 && usdToKhrRate > 0 && (
+                    <p className="text-[11px] font-tabular text-[var(--text-muted)]">
+                      ≈{" "}
+                      {currency.toUpperCase() === "KHR"
+                        ? formatUsd(totalMinor / 10 ** minorUnit / usdToKhrRate)
+                        : formatKhr((totalMinor / 10 ** minorUnit) * usdToKhrRate)}
+                    </p>
+                  )}
                 </div>
               )}
             </Field>
