@@ -24,7 +24,7 @@ export const MoneyDisplay: React.FC<MoneyProps> = ({
   className = "",
   colored = false,
 }) => {
-  const { mode, usdToKhrRate, isProviderMounted } = useCurrency();
+  const { mode, dualPrimary, usdToKhrRate, isProviderMounted } = useCurrency();
   const isPositive = amountMinor > 0;
   const isNegative = amountMinor < 0;
 
@@ -48,7 +48,7 @@ export const MoneyDisplay: React.FC<MoneyProps> = ({
   const khrStr = `${signStr}${formatKhr(khr)}`;
 
   if (supportsConversion) {
-    if (mode === "KHR") {
+    if (mode === "KHR" || (mode === "BOTH" && dualPrimary === "KHR")) {
       return (
         <span className={`font-tabular inline-flex flex-wrap items-center justify-end gap-1.5 ${colorClass} ${className}`}>
           <span>{khrStr}</span>

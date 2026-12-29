@@ -59,7 +59,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
 }) => (
   <div
     className={cn(
-      "relative overflow-hidden rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 shadow-[var(--shadow-sm)] transition-[border-color,box-shadow,transform] duration-200 hover:border-[var(--border-strong)] flex flex-col justify-between gap-2.5",
+      "relative overflow-hidden rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 shadow-[var(--shadow-sm)] transition-[border-color,box-shadow,transform] duration-200 hover:border-[var(--border-strong)] flex flex-col justify-start gap-2.5 h-full",
       className
     )}
   >
@@ -71,7 +71,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
       />
     )}
 
-    <div className="flex items-center justify-between gap-2">
+    <div className="flex items-center justify-between gap-2 min-h-[28px]">
       <p className="type-label truncate">{label}</p>
       {icon && (
         <span
@@ -87,9 +87,11 @@ export const MetricCard: React.FC<MetricCardProps> = ({
     </div>
 
     <div className="min-w-0">
-      <div className={cn("type-kpi break-words", VALUE_TONE_CLASS[tone])}>{value}</div>
-      {secondaryValue && (
-        <div className="mt-0.5 text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
+      <div className={cn("type-kpi break-words leading-tight", VALUE_TONE_CLASS[tone])}>
+        {value}
+      </div>
+      {secondaryValue !== undefined && (
+        <div className="mt-1 min-h-[16px] text-xs font-mono text-[var(--text-muted)] tabular-nums truncate">
           {secondaryValue}
         </div>
       )}
@@ -98,7 +100,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
     {sparkline && <div className="pt-0.5">{sparkline}</div>}
 
     {(delta || hint || footer) && (
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-[var(--text-faint)]">
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-subtle)] text-[11px] text-[var(--text-faint)]">
         <div className="min-w-0 flex items-center gap-2">
           {delta}
           {hint && <span className="truncate">{hint}</span>}

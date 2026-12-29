@@ -97,10 +97,10 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       {
         to: "/app/accounts",
-        label: "Accounts",
+        label: "Money",
         section: "Finance",
         icon: <Wallet className="w-4 h-4" />,
-        keywords: "balances ledger wallets bank checking",
+        keywords: "money accounts balances ledger wallets bank card cash",
       },
       {
         to: "/app/transactions",
@@ -152,10 +152,10 @@ const EXTRA_ROUTES: Array<{ to: string; label: string; section: string }> = [
 
 const navLinkClass = (isActive: boolean, collapsed: boolean) =>
   cn(
-    "group relative flex items-center gap-2.5 px-2.5 py-2 rounded-[var(--radius-md)] text-[13px] transition-colors duration-150",
+    "group relative flex items-center gap-3 px-3 py-2.5 rounded-[var(--radius-lg)] text-[13.5px] transition-all duration-150",
     isActive
-      ? "bg-[var(--surface-raised)] text-[var(--text)] font-semibold"
-      : "text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-raised)]/65 font-medium",
+      ? "bg-[var(--accent-subtle)] text-[var(--text)] font-semibold border border-[var(--accent-border)] shadow-[var(--shadow-sm)]"
+      : "text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-raised)]/80 font-medium border border-transparent",
     collapsed && "justify-center px-2"
   );
 
@@ -511,17 +511,17 @@ export const AppShellLayout: React.FC = () => {
 
       {/* Nav Groups */}
       <nav
-        className="flex-1 overflow-y-auto py-4 px-2.5 space-y-5"
+        className="flex-1 overflow-y-auto py-5 px-3 space-y-6"
         aria-label={t("Workspace Navigation")}
       >
         {NAV_GROUPS.map((group) => (
           <div key={group.label}>
             {!collapsed && (
-              <p className="px-2.5 mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-faint)]">
+              <p className="px-3 mb-2 text-[10.5px] font-semibold uppercase tracking-widest text-[var(--text-faint)]">
                 {t(group.label)}
               </p>
             )}
-            <div className="space-y-0.5">
+            <div className="space-y-1">
               {group.items.map((item) => (
                 <NavLink
                   key={item.to}
@@ -542,7 +542,7 @@ export const AppShellLayout: React.FC = () => {
                               ? { duration: 0 }
                               : { type: "spring", stiffness: 520, damping: 38 }
                           }
-                          className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] rounded-r bg-[var(--accent)]"
+                          className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r bg-[var(--accent)]"
                         />
                       )}
                       <span
@@ -658,7 +658,7 @@ export const AppShellLayout: React.FC = () => {
       <aside
         className={cn(
           "hidden md:flex flex-col fixed left-0 top-0 h-full z-30 border-r border-[var(--border)] bg-[var(--surface)] transition-[width] duration-150",
-          sidebarCollapsed ? "w-16" : "w-[232px]"
+          sidebarCollapsed ? "w-[72px]" : "w-[268px]"
         )}
       >
         {renderSidebar({ collapsed: sidebarCollapsed })}
@@ -682,7 +682,7 @@ export const AppShellLayout: React.FC = () => {
       <div
         className={cn(
           "flex min-w-0 flex-1 flex-col min-h-screen transition-[margin] duration-150",
-          sidebarCollapsed ? "md:ml-16" : "md:ml-[232px]"
+          sidebarCollapsed ? "md:ml-[72px]" : "md:ml-[268px]"
         )}
       >
         {/* Top Toolbar */}
@@ -702,7 +702,7 @@ export const AppShellLayout: React.FC = () => {
                 </Dialog.Trigger>
                 <Dialog.Portal>
                   <Dialog.Overlay className="fixed inset-0 z-40 bg-black/55" />
-                  <Dialog.Content className="fixed inset-y-0 left-0 z-50 w-64 max-w-[85vw] border-r border-[var(--border)] bg-[var(--surface)] shadow-xl">
+                  <Dialog.Content className="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] border-r border-[var(--border)] bg-[var(--surface)] shadow-xl">
                     <Dialog.Title className="sr-only">{t("Workspace navigation")}</Dialog.Title>
                     <Dialog.Description className="sr-only">
                       {t("Navigate across XakuFinance workspace sections.")}

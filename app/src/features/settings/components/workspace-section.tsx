@@ -47,7 +47,7 @@ export const WorkspaceSection: React.FC<WorkspaceSectionProps> = ({
 }) => {
   const { t } = useI18n();
   const queryClient = useQueryClient();
-  const { setUsdToKhrRate } = useCurrency();
+  const { setUsdToKhrRate, dualPrimary, setDualPrimary } = useCurrency();
 
   const [wsName, setWsName] = useState("");
   const [reportingCurrency, setReportingCurrency] = useState("USD");
@@ -249,6 +249,23 @@ export const WorkspaceSection: React.FC<WorkspaceSectionProps> = ({
                 )}
               </Field>
             </div>
+
+            <Field
+              label={t("USD+KHR Primary Display Order")}
+              hint={t("When viewing combined USD + KHR totals, choose which currency appears on top.")}
+            >
+              {({ id, describedBy }) => (
+                <SelectInput
+                  id={id}
+                  aria-describedby={describedBy}
+                  value={dualPrimary}
+                  onChange={(e) => setDualPrimary(e.target.value === "KHR" ? "KHR" : "USD")}
+                >
+                  <option value="USD">{t("USD primary, KHR below")}</option>
+                  <option value="KHR">{t("KHR primary, USD below")}</option>
+                </SelectInput>
+              )}
+            </Field>
 
             <div className="flex flex-wrap items-center gap-2.5 pt-2">
               <Button
