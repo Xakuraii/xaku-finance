@@ -45,6 +45,7 @@ fn csv_import_currency_symbols_max_score_duplicate_job_ownership_and_commit() {
             CreateAccountInput {
                 name: "Everyday Bank".into(),
                 account_type: "checking".into(),
+                storage_group: None,
                 currency: "USD".into(),
                 nature: None,
                 description: None,
@@ -167,6 +168,7 @@ fn xlsx_roundtrip_import_and_four_format_exports_with_formula_protection() {
             CreateAccountInput {
                 name: "Export Checking".into(),
                 account_type: "checking".into(),
+                storage_group: None,
                 currency: "USD".into(),
                 nature: None,
                 description: None,
@@ -297,6 +299,7 @@ fn xlsx_roundtrip_import_and_four_format_exports_with_formula_protection() {
             CreateAccountInput {
                 name: "Second Account".into(),
                 account_type: "checking".into(),
+                storage_group: None,
                 currency: "USD".into(),
                 nature: None,
                 description: None,

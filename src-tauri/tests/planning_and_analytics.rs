@@ -70,6 +70,7 @@ fn budget_lifecycle_rollover_cap_and_single_currency_overview() {
             CreateAccountInput {
                 name: "Checking".into(),
                 account_type: "checking".into(),
+                storage_group: None,
                 currency: "USD".into(),
                 nature: None,
                 description: None,
@@ -86,6 +87,7 @@ fn budget_lifecycle_rollover_cap_and_single_currency_overview() {
             CreateAccountInput {
                 name: "KHR Wallet".into(),
                 account_type: "cash".into(),
+                storage_group: None,
                 currency: "KHR".into(),
                 nature: None,
                 description: None,
@@ -229,6 +231,7 @@ fn savings_linked_account_vs_earmark_and_capacity_enforcement() {
             CreateAccountInput {
                 name: "Main Checking".into(),
                 account_type: "checking".into(),
+                storage_group: None,
                 currency: "USD".into(),
                 nature: None,
                 description: None,
@@ -245,6 +248,7 @@ fn savings_linked_account_vs_earmark_and_capacity_enforcement() {
             CreateAccountInput {
                 name: "High Yield Vault".into(),
                 account_type: "savings".into(),
+                storage_group: None,
                 currency: "USD".into(),
                 nature: None,
                 description: None,
@@ -360,6 +364,7 @@ fn debt_disbursement_repayment_interest_and_amortization_projection() {
             CreateAccountInput {
                 name: "Checking".into(),
                 account_type: "checking".into(),
+                storage_group: None,
                 currency: "USD".into(),
                 nature: None,
                 description: None,
@@ -377,6 +382,7 @@ fn debt_disbursement_repayment_interest_and_amortization_projection() {
             conn,
             CreateLiabilityInput {
                 name: "Car Loan".into(),
+                direction: None,
                 original_principal: "1000.00".into(),
                 currency: "USD".into(),
                 liability_type: Some("personal_loan".into()),
@@ -458,6 +464,7 @@ fn net_worth_snapshot_rate_invalidation_fx_effect_and_no_silent_1_to_1() {
             CreateAccountInput {
                 name: "USD Cash".into(),
                 account_type: "cash".into(),
+                storage_group: None,
                 currency: "USD".into(),
                 nature: None,
                 description: None,
@@ -474,6 +481,7 @@ fn net_worth_snapshot_rate_invalidation_fx_effect_and_no_silent_1_to_1() {
             CreateAccountInput {
                 name: "Visa Card".into(),
                 account_type: "credit_card".into(),
+                storage_group: None,
                 currency: "USD".into(),
                 nature: Some("liability".into()),
                 description: None,
@@ -490,6 +498,7 @@ fn net_worth_snapshot_rate_invalidation_fx_effect_and_no_silent_1_to_1() {
             CreateAccountInput {
                 name: "KHR Bank".into(),
                 account_type: "checking".into(),
+                storage_group: None,
                 currency: "KHR".into(),
                 nature: None,
                 description: None,
@@ -506,6 +515,7 @@ fn net_worth_snapshot_rate_invalidation_fx_effect_and_no_silent_1_to_1() {
             CreateAccountInput {
                 name: "EUR Stash".into(),
                 account_type: "cash".into(),
+                storage_group: None,
                 currency: "EUR".into(),
                 nature: None,
                 description: None,
@@ -596,6 +606,7 @@ fn safe_to_spend_daily_allowance_and_emergency_fund_multi_currency() {
             CreateAccountInput {
                 name: "Checking".into(),
                 account_type: "checking".into(),
+                storage_group: None,
                 currency: "USD".into(),
                 nature: None,
                 description: None,
@@ -612,6 +623,7 @@ fn safe_to_spend_daily_allowance_and_emergency_fund_multi_currency() {
             CreateAccountInput {
                 name: "KHR Emergency Vault".into(),
                 account_type: "savings".into(),
+                storage_group: None,
                 currency: "KHR".into(),
                 nature: None,
                 description: None,
@@ -839,6 +851,7 @@ fn reports_dashboard_insights_notifications_applock_and_reset() {
             CreateAccountInput {
                 name: "Primary".into(),
                 account_type: "checking".into(),
+                storage_group: None,
                 currency: "USD".into(),
                 nature: None,
                 description: None,

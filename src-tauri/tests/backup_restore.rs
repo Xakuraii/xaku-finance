@@ -46,6 +46,7 @@ fn portable_encrypted_zip_roundtrip_and_cross_device_restore() {
             CreateAccountInput {
                 name: "ABA Personal USD".to_string(),
                 account_type: "checking".to_string(),
+                storage_group: None,
                 currency: "USD".to_string(),
                 nature: None,
                 description: None,

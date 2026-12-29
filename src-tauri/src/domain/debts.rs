@@ -19,6 +19,7 @@ use crate::errors::{AppError, AppResult};
 pub struct LiabilityRecord {
     pub id: String,
     pub name: String,
+    pub direction: String,
     pub liability_type: String,
     pub currency: String,
     pub minor_unit: u8,
@@ -47,6 +48,7 @@ pub struct LiabilityRecord {
 #[derive(Debug, Clone, Deserialize)]
 pub struct CreateLiabilityInput {
     pub name: String,
+    pub direction: Option<String>,
     pub original_principal: String,
     pub currency: String,
     pub liability_type: Option<String>,
@@ -64,6 +66,7 @@ pub struct CreateLiabilityInput {
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct UpdateLiabilityInput {
     pub name: Option<String>,
+    pub direction: Option<String>,
     pub interest_rate: Option<Option<String>>,
     pub interest_type: Option<String>,
     pub lender: Option<Option<String>>,
@@ -140,6 +143,7 @@ pub struct DebtProjection {
 struct RawLiability {
     id: String,
     name: String,
+    direction: String,
     liability_type: String,
     currency: String,
     original_principal_minor: i64,
@@ -163,15 +167,20 @@ fn load_raw_liability(conn: &Connection, liability_id: &str) -> AppResult<RawLia
         "SELECT l.id, l.name, l.liability_type, l.currency_code, l.original_principal_minor,
                 l.interest_rate, l.interest_type, l.lender, l.due_day, l.next_due_date,
                 l.linked_account_id, a.name, l.ledger_account_id, l.status, l.is_archived,
-                l.notes, l.created_at, l.updated_at
+                l.notes, l.created_at, l.updated_at, l.direction
          FROM liability l
          LEFT JOIN account a ON a.id = l.linked_account_id
          WHERE l.id = ?1;",
         params![liability_id],
         |r| {
+            let raw_dir: Option<String> = r.get(18)?;
+            let direction = raw_dir
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or_else(|| "borrow".to_string());
             Ok(RawLiability {
                 id: r.get(0)?,
                 name: r.get(1)?,
+                direction,
                 liability_type: r.get(2)?,
                 currency: r.get(3)?,
                 original_principal_minor: r.get(4)?,
@@ -225,6 +234,7 @@ fn assemble_liability(conn: &Connection, raw: RawLiability) -> AppResult<Liabili
     Ok(LiabilityRecord {
         id: raw.id,
         name: raw.name,
+        direction: raw.direction,
         liability_type: raw.liability_type,
         currency: raw.currency,
         minor_unit,
@@ -346,7 +356,7 @@ pub fn list_liabilities(
         "SELECT l.id, l.name, l.liability_type, l.currency_code, l.original_principal_minor,
                 l.interest_rate, l.interest_type, l.lender, l.due_day, l.next_due_date,
                 l.linked_account_id, a.name, l.ledger_account_id, l.status, l.is_archived,
-                l.notes, l.created_at, l.updated_at
+                l.notes, l.created_at, l.updated_at, l.direction
          FROM liability l
          LEFT JOIN account a ON a.id = l.linked_account_id
          ORDER BY l.is_archived ASC, l.status ASC, l.name ASC;"
@@ -354,7 +364,7 @@ pub fn list_liabilities(
         "SELECT l.id, l.name, l.liability_type, l.currency_code, l.original_principal_minor,
                 l.interest_rate, l.interest_type, l.lender, l.due_day, l.next_due_date,
                 l.linked_account_id, a.name, l.ledger_account_id, l.status, l.is_archived,
-                l.notes, l.created_at, l.updated_at
+                l.notes, l.created_at, l.updated_at, l.direction
          FROM liability l
          LEFT JOIN account a ON a.id = l.linked_account_id
          WHERE l.is_archived = 0
@@ -363,9 +373,14 @@ pub fn list_liabilities(
     let mut stmt = conn.prepare(sql)?;
     let raws = stmt
         .query_map([], |r| {
+            let raw_dir: Option<String> = r.get(18)?;
+            let direction = raw_dir
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or_else(|| "borrow".to_string());
             Ok(RawLiability {
                 id: r.get(0)?,
                 name: r.get(1)?,
+                direction,
                 liability_type: r.get(2)?,
                 currency: r.get(3)?,
                 original_principal_minor: r.get(4)?,
@@ -406,9 +421,23 @@ pub fn create_liability(
         ));
     }
 
+    let direction = input
+        .direction
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or("borrow")
+        .to_string();
+    if !matches!(direction.as_str(), "borrow" | "lend") {
+        return Err(AppError::validation_field(
+            "direction",
+            "Direction must be 'borrow' or 'lend'",
+        ));
+    }
+
     let liability_type = input
         .liability_type
-        .unwrap_or_else(|| "personal_loan".to_string());
+        .unwrap_or_else(|| "family_loan".to_string());
     if !matches!(
         liability_type.as_str(),
         "personal_loan" | "student_loan" | "credit_card" | "mortgage" | "family_loan" | "other"
@@ -527,14 +556,15 @@ pub fn create_liability(
 
     tx.execute(
         "INSERT INTO liability (
-            id, name, liability_type, currency_code, original_principal_minor,
+            id, name, direction, liability_type, currency_code, original_principal_minor,
             interest_rate, interest_type, lender, due_day, next_due_date,
             linked_account_id, ledger_account_id, status, is_archived, notes,
             created_at, updated_at
-         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, 'active', 0, ?13, ?14, ?14);",
+         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, 'active', 0, ?14, ?15, ?15);",
         params![
             id,
             name,
+            direction,
             liability_type,
             currency,
             principal.amount_minor,
@@ -672,6 +702,19 @@ pub fn update_liability(
     };
     let (interest_type, interest_rate) = validate_interest_settings(&itype, irate)?;
 
+    let direction = match input.direction {
+        Some(ref d) => {
+            let trimmed = d.trim();
+            if !matches!(trimmed, "borrow" | "lend") {
+                return Err(AppError::validation_field(
+                    "direction",
+                    "Direction must be 'borrow' or 'lend'",
+                ));
+            }
+            trimmed.to_string()
+        }
+        None => existing.direction.clone(),
+    };
     let lender = input.lender.unwrap_or(existing.lender.clone());
     let due_day = match input.due_day {
         Some(Some(d)) => {
@@ -711,11 +754,12 @@ pub fn update_liability(
     let now = Utc::now().to_rfc3339();
     conn.execute(
         "UPDATE liability
-         SET name = ?1, interest_rate = ?2, interest_type = ?3, lender = ?4,
-             due_day = ?5, next_due_date = ?6, status = ?7, notes = ?8, updated_at = ?9
-         WHERE id = ?10;",
+         SET name = ?1, direction = ?2, interest_rate = ?3, interest_type = ?4, lender = ?5,
+             due_day = ?6, next_due_date = ?7, status = ?8, notes = ?9, updated_at = ?10
+         WHERE id = ?11;",
         params![
             name,
+            direction,
             interest_rate,
             interest_type,
             lender,

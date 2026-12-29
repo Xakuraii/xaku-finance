@@ -186,6 +186,7 @@ fn main() -> AppResult<()> {
             CreateAccountInput {
                 name: "ABA Checking".into(),
                 account_type: "checking".into(),
+                storage_group: None,
                 currency: "USD".into(),
                 nature: Some("asset".into()),
                 description: Some("Primary daily USD checking account".into()),
@@ -203,6 +204,7 @@ fn main() -> AppResult<()> {
             CreateAccountInput {
                 name: "Wing KHR Wallet".into(),
                 account_type: "cash".into(),
+                storage_group: None,
                 currency: "KHR".into(),
                 nature: Some("asset".into()),
                 description: Some("Daily Riel cash & mobile wallet".into()),
@@ -220,6 +222,7 @@ fn main() -> AppResult<()> {
             CreateAccountInput {
                 name: "Emergency Reserve".into(),
                 account_type: "savings".into(),
+                storage_group: None,
                 currency: "USD".into(),
                 nature: Some("asset".into()),
                 description: Some("Dedicated 6-month safety cushion".into()),
@@ -237,6 +240,7 @@ fn main() -> AppResult<()> {
             CreateAccountInput {
                 name: "Index Portfolio".into(),
                 account_type: "investment".into(),
+                storage_group: None,
                 currency: "USD".into(),
                 nature: Some("asset".into()),
                 description: Some("Long-term broad market holdings".into()),
@@ -254,6 +258,7 @@ fn main() -> AppResult<()> {
             CreateAccountInput {
                 name: "Visa Signature".into(),
                 account_type: "credit_card".into(),
+                storage_group: None,
                 currency: "USD".into(),
                 nature: Some("liability".into()),
                 description: Some("Rewards credit card for travel & dining".into()),
@@ -818,6 +823,7 @@ fn main() -> AppResult<()> {
             conn,
             CreateLiabilityInput {
                 name: "Honda Civic Loan".into(),
+                direction: None,
                 original_principal: "4200.00".into(),
                 currency: "USD".into(),
                 liability_type: Some("personal_loan".into()),

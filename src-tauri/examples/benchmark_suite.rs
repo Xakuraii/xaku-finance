@@ -427,6 +427,7 @@ fn main() {
                 CreateAccountInput {
                     name: "Primary USD".to_string(),
                     account_type: "checking".to_string(),
+                    storage_group: None,
                     currency: "USD".to_string(),
                     nature: None,
                     description: None,
@@ -443,6 +444,7 @@ fn main() {
                 CreateAccountInput {
                     name: "Primary KHR".to_string(),
                     account_type: "ewallet".to_string(),
+                    storage_group: None,
                     currency: "KHR".to_string(),
                     nature: None,
                     description: None,
