@@ -23,15 +23,19 @@ import {
   SegmentedControl,
   Skeleton,
 } from "@/components/ui";
-import { useCurrency } from "@/lib/currency-context";
-import { formatMoney } from "@/lib/money";
+import {
+  convertMajorToUsdAndKhr,
+  formatKhr,
+  formatUsd,
+  useCurrency,
+} from "@/lib/currency-context";
 import { useI18n } from "@/lib/i18n/i18n-context";
 
 export const SavingsPage: React.FC = () => {
   const { t } = useI18n();
   const queryClient = useQueryClient();
-  const { mode } = useCurrency();
-  const primaryCurrency = mode === "KHR" ? "KHR" : "USD";
+  const { mode, dualPrimary, usdToKhrRate } = useCurrency();
+  const useKhrPrimary = mode === "KHR" || (mode === "BOTH" && dualPrimary === "KHR");
 
   const [showArchived, setShowArchived] = useState(false);
   const [selectedGoal, setSelectedGoal] = useState<SavingsGoal | null>(null);
@@ -77,11 +81,24 @@ export const SavingsPage: React.FC = () => {
   const activeGoal =
     visibleGoals.find((g) => g.id === selectedGoal?.id) ?? visibleGoals[0] ?? null;
 
-  const sameCurrencyGoals = visibleGoals.filter((g) => g.currency === primaryCurrency);
-  const minorUnit = primaryCurrency === "KHR" ? 0 : 2;
-  const totalSavedMinor = sameCurrencyGoals.reduce((acc, g) => acc + g.current_amount_minor, 0);
-  const totalTargetMinor = sameCurrencyGoals.reduce((acc, g) => acc + g.target_amount_minor, 0);
+  const totalSavedUsd = visibleGoals.reduce((sum, g) => {
+    const mu = g.currency.toUpperCase() === "KHR" ? 2 : 2;
+    return sum + convertMajorToUsdAndKhr(g.current_amount_minor / 10 ** mu, g.currency, usdToKhrRate).usd;
+  }, 0);
+  const totalTargetUsd = visibleGoals.reduce((sum, g) => {
+    const mu = g.currency.toUpperCase() === "KHR" ? 2 : 2;
+    return sum + convertMajorToUsdAndKhr(g.target_amount_minor / 10 ** mu, g.currency, usdToKhrRate).usd;
+  }, 0);
+  const leftToSaveUsd = Math.max(0, totalTargetUsd - totalSavedUsd);
   const earmarkedCount = visibleGoals.filter((g) => g.strategy === "earmark").length;
+
+  const formatDualGoal = (usdVal: number) => ({
+    primary: useKhrPrimary ? formatKhr(usdVal * usdToKhrRate) : formatUsd(usdVal),
+    secondary: useKhrPrimary ? formatUsd(usdVal) : formatKhr(usdVal * usdToKhrRate),
+  });
+  const savedDual = formatDualGoal(totalSavedUsd);
+  const targetDual = formatDualGoal(totalTargetUsd);
+  const leftDual = formatDualGoal(leftToSaveUsd);
 
   return (
     <div className="space-y-6">
@@ -114,40 +131,43 @@ export const SavingsPage: React.FC = () => {
       />
 
       {!showArchived && visibleGoals.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
           <MetricCard
-            label={t("Saved in {currency}", { currency: primaryCurrency })}
-            value={formatMoney(totalSavedMinor, primaryCurrency, "en-US", minorUnit)}
-            tone="accent"
-            hint={
-              sameCurrencyGoals.length === 1
-                ? t("1 {currency} goal", { currency: primaryCurrency })
-                : t("{count} {currency} goals", {
-                    count: sameCurrencyGoals.length,
-                    currency: primaryCurrency,
-                  })
-            }
+            label={t("Total Saved")}
+            value={savedDual.primary}
+            secondaryValue={savedDual.secondary}
+            tone="positive"
+            hint={t("{count} active goals", { count: visibleGoals.length })}
           />
           <MetricCard
-            label={t("Target in {currency}", { currency: primaryCurrency })}
-            value={formatMoney(totalTargetMinor, primaryCurrency, "en-US", minorUnit)}
-            tone="default"
+            label={t("Goal Target")}
+            value={targetDual.primary}
+            secondaryValue={targetDual.secondary}
+            tone="accent"
             hint={
-              totalTargetMinor > 0
+              totalTargetUsd > 0
                 ? t("{percent}% funded overall", {
-                    percent: Math.min(100, (totalSavedMinor / totalTargetMinor) * 100).toFixed(1),
+                    percent: Math.min(100, (totalSavedUsd / totalTargetUsd) * 100).toFixed(1),
                   })
                 : t("No target set")
             }
           />
           <MetricCard
-            label={t("Allocation Breakdown")}
+            label={t("Left to Save")}
+            value={leftDual.primary}
+            secondaryValue={leftDual.secondary}
+            tone={leftToSaveUsd <= 0 ? "positive" : "default"}
+            hint={leftToSaveUsd <= 0 ? t("All targets reached!") : t("Remaining toward goals")}
+          />
+          <MetricCard
+            label={t("Goal Breakdown")}
             value={t("{count} Goals", { count: visibleGoals.length })}
-            tone="info"
-            hint={t("{earmarked} reserved earmark · {dedicated} dedicated account", {
+            secondaryValue={t("{earmarked} earmark · {dedicated} account", {
               earmarked: earmarkedCount,
               dedicated: visibleGoals.length - earmarkedCount,
             })}
+            tone="info"
+            hint={t("Keep savings separate from spendable cash")}
           />
         </div>
       )}

@@ -26,17 +26,26 @@ import {
   SegmentedControl,
   Skeleton,
 } from "@/components/ui";
-import { useCurrency } from "@/lib/currency-context";
+import { formatKhr, formatUsd, useCurrency } from "@/lib/currency-context";
 import { useI18n } from "@/lib/i18n/i18n-context";
-import { formatMoney } from "@/lib/money";
+
+type DirectionFilter = "all" | "borrow" | "lend";
+
+function toUsdMajor(minor: number, currency: string, usdToKhrRate: number): number {
+  const major = minor / 100;
+  if (currency.toUpperCase() === "KHR") {
+    return usdToKhrRate > 0 ? major / usdToKhrRate : 0;
+  }
+  return major;
+}
 
 export const DebtsPage: React.FC = () => {
   const { t } = useI18n();
   const queryClient = useQueryClient();
-  const { mode } = useCurrency();
-  const primaryCurrency = mode === "KHR" ? "KHR" : "USD";
+  const { mode, dualPrimary, usdToKhrRate } = useCurrency();
 
   const [showArchived, setShowArchived] = useState(false);
+  const [directionFilter, setDirectionFilter] = useState<DirectionFilter>("all");
   const [selectedLiability, setSelectedLiability] = useState<Liability | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [repayTarget, setRepayTarget] = useState<Liability | null>(null);
@@ -74,33 +83,66 @@ export const DebtsPage: React.FC = () => {
     },
   });
 
-  const visibleLiabilities = showArchived
+  const baseLiabilities = showArchived
     ? liabilities.filter((l) => l.is_archived)
     : liabilities.filter((l) => !l.is_archived);
+
+  const visibleLiabilities =
+    directionFilter === "all"
+      ? baseLiabilities
+      : baseLiabilities.filter((l) => (l.direction || "borrow") === directionFilter);
 
   const activeLiability =
     visibleLiabilities.find((l) => l.id === selectedLiability?.id) ??
     visibleLiabilities[0] ??
     null;
 
-  const sameCurrency = visibleLiabilities.filter((l) => l.currency === primaryCurrency);
-  const minorUnit = primaryCurrency === "KHR" ? 0 : 2;
-  const totalOutstandingMinor = sameCurrency.reduce(
-    (sum, l) => sum + l.outstanding_principal_minor,
+  const borrowItems = baseLiabilities.filter((l) => (l.direction || "borrow") === "borrow");
+  const lendItems = baseLiabilities.filter((l) => l.direction === "lend");
+
+  const borrowTotalUsd = borrowItems.reduce(
+    (sum, l) => sum + toUsdMajor(l.outstanding_principal_minor, l.currency, usdToKhrRate),
     0
   );
-  const totalPaidMinor = sameCurrency.reduce((sum, l) => sum + l.paid_principal_minor, 0);
-  const totalOriginalMinor = sameCurrency.reduce((sum, l) => sum + l.original_principal_minor, 0);
-  const overallProgress =
-    totalOriginalMinor > 0 ? Math.min(100, (totalPaidMinor / totalOriginalMinor) * 100) : 0;
+  const lendTotalUsd = lendItems.reduce(
+    (sum, l) => sum + toUsdMajor(l.outstanding_principal_minor, l.currency, usdToKhrRate),
+    0
+  );
+  const netUsd = lendTotalUsd - borrowTotalUsd;
+
+  const formatDualUsdBase = (usdVal: number, signed = false) => {
+    const khrVal = usdVal * usdToKhrRate;
+    const prefix = signed && usdVal > 0 ? "+" : "";
+    const usdStr = `${prefix}${formatUsd(usdVal)}`;
+    const khrStr = `${prefix}${formatKhr(khrVal)}`;
+    if (mode === "KHR") return { primary: khrStr, secondary: usdStr };
+    if (mode === "USD") return { primary: usdStr, secondary: khrStr };
+    return dualPrimary === "KHR"
+      ? { primary: khrStr, secondary: usdStr }
+      : { primary: usdStr, secondary: khrStr };
+  };
+
+  const borrowDual = formatDualUsdBase(borrowTotalUsd);
+  const lendDual = formatDualUsdBase(lendTotalUsd);
+  const netDual = formatDualUsdBase(netUsd, true);
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title={t("Debts & Liabilities")}
-        subtitle={t("Track loans, double-entry repayments across principal, interest, and fees, plus payoff forecasts.")}
+        title={t("Borrow & Lend")}
+        subtitle={t("Track money you borrowed from others and money friends borrowed from you — 0% friendly loans included.")}
         actions={
           <div className="flex flex-wrap items-center gap-2.5">
+            <SegmentedControl
+              value={directionFilter}
+              onChange={(v) => setDirectionFilter(v as DirectionFilter)}
+              options={[
+                { value: "all", label: t("All") },
+                { value: "borrow", label: t("I Borrowed") },
+                { value: "lend", label: t("I Lent") },
+              ]}
+              ariaLabel={t("Filter borrow or lend")}
+            />
             <SegmentedControl
               value={showArchived ? "archived" : "active"}
               onChange={(v) => setShowArchived(v === "archived")}
@@ -116,40 +158,40 @@ export const DebtsPage: React.FC = () => {
               onClick={() => setCreateOpen(true)}
               leftIcon={<Plus className="w-4 h-4" />}
             >
-              {t("Add Liability")}
+              {t("Add Record")}
             </Button>
           </div>
         }
       />
 
-      {!showArchived && visibleLiabilities.length > 0 && (
+      {!showArchived && baseLiabilities.length > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <MetricCard
-            label={t("Outstanding ({currency})", { currency: primaryCurrency })}
-            value={formatMoney(totalOutstandingMinor, primaryCurrency, "en-US", minorUnit)}
-            tone={totalOutstandingMinor > 0 ? "negative" : "positive"}
+            label={t("I Owe (Borrowed)")}
+            value={borrowDual.primary}
+            secondaryValue={borrowDual.secondary}
+            tone={borrowTotalUsd > 0 ? "negative" : "positive"}
+            hint={t("{count} borrowed record(s)", { count: borrowItems.length })}
+          />
+          <MetricCard
+            label={t("Owed to Me (Lent)")}
+            value={lendDual.primary}
+            secondaryValue={lendDual.secondary}
+            tone={lendTotalUsd > 0 ? "positive" : "default"}
+            hint={t("{count} lent record(s)", { count: lendItems.length })}
+          />
+          <MetricCard
+            label={t("Net Position")}
+            value={netDual.primary}
+            secondaryValue={netDual.secondary}
+            tone={netUsd > 0 ? "positive" : netUsd < 0 ? "negative" : "default"}
             hint={
-              sameCurrency.length === 1
-                ? t("1 {currency} liability", { currency: primaryCurrency })
-                : t("{count} {currency} liabilities", {
-                    count: sameCurrency.length,
-                    currency: primaryCurrency,
-                  })
+              netUsd > 0
+                ? t("Others owe you more overall")
+                : netUsd < 0
+                ? t("You owe more overall")
+                : t("All even")
             }
-          />
-          <MetricCard
-            label={t("Principal Repaid ({currency})", { currency: primaryCurrency })}
-            value={formatMoney(totalPaidMinor, primaryCurrency, "en-US", minorUnit)}
-            tone="positive"
-            hint={t("{percent}% of original principal", { percent: overallProgress.toFixed(1) })}
-          />
-          <MetricCard
-            label={t("Active Obligations")}
-            value={String(visibleLiabilities.filter((l) => l.status !== "paid_off").length)}
-            tone="default"
-            hint={t("{count} paid off", {
-              count: visibleLiabilities.filter((l) => l.status === "paid_off").length,
-            })}
           />
         </div>
       )}

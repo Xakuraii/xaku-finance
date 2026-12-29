@@ -94,12 +94,21 @@ export const BudgetList: React.FC = () => {
         }
       />
 
+      <div className="rounded-[var(--radius-xl)] border border-[var(--accent-border)] bg-[var(--accent-subtle)] px-4 py-3 text-xs text-[var(--text-secondary)] flex flex-wrap items-center gap-2">
+        <PieChart className="w-4 h-4 text-[var(--accent-text)] shrink-0" />
+        <span>
+          <strong className="text-[var(--text)]">{t("How Budgets Work:")}</strong>{" "}
+          {t("Set a monthly spending limit for each category (like Food or Transport). Every expense you record automatically reduces what is left so you never overspend.")}
+        </span>
+      </div>
+
       {overview && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
           <MetricCard
             label={t("Total Allocated ({currency})", { currency: overview.currency })}
             value={`${overview.total_budgeted} ${overview.currency}`}
             tone="accent"
+            icon={<PieChart className="w-4 h-4" />}
             hint={
               overview.budgets.length === 1
                 ? t("1 tracked envelope")
@@ -110,11 +119,28 @@ export const BudgetList: React.FC = () => {
             label={t("Total Spent ({currency})", { currency: overview.currency })}
             value={`${overview.total_spent} ${overview.currency}`}
             tone={overview.total_remaining_minor < 0 ? "negative" : "default"}
+            icon={<PieChart className="w-4 h-4" />}
+            hint={
+              overview.total_budgeted_minor > 0
+                ? t("{percent}% used", {
+                    percent: Math.min(
+                      999,
+                      (overview.total_spent_minor / overview.total_budgeted_minor) * 100
+                    ).toFixed(0),
+                  })
+                : t("No allocation yet")
+            }
           />
           <MetricCard
             label={t("Remaining ({currency})", { currency: overview.currency })}
             value={`${overview.total_remaining} ${overview.currency}`}
             tone={overview.total_remaining_minor >= 0 ? "positive" : "negative"}
+            icon={<PieChart className="w-4 h-4" />}
+            hint={
+              overview.total_remaining_minor >= 0
+                ? t("Available within caps")
+                : t("Over allocated total")
+            }
           />
           <MetricCard
             label={t("Over-Budget Alerts")}

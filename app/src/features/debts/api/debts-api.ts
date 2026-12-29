@@ -1,8 +1,11 @@
 import { ipcInvoke } from "@/lib/ipc/client";
 
+export type DebtDirection = "borrow" | "lend";
+
 export interface Liability {
   id: string;
   name: string;
+  direction: DebtDirection;
   liability_type: string;
   currency: string;
   minor_unit?: number;
@@ -30,6 +33,7 @@ export interface Liability {
 
 export interface CreateLiabilityPayload {
   name: string;
+  direction?: DebtDirection;
   original_principal: string;
   currency: string;
   liability_type?: string;
@@ -94,6 +98,7 @@ export interface RecordAccruedInterestPayload {
 
 export interface UpdateLiabilityPayload {
   name?: string;
+  direction?: DebtDirection;
   interest_rate?: string | null;
   interest_type?: string;
   lender?: string | null;
