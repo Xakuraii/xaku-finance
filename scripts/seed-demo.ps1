@@ -1,13 +1,14 @@
 <#
 .SYNOPSIS
-Populate XakuFinance's local encrypted database with 7 months of realistic multi-currency demo data.
+Populate XakuFinance's local encrypted database with 13 months of realistic multi-currency demo data.
 
 .DESCRIPTION
 Stops any running xakufinance process (so the SQLCipher file is unlocked), creates an automatic
 pre_restore backup zip under %LOCALAPPDATA%\com.xakuprojects.xakufinance\backups\recovery\ if existing
-data is present, resets the local workspace, seeds 7 months of USD & KHR transactions, budgets,
-savings goals, loan repayments, recurring obligations, and net worth snapshots, and verifies
-double-entry ledger reconciliation.
+data is present, resets the local workspace, seeds 13 months of USD & KHR transactions across
+Phone App, Physical Card, and Manual Cash accounts, budgets, savings goals, 0% friendly borrow/lend
+records, loan repayments, recurring obligations, and net worth snapshots, and verifies double-entry
+ledger reconciliation.
 #>
 [CmdletBinding()]
 param(

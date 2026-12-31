@@ -27,10 +27,14 @@ use xakufinance_lib::domain::savings::{
     RecordContributionInput,
 };
 use xakufinance_lib::domain::settings::reset_local_data;
-use xakufinance_lib::domain::transactions::{create_transaction, CreateTransactionInput};
+use xakufinance_lib::domain::transactions::{
+    create_transaction, CreateTransactionInput, SplitInput,
+};
 use xakufinance_lib::domain::transfers::{create_transfer, CreateTransferInput};
 use xakufinance_lib::errors::{AppError, AppResult};
 use xakufinance_lib::security::keystore::KeyStore;
+
+const MONTHS_BACK: i32 = 12;
 
 fn resolve_data_dir() -> AppResult<PathBuf> {
     let mut args = std::env::args().skip(1);
@@ -64,6 +68,10 @@ fn date_in_month(today: NaiveDate, months_back: i32, preferred_day: u32) -> Naiv
     };
     let day = preferred_day.min(max_allowed).max(1);
     NaiveDate::from_ymd_opt(year, month, day).expect("valid shifted date")
+}
+
+fn recent_day(today: NaiveDate, days_ago: i64, floor: NaiveDate) -> NaiveDate {
+    (today - Duration::days(days_ago)).max(floor)
 }
 
 fn ensure_category(
@@ -148,15 +156,23 @@ fn main() -> AppResult<()> {
         "Xaku Demo Workspace".to_string(),
         "USD".to_string(),
         "en-US".to_string(),
-        "UTC".to_string(),
+        "Asia/Phnom_Penh".to_string(),
         "dark".to_string(),
         1,
     )?;
 
     let today = Utc::now().date_naive();
-    let opened_on = date_in_month(today, 6, 1).format("%Y-%m-%d").to_string();
+    let first_date = date_in_month(today, MONTHS_BACK, 1);
+    let opened_on = first_date.format("%Y-%m-%d").to_string();
 
-    let fx_rates = [
+    // 13 months of realistic USD -> KHR reference rates
+    let fx_rates: [(i32, &str); 13] = [
+        (12, "4040"),
+        (11, "4045"),
+        (10, "4050"),
+        (9, "4055"),
+        (8, "4065"),
+        (7, "4070"),
         (6, "4060"),
         (5, "4075"),
         (4, "4085"),
@@ -180,39 +196,113 @@ fn main() -> AppResult<()> {
             )?;
         }
 
-        // 5 multi-currency asset & liability accounts
-        let checking = create_account(
+        // ------------------------------------------------------------------
+        // Accounts organized across the 3 Money storage groups (USD + KHR)
+        // ------------------------------------------------------------------
+        let aba_usd = create_account(
             conn,
             CreateAccountInput {
-                name: "ABA Checking".into(),
+                name: "ABA Mobile USD".into(),
                 account_type: "checking".into(),
-                storage_group: None,
+                storage_group: Some("bank_phone".into()),
                 currency: "USD".into(),
                 nature: Some("asset".into()),
-                description: Some("Primary daily USD checking account".into()),
+                description: Some("Primary phone bank app (USD)".into()),
                 is_spendable: Some(true),
                 allows_negative_balance: Some(false),
                 display_order: Some(1),
                 opened_on: Some(opened_on.clone()),
-                opening_balance: Some("2650.00".into()),
+                opening_balance: Some("2450.00".into()),
                 opening_balance_date: Some(opened_on.clone()),
             },
         )?;
 
-        let wallet_khr = create_account(
+        let aba_khr = create_account(
             conn,
             CreateAccountInput {
-                name: "Wing KHR Wallet".into(),
-                account_type: "cash".into(),
-                storage_group: None,
+                name: "ABA Mobile KHR".into(),
+                account_type: "checking".into(),
+                storage_group: Some("bank_phone".into()),
                 currency: "KHR".into(),
                 nature: Some("asset".into()),
-                description: Some("Daily Riel cash & mobile wallet".into()),
+                description: Some("Primary phone bank app (KHR / KHQR)".into()),
                 is_spendable: Some(true),
                 allows_negative_balance: Some(false),
                 display_order: Some(2),
                 opened_on: Some(opened_on.clone()),
-                opening_balance: Some("2400000.00".into()),
+                opening_balance: Some("2200000.00".into()),
+                opening_balance_date: Some(opened_on.clone()),
+            },
+        )?;
+
+        let card_usd = create_account(
+            conn,
+            CreateAccountInput {
+                name: "ACLEDA Visa Card USD".into(),
+                account_type: "checking".into(),
+                storage_group: Some("bank_card".into()),
+                currency: "USD".into(),
+                nature: Some("asset".into()),
+                description: Some("Physical debit card outside phone (USD)".into()),
+                is_spendable: Some(true),
+                allows_negative_balance: Some(false),
+                display_order: Some(3),
+                opened_on: Some(opened_on.clone()),
+                opening_balance: Some("950.00".into()),
+                opening_balance_date: Some(opened_on.clone()),
+            },
+        )?;
+
+        let card_khr = create_account(
+            conn,
+            CreateAccountInput {
+                name: "ACLEDA Card KHR".into(),
+                account_type: "checking".into(),
+                storage_group: Some("bank_card".into()),
+                currency: "KHR".into(),
+                nature: Some("asset".into()),
+                description: Some("Physical debit card outside phone (KHR)".into()),
+                is_spendable: Some(true),
+                allows_negative_balance: Some(false),
+                display_order: Some(4),
+                opened_on: Some(opened_on.clone()),
+                opening_balance: Some("1450000.00".into()),
+                opening_balance_date: Some(opened_on.clone()),
+            },
+        )?;
+
+        let cash_usd = create_account(
+            conn,
+            CreateAccountInput {
+                name: "Cash Wallet USD".into(),
+                account_type: "cash".into(),
+                storage_group: Some("cash_manual".into()),
+                currency: "USD".into(),
+                nature: Some("asset".into()),
+                description: Some("Manual physical USD notes in wallet".into()),
+                is_spendable: Some(true),
+                allows_negative_balance: Some(false),
+                display_order: Some(5),
+                opened_on: Some(opened_on.clone()),
+                opening_balance: Some("340.00".into()),
+                opening_balance_date: Some(opened_on.clone()),
+            },
+        )?;
+
+        let cash_khr = create_account(
+            conn,
+            CreateAccountInput {
+                name: "Cash Wallet KHR".into(),
+                account_type: "cash".into(),
+                storage_group: Some("cash_manual".into()),
+                currency: "KHR".into(),
+                nature: Some("asset".into()),
+                description: Some("Manual physical Riel notes in wallet".into()),
+                is_spendable: Some(true),
+                allows_negative_balance: Some(false),
+                display_order: Some(6),
+                opened_on: Some(opened_on.clone()),
+                opening_balance: Some("680000.00".into()),
                 opening_balance_date: Some(opened_on.clone()),
             },
         )?;
@@ -222,13 +312,13 @@ fn main() -> AppResult<()> {
             CreateAccountInput {
                 name: "Emergency Reserve".into(),
                 account_type: "savings".into(),
-                storage_group: None,
+                storage_group: Some("other".into()),
                 currency: "USD".into(),
                 nature: Some("asset".into()),
-                description: Some("Dedicated 6-month safety cushion".into()),
+                description: Some("Dedicated 6-month safety net".into()),
                 is_spendable: Some(false),
                 allows_negative_balance: Some(false),
-                display_order: Some(3),
+                display_order: Some(7),
                 opened_on: Some(opened_on.clone()),
                 opening_balance: Some("4200.00".into()),
                 opening_balance_date: Some(opened_on.clone()),
@@ -240,38 +330,38 @@ fn main() -> AppResult<()> {
             CreateAccountInput {
                 name: "Index Portfolio".into(),
                 account_type: "investment".into(),
-                storage_group: None,
+                storage_group: Some("other".into()),
                 currency: "USD".into(),
                 nature: Some("asset".into()),
-                description: Some("Long-term broad market holdings".into()),
+                description: Some("Long-term ETF holdings".into()),
                 is_spendable: Some(false),
                 allows_negative_balance: Some(false),
-                display_order: Some(4),
+                display_order: Some(8),
                 opened_on: Some(opened_on.clone()),
                 opening_balance: Some("3500.00".into()),
                 opening_balance_date: Some(opened_on.clone()),
             },
         )?;
 
-        let visa = create_account(
+        let visa_credit = create_account(
             conn,
             CreateAccountInput {
                 name: "Visa Signature".into(),
                 account_type: "credit_card".into(),
-                storage_group: None,
+                storage_group: Some("bank_card".into()),
                 currency: "USD".into(),
                 nature: Some("liability".into()),
-                description: Some("Rewards credit card for travel & dining".into()),
+                description: Some("Rewards credit card for online & travel".into()),
                 is_spendable: Some(false),
                 allows_negative_balance: Some(true),
-                display_order: Some(5),
+                display_order: Some(9),
                 opened_on: Some(opened_on.clone()),
-                opening_balance: Some("480.00".into()),
+                opening_balance: Some("360.00".into()),
                 opening_balance_date: Some(opened_on.clone()),
             },
         )?;
 
-        // Categories (reuse seeded ones + add rich extras)
+        // Categories
         let cat_salary = ensure_category(conn, "Salary", "income", "briefcase", "#10b981")?;
         let cat_freelance = ensure_category(conn, "Freelance", "income", "laptop", "#14b8a6")?;
         let cat_dividends = ensure_category(conn, "Dividends", "income", "trending-up", "#f0b90b")?;
@@ -285,39 +375,139 @@ fn main() -> AppResult<()> {
         let cat_shopping = ensure_category(conn, "Shopping", "expense", "shopping-bag", "#f59e0b")?;
         let cat_subs = ensure_category(conn, "Subscriptions", "expense", "repeat", "#38bdf8")?;
 
-        // 7 months of dynamic cashflow profiles (months_back = 6 down to 0)
-        // Guarantees expressive waves, spikes, and positive growth in Net Worth, Income, and Expense.
+        // ------------------------------------------------------------------
+        // 13 months of realistic multi-currency & multi-payment-method flows
+        // Ensures Week, Month, 30D, 90D, YTD, Year, All, and Compare tabs shine
+        // ------------------------------------------------------------------
         struct MonthPlan {
             back: i32,
             salary: &'static str,
             freelance: &'static str,
             dividends: &'static str,
             khr_side: &'static str,
-            groceries: &'static str,
+            groceries_usd: &'static str,
             khr_market: &'static str,
-            dining: &'static str,
-            transport: &'static str,
-            utilities: &'static str,
-            health: &'static str,
-            shopping: &'static str,
-            subs: &'static str,
+            dining_usd: &'static str,
+            cash_coffee_khr: &'static str,
+            transport_usd: &'static str,
+            utilities_usd: &'static str,
+            health_usd: &'static str,
+            shopping_usd: &'static str,
+            subs_usd: &'static str,
         }
 
         let months = [
             MonthPlan {
+                back: 12,
+                salary: "3300.00",
+                freelance: "380.00",
+                dividends: "95.00",
+                khr_side: "560000.00",
+                groceries_usd: "240.00",
+                khr_market: "200000.00",
+                dining_usd: "155.00",
+                cash_coffee_khr: "75000.00",
+                transport_usd: "85.00",
+                utilities_usd: "120.00",
+                health_usd: "40.00",
+                shopping_usd: "130.00",
+                subs_usd: "38.00",
+            },
+            MonthPlan {
+                back: 11,
+                salary: "3300.00",
+                freelance: "520.00",
+                dividends: "98.00",
+                khr_side: "610000.00",
+                groceries_usd: "255.00",
+                khr_market: "215000.00",
+                dining_usd: "172.00",
+                cash_coffee_khr: "82000.00",
+                transport_usd: "92.00",
+                utilities_usd: "124.00",
+                health_usd: "65.00",
+                shopping_usd: "175.00",
+                subs_usd: "38.00",
+            },
+            MonthPlan {
+                back: 10,
+                salary: "3450.00",
+                freelance: "290.00",
+                dividends: "102.00",
+                khr_side: "520000.00",
+                groceries_usd: "260.00",
+                khr_market: "230000.00",
+                dining_usd: "148.00",
+                cash_coffee_khr: "70000.00",
+                transport_usd: "98.00",
+                utilities_usd: "118.00",
+                health_usd: "35.00",
+                shopping_usd: "120.00",
+                subs_usd: "40.00",
+            },
+            MonthPlan {
+                back: 9,
+                salary: "3450.00",
+                freelance: "680.00",
+                dividends: "105.00",
+                khr_side: "640000.00",
+                groceries_usd: "250.00",
+                khr_market: "225000.00",
+                dining_usd: "184.00",
+                cash_coffee_khr: "85000.00",
+                transport_usd: "88.00",
+                utilities_usd: "130.00",
+                health_usd: "125.00",
+                shopping_usd: "210.00",
+                subs_usd: "40.00",
+            },
+            MonthPlan {
+                back: 8,
+                salary: "3600.00",
+                freelance: "410.00",
+                dividends: "108.00",
+                khr_side: "590000.00",
+                groceries_usd: "270.00",
+                khr_market: "240000.00",
+                dining_usd: "162.00",
+                cash_coffee_khr: "78000.00",
+                transport_usd: "104.00",
+                utilities_usd: "132.00",
+                health_usd: "50.00",
+                shopping_usd: "140.00",
+                subs_usd: "42.00",
+            },
+            MonthPlan {
+                back: 7,
+                salary: "3600.00",
+                freelance: "740.00",
+                dividends: "110.00",
+                khr_side: "710000.00",
+                groceries_usd: "268.00",
+                khr_market: "235000.00",
+                dining_usd: "198.00",
+                cash_coffee_khr: "88000.00",
+                transport_usd: "96.00",
+                utilities_usd: "126.00",
+                health_usd: "55.00",
+                shopping_usd: "220.00",
+                subs_usd: "42.00",
+            },
+            MonthPlan {
                 back: 6,
                 salary: "3750.00",
                 freelance: "420.00",
-                dividends: "110.00",
+                dividends: "112.00",
                 khr_side: "680000.00",
-                groceries: "265.00",
+                groceries_usd: "265.00",
                 khr_market: "240000.00",
-                dining: "165.00",
-                transport: "92.00",
-                utilities: "128.00",
-                health: "45.00",
-                shopping: "145.00",
-                subs: "42.00",
+                dining_usd: "165.00",
+                cash_coffee_khr: "90000.00",
+                transport_usd: "92.00",
+                utilities_usd: "128.00",
+                health_usd: "45.00",
+                shopping_usd: "145.00",
+                subs_usd: "42.00",
             },
             MonthPlan {
                 back: 5,
@@ -325,14 +515,15 @@ fn main() -> AppResult<()> {
                 freelance: "840.00",
                 dividends: "124.00",
                 khr_side: "790000.00",
-                groceries: "290.00",
+                groceries_usd: "290.00",
                 khr_market: "210000.00",
-                dining: "215.00",
-                transport: "118.00",
-                utilities: "136.00",
-                health: "285.00",
-                shopping: "190.00",
-                subs: "42.00",
+                dining_usd: "215.00",
+                cash_coffee_khr: "95000.00",
+                transport_usd: "118.00",
+                utilities_usd: "136.00",
+                health_usd: "245.00",
+                shopping_usd: "190.00",
+                subs_usd: "42.00",
             },
             MonthPlan {
                 back: 4,
@@ -340,14 +531,15 @@ fn main() -> AppResult<()> {
                 freelance: "310.00",
                 dividends: "135.00",
                 khr_side: "620000.00",
-                groceries: "310.00",
+                groceries_usd: "310.00",
                 khr_market: "280000.00",
-                dining: "180.00",
-                transport: "144.00",
-                utilities: "154.00",
-                health: "60.00",
-                shopping: "340.00",
-                subs: "45.00",
+                dining_usd: "180.00",
+                cash_coffee_khr: "84000.00",
+                transport_usd: "144.00",
+                utilities_usd: "154.00",
+                health_usd: "60.00",
+                shopping_usd: "320.00",
+                subs_usd: "45.00",
             },
             MonthPlan {
                 back: 3,
@@ -355,14 +547,15 @@ fn main() -> AppResult<()> {
                 freelance: "1050.00",
                 dividends: "142.00",
                 khr_side: "940000.00",
-                groceries: "275.00",
+                groceries_usd: "275.00",
                 khr_market: "250000.00",
-                dining: "195.00",
-                transport: "105.00",
-                utilities: "132.00",
-                health: "75.00",
-                shopping: "160.00",
-                subs: "45.00",
+                dining_usd: "195.00",
+                cash_coffee_khr: "92000.00",
+                transport_usd: "105.00",
+                utilities_usd: "132.00",
+                health_usd: "75.00",
+                shopping_usd: "160.00",
+                subs_usd: "45.00",
             },
             MonthPlan {
                 back: 2,
@@ -370,14 +563,15 @@ fn main() -> AppResult<()> {
                 freelance: "560.00",
                 dividends: "158.00",
                 khr_side: "820000.00",
-                groceries: "305.00",
+                groceries_usd: "305.00",
                 khr_market: "295000.00",
-                dining: "248.00",
-                transport: "130.00",
-                utilities: "148.00",
-                health: "190.00",
-                shopping: "260.00",
-                subs: "48.00",
+                dining_usd: "248.00",
+                cash_coffee_khr: "110000.00",
+                transport_usd: "130.00",
+                utilities_usd: "148.00",
+                health_usd: "170.00",
+                shopping_usd: "250.00",
+                subs_usd: "48.00",
             },
             MonthPlan {
                 back: 1,
@@ -385,42 +579,45 @@ fn main() -> AppResult<()> {
                 freelance: "1240.00",
                 dividends: "168.00",
                 khr_side: "1100000.00",
-                groceries: "330.00",
+                groceries_usd: "330.00",
                 khr_market: "320000.00",
-                dining: "272.00",
-                transport: "112.00",
-                utilities: "142.00",
-                health: "55.00",
-                shopping: "410.00",
-                subs: "48.00",
+                dining_usd: "268.00",
+                cash_coffee_khr: "105000.00",
+                transport_usd: "112.00",
+                utilities_usd: "142.00",
+                health_usd: "55.00",
+                shopping_usd: "360.00",
+                subs_usd: "48.00",
             },
             MonthPlan {
                 back: 0,
                 salary: "4350.00",
-                freelance: "720.00",
+                freelance: "780.00",
                 dividends: "180.00",
-                khr_side: "860000.00",
-                groceries: "295.00",
+                khr_side: "880000.00",
+                groceries_usd: "290.00",
                 khr_market: "260000.00",
-                dining: "245.00",
-                transport: "96.00",
-                utilities: "115.00",
-                health: "120.00",
-                shopping: "178.00",
-                subs: "48.00",
+                dining_usd: "245.00",
+                cash_coffee_khr: "96000.00",
+                transport_usd: "96.00",
+                utilities_usd: "115.00",
+                health_usd: "95.00",
+                shopping_usd: "240.00",
+                subs_usd: "48.00",
             },
         ];
 
         for m in &months {
+            // Income via Phone App (ABA) & Index Portfolio
             post_tx(
                 conn,
                 DemoTx {
                     tx_type: "income",
-                    account_id: &checking.id,
+                    account_id: &aba_usd.id,
                     currency: "USD",
                     amount: m.salary,
                     occurred_on: date_in_month(today, m.back, 1),
-                    title: "Monthly Payroll Direct Deposit",
+                    title: "Monthly Salary Deposit",
                     category_id: &cat_salary,
                     necessity: "essential",
                     tags: &["payroll", "work"],
@@ -432,11 +629,11 @@ fn main() -> AppResult<()> {
                 conn,
                 DemoTx {
                     tx_type: "income",
-                    account_id: &checking.id,
+                    account_id: &aba_usd.id,
                     currency: "USD",
                     amount: m.freelance,
                     occurred_on: date_in_month(today, m.back, 10),
-                    title: "Product Advisory Retainer",
+                    title: "Freelance Design Retainer",
                     category_id: &cat_freelance,
                     necessity: "important",
                     tags: &["work", "consulting"],
@@ -452,7 +649,7 @@ fn main() -> AppResult<()> {
                     currency: "USD",
                     amount: m.dividends,
                     occurred_on: date_in_month(today, m.back, 14),
-                    title: "ETF Quarterly / Monthly Distribution",
+                    title: "ETF Monthly Distribution",
                     category_id: &cat_dividends,
                     necessity: "important",
                     tags: &["investing"],
@@ -464,11 +661,11 @@ fn main() -> AppResult<()> {
                 conn,
                 DemoTx {
                     tx_type: "income",
-                    account_id: &wallet_khr.id,
+                    account_id: &aba_khr.id,
                     currency: "KHR",
                     amount: m.khr_side,
                     occurred_on: date_in_month(today, m.back, 6),
-                    title: "Local Workshop Honorarium (KHR)",
+                    title: "Local Workshop Fee (KHR)",
                     category_id: &cat_freelance,
                     necessity: "important",
                     tags: &["khr", "work"],
@@ -477,12 +674,12 @@ fn main() -> AppResult<()> {
                 },
             )?;
 
-            // Monthly fixed & variable expenses
+            // Expenses spread across Phone App, Physical Card, and Manual Cash
             post_tx(
                 conn,
                 DemoTx {
                     tx_type: "expense",
-                    account_id: &checking.id,
+                    account_id: &aba_usd.id,
                     currency: "USD",
                     amount: "750.00",
                     occurred_on: date_in_month(today, m.back, 2),
@@ -498,14 +695,14 @@ fn main() -> AppResult<()> {
                 conn,
                 DemoTx {
                     tx_type: "expense",
-                    account_id: &checking.id,
+                    account_id: &card_usd.id,
                     currency: "USD",
-                    amount: m.groceries,
+                    amount: m.groceries_usd,
                     occurred_on: date_in_month(today, m.back, 5),
                     title: "Supermarket & Fresh Produce",
                     category_id: &cat_groceries,
                     necessity: "essential",
-                    tags: &["food"],
+                    tags: &["food", "card"],
                     status: "completed",
                     merchant: Some("Aeon Supermarket"),
                 },
@@ -514,14 +711,14 @@ fn main() -> AppResult<()> {
                 conn,
                 DemoTx {
                     tx_type: "expense",
-                    account_id: &wallet_khr.id,
+                    account_id: &cash_khr.id,
                     currency: "KHR",
                     amount: m.khr_market,
                     occurred_on: date_in_month(today, m.back, 7),
                     title: "Morning Market Groceries",
                     category_id: &cat_groceries,
                     necessity: "essential",
-                    tags: &["food", "khr"],
+                    tags: &["food", "khr", "cash"],
                     status: "completed",
                     merchant: Some("Russian Market"),
                 },
@@ -530,41 +727,57 @@ fn main() -> AppResult<()> {
                 conn,
                 DemoTx {
                     tx_type: "expense",
-                    account_id: &visa.id,
+                    account_id: &visa_credit.id,
                     currency: "USD",
-                    amount: m.dining,
+                    amount: m.dining_usd,
                     occurred_on: date_in_month(today, m.back, 9),
-                    title: "Coffee Roasters & Dinner Out",
+                    title: "Dinner Out & Weekend Bistro",
                     category_id: &cat_dining,
                     necessity: "lifestyle",
                     tags: &["food", "social"],
                     status: "completed",
-                    merchant: Some("Brown Coffee & Bistro"),
+                    merchant: Some("Bistro Langka"),
                 },
             )?;
             post_tx(
                 conn,
                 DemoTx {
                     tx_type: "expense",
-                    account_id: &checking.id,
-                    currency: "USD",
-                    amount: m.transport,
+                    account_id: &aba_khr.id,
+                    currency: "KHR",
+                    amount: m.cash_coffee_khr,
                     occurred_on: date_in_month(today, m.back, 11),
-                    title: "City Transit & Fuel Top-up",
+                    title: "KHQR Coffee & Bakery",
+                    category_id: &cat_dining,
+                    necessity: "lifestyle",
+                    tags: &["coffee", "khqr"],
+                    status: "completed",
+                    merchant: Some("Brown Coffee"),
+                },
+            )?;
+            post_tx(
+                conn,
+                DemoTx {
+                    tx_type: "expense",
+                    account_id: &cash_usd.id,
+                    currency: "USD",
+                    amount: m.transport_usd,
+                    occurred_on: date_in_month(today, m.back, 12),
+                    title: "Fuel & PassApp Rides",
                     category_id: &cat_transport,
                     necessity: "essential",
-                    tags: &["commute"],
+                    tags: &["commute", "cash"],
                     status: "completed",
-                    merchant: Some("PassApp / Total"),
+                    merchant: Some("Total / PassApp"),
                 },
             )?;
             post_tx(
                 conn,
                 DemoTx {
                     tx_type: "expense",
-                    account_id: &checking.id,
+                    account_id: &aba_usd.id,
                     currency: "USD",
-                    amount: m.utilities,
+                    amount: m.utilities_usd,
                     occurred_on: date_in_month(today, m.back, 8),
                     title: "Electricity, Water & Fiber",
                     category_id: &cat_utilities,
@@ -578,14 +791,14 @@ fn main() -> AppResult<()> {
                 conn,
                 DemoTx {
                     tx_type: "expense",
-                    account_id: &checking.id,
-                    currency: "USD",
-                    amount: m.health,
-                    occurred_on: date_in_month(today, m.back, 12),
-                    title: "Pharmacy & Dental Checkup",
+                    account_id: &card_khr.id,
+                    currency: "KHR",
+                    amount: "85000.00",
+                    occurred_on: date_in_month(today, m.back, 13),
+                    title: "Pharmacy & Essentials (Card KHR)",
                     category_id: &cat_health,
                     necessity: "important",
-                    tags: &["health"],
+                    tags: &["health", "khr", "card"],
                     status: "completed",
                     merchant: Some("Ucare Pharmacy"),
                 },
@@ -594,10 +807,26 @@ fn main() -> AppResult<()> {
                 conn,
                 DemoTx {
                     tx_type: "expense",
-                    account_id: &visa.id,
+                    account_id: &aba_usd.id,
                     currency: "USD",
-                    amount: m.shopping,
-                    occurred_on: date_in_month(today, m.back, 13),
+                    amount: m.health_usd,
+                    occurred_on: date_in_month(today, m.back, 15),
+                    title: "Clinic & Dental Visit",
+                    category_id: &cat_health,
+                    necessity: "important",
+                    tags: &["health"],
+                    status: "completed",
+                    merchant: Some("Royal Phnom Penh Clinic"),
+                },
+            )?;
+            post_tx(
+                conn,
+                DemoTx {
+                    tx_type: "expense",
+                    account_id: &visa_credit.id,
+                    currency: "USD",
+                    amount: m.shopping_usd,
+                    occurred_on: date_in_month(today, m.back, 16),
                     title: "Home Gear & Apparel",
                     category_id: &cat_shopping,
                     necessity: "lifestyle",
@@ -610,9 +839,9 @@ fn main() -> AppResult<()> {
                 conn,
                 DemoTx {
                     tx_type: "expense",
-                    account_id: &checking.id,
+                    account_id: &aba_usd.id,
                     currency: "USD",
-                    amount: m.subs,
+                    amount: m.subs_usd,
                     occurred_on: date_in_month(today, m.back, 4),
                     title: "Cloud Storage, Music & Dev Tools",
                     category_id: &cat_subs,
@@ -623,12 +852,12 @@ fn main() -> AppResult<()> {
                 },
             )?;
 
-            // Credit card statement settlement each month to keep Visa balance healthy
+            // Monthly transfers keeping all 3 storage buckets topped up cleanly
             create_transfer(
                 conn,
                 CreateTransferInput {
-                    source_account_id: checking.id.clone(),
-                    destination_account_id: visa.id.clone(),
+                    source_account_id: aba_usd.id.clone(),
+                    destination_account_id: visa_credit.id.clone(),
                     source_amount: "320.00".into(),
                     destination_amount: Some("320.00".into()),
                     rate: Some("1.0".into()),
@@ -636,20 +865,160 @@ fn main() -> AppResult<()> {
                     transfer_fee: None,
                     transfer_fee_category_id: None,
                     conversion_fee_category_id: None,
-                    occurred_on: date_in_month(today, m.back, 14)
+                    occurred_on: date_in_month(today, m.back, 17)
                         .format("%Y-%m-%d")
                         .to_string(),
-                    notes: Some("Monthly Visa balance payment".into()),
+                    notes: Some("Monthly Visa bill settlement".into()),
+                },
+            )?;
+            create_transfer(
+                conn,
+                CreateTransferInput {
+                    source_account_id: aba_usd.id.clone(),
+                    destination_account_id: card_usd.id.clone(),
+                    source_amount: "300.00".into(),
+                    destination_amount: Some("300.00".into()),
+                    rate: Some("1.0".into()),
+                    reference_rate: None,
+                    transfer_fee: None,
+                    transfer_fee_category_id: None,
+                    conversion_fee_category_id: None,
+                    occurred_on: date_in_month(today, m.back, 3)
+                        .format("%Y-%m-%d")
+                        .to_string(),
+                    notes: Some("Top-up ACLEDA physical debit card".into()),
+                },
+            )?;
+            create_transfer(
+                conn,
+                CreateTransferInput {
+                    source_account_id: aba_usd.id.clone(),
+                    destination_account_id: cash_usd.id.clone(),
+                    source_amount: "120.00".into(),
+                    destination_amount: Some("120.00".into()),
+                    rate: Some("1.0".into()),
+                    reference_rate: None,
+                    transfer_fee: None,
+                    transfer_fee_category_id: None,
+                    conversion_fee_category_id: None,
+                    occurred_on: date_in_month(today, m.back, 4)
+                        .format("%Y-%m-%d")
+                        .to_string(),
+                    notes: Some("ATM cash withdrawal to wallet".into()),
+                },
+            )?;
+            create_transfer(
+                conn,
+                CreateTransferInput {
+                    source_account_id: aba_khr.id.clone(),
+                    destination_account_id: cash_khr.id.clone(),
+                    source_amount: "300000.00".into(),
+                    destination_amount: Some("300000.00".into()),
+                    rate: Some("1.0".into()),
+                    reference_rate: None,
+                    transfer_fee: None,
+                    transfer_fee_category_id: None,
+                    conversion_fee_category_id: None,
+                    occurred_on: date_in_month(today, m.back, 6)
+                        .format("%Y-%m-%d")
+                        .to_string(),
+                    notes: Some("ATM Riel withdrawal to wallet".into()),
+                },
+            )?;
+            create_transfer(
+                conn,
+                CreateTransferInput {
+                    source_account_id: aba_khr.id.clone(),
+                    destination_account_id: card_khr.id.clone(),
+                    source_amount: "120000.00".into(),
+                    destination_amount: Some("120000.00".into()),
+                    rate: Some("1.0".into()),
+                    reference_rate: None,
+                    transfer_fee: None,
+                    transfer_fee_category_id: None,
+                    conversion_fee_category_id: None,
+                    occurred_on: date_in_month(today, m.back, 7)
+                        .format("%Y-%m-%d")
+                        .to_string(),
+                    notes: Some("Top-up ACLEDA physical card (KHR)".into()),
                 },
             )?;
         }
 
-        // Pending current-month bills & automated investments
+        // Extra recent entries in the last 7 days so Dashboard "Week" filter is lively
         post_tx(
             conn,
             DemoTx {
                 tx_type: "expense",
-                account_id: &checking.id,
+                account_id: &cash_khr.id,
+                currency: "KHR",
+                amount: "32000.00",
+                occurred_on: recent_day(today, 2, first_date),
+                title: "Morning Noodle & Iced Coffee",
+                category_id: &cat_dining,
+                necessity: "lifestyle",
+                tags: &["food", "cash", "khr"],
+                status: "completed",
+                merchant: Some("Local Cafe"),
+            },
+        )?;
+        post_tx(
+            conn,
+            DemoTx {
+                tx_type: "expense",
+                account_id: &aba_khr.id,
+                currency: "KHR",
+                amount: "45000.00",
+                occurred_on: recent_day(today, 1, first_date),
+                title: "Tuk-tuk & Errands (KHQR)",
+                category_id: &cat_transport,
+                necessity: "essential",
+                tags: &["commute", "khqr"],
+                status: "completed",
+                merchant: Some("Grab / PassApp"),
+            },
+        )?;
+
+        // Split transaction showcasing multi-category breakdown
+        create_transaction(
+            conn,
+            CreateTransactionInput {
+                transaction_type: "expense".into(),
+                account_id: card_usd.id.clone(),
+                amount: "84.50".into(),
+                currency: Some("USD".into()),
+                occurred_on: recent_day(today, 3, first_date)
+                    .format("%Y-%m-%d")
+                    .to_string(),
+                title: "Aeon Mall Combined Run".into(),
+                category_id: None,
+                splits: Some(vec![
+                    SplitInput {
+                        category_id: cat_groceries.clone(),
+                        amount: "54.50".into(),
+                        memo: Some("Fresh groceries".into()),
+                    },
+                    SplitInput {
+                        category_id: cat_shopping.clone(),
+                        amount: "30.00".into(),
+                        memo: Some("Household supplies".into()),
+                    },
+                ]),
+                tags: Some(vec!["split".into(), "card".into()]),
+                necessity: Some("essential".into()),
+                status: Some("completed".into()),
+                description: None,
+                notes: Some("Demo split transaction".into()),
+                merchant: Some("Aeon Mall".into()),
+            },
+        )?;
+
+        // Pending bill + cross-currency FX transfer + investment contribution
+        post_tx(
+            conn,
+            DemoTx {
+                tx_type: "expense",
+                account_id: &aba_usd.id,
                 currency: "USD",
                 amount: "135.00",
                 occurred_on: today,
@@ -665,24 +1034,24 @@ fn main() -> AppResult<()> {
         create_transfer(
             conn,
             CreateTransferInput {
-                source_account_id: checking.id.clone(),
-                destination_account_id: wallet_khr.id.clone(),
+                source_account_id: aba_usd.id.clone(),
+                destination_account_id: aba_khr.id.clone(),
                 source_amount: "250.00".into(),
                 destination_amount: Some("1025000.00".into()),
                 rate: Some("4100".into()),
                 reference_rate: Some("4100".into()),
-                transfer_fee: Some("1.50".into()),
+                transfer_fee: Some("1.00".into()),
                 transfer_fee_category_id: Some(cat_utilities.clone()),
                 conversion_fee_category_id: None,
-                occurred_on: date_in_month(today, 1, 15).format("%Y-%m-%d").to_string(),
-                notes: Some("FX conversion to Wing KHR Wallet".into()),
+                occurred_on: date_in_month(today, 1, 18).format("%Y-%m-%d").to_string(),
+                notes: Some("FX conversion USD -> KHR inside ABA app".into()),
             },
         )?;
 
         create_transfer(
             conn,
             CreateTransferInput {
-                source_account_id: checking.id.clone(),
+                source_account_id: aba_usd.id.clone(),
                 destination_account_id: portfolio.id.clone(),
                 source_amount: "450.00".into(),
                 destination_amount: Some("450.00".into()),
@@ -696,7 +1065,9 @@ fn main() -> AppResult<()> {
             },
         )?;
 
-        // Current-month Budgets (mix of healthy, near-threshold, and over-budget)
+        // ------------------------------------------------------------------
+        // Budgets (mix of healthy, near threshold, and 1 over-budget alert)
+        // ------------------------------------------------------------------
         let month_start = date_in_month(today, 0, 1).format("%Y-%m-%d").to_string();
         for (name, cat_id, amount, currency, rollover, flexible) in [
             (
@@ -720,7 +1091,7 @@ fn main() -> AppResult<()> {
             (
                 "Shopping & Gear",
                 &cat_shopping,
-                "200.00",
+                "250.00",
                 "USD",
                 false,
                 true,
@@ -754,7 +1125,9 @@ fn main() -> AppResult<()> {
             )?;
         }
 
-        // Savings Goals (linked account + earmark allocations)
+        // ------------------------------------------------------------------
+        // Savings Goals (USD + KHR targets with linked account & earmarks)
+        // ------------------------------------------------------------------
         create_savings_goal(
             conn,
             CreateSavingsGoalInput {
@@ -777,7 +1150,7 @@ fn main() -> AppResult<()> {
                 target_date: Some((today + Duration::days(240)).format("%Y-%m-%d").to_string()),
                 linked_account_id: None,
                 strategy: Some("earmark".into()),
-                notes: Some("Flights, rail pass, and Kyoto lodging reserve".into()),
+                notes: Some("Flights, rail pass, and Kyoto lodging".into()),
             },
         )?;
         record_savings_contribution(
@@ -786,14 +1159,14 @@ fn main() -> AppResult<()> {
             RecordContributionInput {
                 kind: "earmark".into(),
                 amount: "1450.00".into(),
-                account_id: checking.id.clone(),
+                account_id: aba_usd.id.clone(),
                 transfer_transaction_id: None,
                 occurred_on: Some(date_in_month(today, 1, 18).format("%Y-%m-%d").to_string()),
-                note: Some("Reserved bonus & Q4 travel allocation".into()),
+                note: Some("Reserved bonus & travel fund".into()),
             },
         )?;
 
-        let desk_goal = create_savings_goal(
+        let laptop_goal = create_savings_goal(
             conn,
             CreateSavingsGoalInput {
                 name: "Workstation Display Upgrade".into(),
@@ -802,43 +1175,141 @@ fn main() -> AppResult<()> {
                 target_date: Some((today + Duration::days(120)).format("%Y-%m-%d").to_string()),
                 linked_account_id: None,
                 strategy: Some("earmark".into()),
-                notes: Some("HiDPI monitor & Thunderbolt dock".into()),
+                notes: Some("HiDPI monitor & USB-C dock".into()),
             },
         )?;
         record_savings_contribution(
             conn,
-            &desk_goal.id,
+            &laptop_goal.id,
             RecordContributionInput {
                 kind: "earmark".into(),
                 amount: "1050.00".into(),
-                account_id: checking.id.clone(),
+                account_id: aba_usd.id.clone(),
                 transfer_transaction_id: None,
                 occurred_on: Some(date_in_month(today, 0, 9).format("%Y-%m-%d").to_string()),
                 note: Some("Monthly hardware reserve".into()),
             },
         )?;
 
-        // Personal Auto Loan with disbursement, accrued interest, and 3 repayments
-        let loan = create_liability(
+        let khr_goal = create_savings_goal(
+            conn,
+            CreateSavingsGoalInput {
+                name: "Khmer New Year Family Fund".into(),
+                target_amount: "2000000.00".into(),
+                currency: "KHR".into(),
+                target_date: Some((today + Duration::days(110)).format("%Y-%m-%d").to_string()),
+                linked_account_id: None,
+                strategy: Some("earmark".into()),
+                notes: Some("Gifts, travel & family dinner reserve".into()),
+            },
+        )?;
+        record_savings_contribution(
+            conn,
+            &khr_goal.id,
+            RecordContributionInput {
+                kind: "earmark".into(),
+                amount: "1200000.00".into(),
+                account_id: aba_khr.id.clone(),
+                transfer_transaction_id: None,
+                occurred_on: Some(date_in_month(today, 0, 7).format("%Y-%m-%d").to_string()),
+                note: Some("Set aside from workshop fee".into()),
+            },
+        )?;
+
+        // ------------------------------------------------------------------
+        // Borrow & Lend (0% friendly loans BOTH ways + 1 optional bank loan)
+        // ------------------------------------------------------------------
+        let mom_borrow = create_liability(
             conn,
             CreateLiabilityInput {
-                name: "Honda Civic Loan".into(),
-                direction: None,
-                original_principal: "4200.00".into(),
+                name: "Borrowed from Mom".into(),
+                direction: Some("borrow".into()),
+                original_principal: "350.00".into(),
+                currency: "USD".into(),
+                liability_type: Some("family_loan".into()),
+                interest_rate: None,
+                interest_type: Some("none".into()),
+                lender: Some("Mom".into()),
+                due_day: Some(25),
+                next_due_date: Some((today + Duration::days(20)).format("%Y-%m-%d").to_string()),
+                linked_account_id: Some(aba_usd.id.clone()),
+                initial_disbursement_account_id: None,
+                disbursement_date: None,
+                notes: Some("0% friendly family borrow — pay back anytime".into()),
+            },
+        )?;
+        record_debt_repayment(
+            conn,
+            &mom_borrow.id,
+            RecordRepaymentInput {
+                paying_account_id: aba_usd.id.clone(),
+                principal_amount: "100.00".into(),
+                interest_amount: Some("0.00".into()),
+                fee_amount: Some("0.00".into()),
+                paid_on: Some(date_in_month(today, 0, 6).format("%Y-%m-%d").to_string()),
+                note: Some("First partial return to Mom".into()),
+            },
+        )?;
+
+        create_liability(
+            conn,
+            CreateLiabilityInput {
+                name: "Lunch & Moto Repair — Dara".into(),
+                direction: Some("lend".into()),
+                original_principal: "120.00".into(),
+                currency: "USD".into(),
+                liability_type: Some("family_loan".into()),
+                interest_rate: None,
+                interest_type: Some("none".into()),
+                lender: Some("Dara".into()),
+                due_day: None,
+                next_due_date: Some((today + Duration::days(15)).format("%Y-%m-%d").to_string()),
+                linked_account_id: Some(aba_usd.id.clone()),
+                initial_disbursement_account_id: None,
+                disbursement_date: None,
+                notes: Some("0% friendly lend — waiting for Dara to pay back".into()),
+            },
+        )?;
+
+        create_liability(
+            conn,
+            CreateLiabilityInput {
+                name: "Urgent Cash — Sokha".into(),
+                direction: Some("lend".into()),
+                original_principal: "200000.00".into(),
+                currency: "KHR".into(),
+                liability_type: Some("family_loan".into()),
+                interest_rate: None,
+                interest_type: Some("none".into()),
+                lender: Some("Sokha".into()),
+                due_day: None,
+                next_due_date: Some((today + Duration::days(10)).format("%Y-%m-%d").to_string()),
+                linked_account_id: Some(cash_khr.id.clone()),
+                initial_disbursement_account_id: None,
+                disbursement_date: None,
+                notes: Some("0% friendly lend in Riel — waiting for return".into()),
+            },
+        )?;
+
+        let moto_loan = create_liability(
+            conn,
+            CreateLiabilityInput {
+                name: "Honda Moto Installment".into(),
+                direction: Some("borrow".into()),
+                original_principal: "1800.00".into(),
                 currency: "USD".into(),
                 liability_type: Some("personal_loan".into()),
                 interest_rate: Some("7.5".into()),
                 interest_type: Some("compound".into()),
-                lender: Some("ACLEDA Auto Finance".into()),
+                lender: Some("ACLEDA Finance".into()),
                 due_day: Some(15),
                 next_due_date: Some((today + Duration::days(14)).format("%Y-%m-%d").to_string()),
-                linked_account_id: Some(checking.id.clone()),
-                initial_disbursement_account_id: Some(checking.id.clone()),
+                linked_account_id: Some(aba_usd.id.clone()),
+                initial_disbursement_account_id: Some(aba_usd.id.clone()),
                 disbursement_date: Some(date_in_month(today, 3, 2).format("%Y-%m-%d").to_string()),
-                notes: Some("36-month fixed installment schedule".into()),
+                notes: Some("24-month fixed installment loan".into()),
             },
         )?;
-
         for back in [2, 1, 0] {
             let p_start = date_in_month(today, back + 1, 1)
                 .format("%Y-%m-%d")
@@ -846,22 +1317,22 @@ fn main() -> AppResult<()> {
             let p_end = date_in_month(today, back, 1).format("%Y-%m-%d").to_string();
             record_accrued_interest(
                 conn,
-                &loan.id,
+                &moto_loan.id,
                 RecordAccruedInterestInput {
-                    amount: Some("24.50".into()),
+                    amount: Some("11.25".into()),
                     period_start: p_start,
                     period_end: p_end,
-                    note: Some("Monthly accrued loan interest".into()),
+                    note: Some("Monthly accrued interest".into()),
                 },
             )?;
             record_debt_repayment(
                 conn,
-                &loan.id,
+                &moto_loan.id,
                 RecordRepaymentInput {
-                    paying_account_id: checking.id.clone(),
-                    principal_amount: "320.00".into(),
-                    interest_amount: Some("24.50".into()),
-                    fee_amount: Some("2.00".into()),
+                    paying_account_id: aba_usd.id.clone(),
+                    principal_amount: "150.00".into(),
+                    interest_amount: Some("11.25".into()),
+                    fee_amount: Some("1.00".into()),
                     paid_on: Some(
                         date_in_month(today, back, 12)
                             .format("%Y-%m-%d")
@@ -872,7 +1343,9 @@ fn main() -> AppResult<()> {
             )?;
         }
 
-        // Upcoming recurring obligations for Safe-to-Spend Waterfall breakdown
+        // ------------------------------------------------------------------
+        // Recurring obligations (Safe-to-Spend Waterfall)
+        // ------------------------------------------------------------------
         create_recurring_obligation(
             conn,
             CreateRecurringObligationInput {
@@ -880,7 +1353,7 @@ fn main() -> AppResult<()> {
                 kind: Some("bill".into()),
                 amount: "750.00".into(),
                 currency_code: "USD".into(),
-                account: Some(checking.id.clone()),
+                account: Some(aba_usd.id.clone()),
                 category: Some(cat_housing),
                 cadence: Some("monthly".into()),
                 next_due_date: (today + Duration::days(18)).format("%Y-%m-%d").to_string(),
@@ -896,7 +1369,7 @@ fn main() -> AppResult<()> {
                 kind: Some("subscription".into()),
                 amount: "45.00".into(),
                 currency_code: "USD".into(),
-                account: Some(checking.id.clone()),
+                account: Some(aba_usd.id.clone()),
                 category: Some(cat_subs),
                 cadence: Some("monthly".into()),
                 next_due_date: (today + Duration::days(10)).format("%Y-%m-%d").to_string(),
@@ -908,17 +1381,17 @@ fn main() -> AppResult<()> {
         create_recurring_obligation(
             conn,
             CreateRecurringObligationInput {
-                name: "Monthly Index Auto-Save".into(),
+                name: "Monthly ETF Auto-Save".into(),
                 kind: Some("savings_plan".into()),
                 amount: "350.00".into(),
                 currency_code: "USD".into(),
-                account: Some(checking.id.clone()),
+                account: Some(aba_usd.id.clone()),
                 category: None,
                 cadence: Some("monthly".into()),
                 next_due_date: (today + Duration::days(20)).format("%Y-%m-%d").to_string(),
                 is_reserved: Some(true),
                 auto_post: Some(false),
-                notes: Some("Automated monthly ETF transfer plan".into()),
+                notes: Some("Automated monthly investment plan".into()),
             },
         )?;
 
@@ -935,8 +1408,8 @@ fn main() -> AppResult<()> {
             },
         )?;
 
-        // Materialize historical Net Worth snapshots across all 7 months
-        for back in (0..=6).rev() {
+        // Materialize historical Net Worth snapshots across all 13 months
+        for back in (0..=MONTHS_BACK).rev() {
             let (year, month) = shift_month_back(today, back);
             let snap_date = if back == 0 {
                 today
@@ -971,7 +1444,7 @@ fn main() -> AppResult<()> {
         let cf_rep = get_cash_flow_report(
             conn,
             &ReportParams {
-                start: Some(date_in_month(today, 6, 1).format("%Y-%m-%d").to_string()),
+                start: Some(first_date.format("%Y-%m-%d").to_string()),
                 end: Some(today.format("%Y-%m-%d").to_string()),
                 currency: Some("USD".into()),
                 kind: None,
@@ -980,11 +1453,17 @@ fn main() -> AppResult<()> {
         )?;
 
         println!("============================================================");
-        println!("XakuFinance Demo Seed Completed Successfully");
+        println!("XakuFinance Demo Seed Completed Successfully (New Design)");
         println!("============================================================");
         println!("Data directory   : {}", root.display());
         println!("Workspace        : Xaku Demo Workspace (USD + KHR)");
-        println!("Accounts         : 5 (Checking, Wing KHR, Emergency, Portfolio, Visa)");
+        println!(
+            "Money Accounts   : 9 (Phone USD/KHR, Card USD/KHR, Cash USD/KHR, Emergency, Portfolio, Visa)"
+        );
+        println!("Borrow & Lend    : 4 (Mom 0% borrow, Dara 0% lend, Sokha 0% KHR lend, Honda loan)");
+        println!(
+            "Savings Goals    : 4 (Emergency, Japan Trip, Display Upgrade, Khmer New Year KHR)"
+        );
         println!(
             "Ledger entries   : {} balanced (0 drift)",
             recon.checked_entries
@@ -1004,7 +1483,7 @@ fn main() -> AppResult<()> {
             dash.safe_to_spend.display, dash.safe_to_spend.currency
         );
         println!(
-            "7-Month CashFlow : Income {} | Expense {} | Net {} ({} buckets)",
+            "13-Mo CashFlow   : Income {} | Expense {} | Net {} ({} buckets)",
             cf_rep
                 .totals
                 .get("inflows")
