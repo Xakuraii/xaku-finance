@@ -23,6 +23,7 @@ export interface Liability {
   next_due_date: string | null;
   linked_account_id: string | null;
   linked_account_name: string | null;
+  funding_mode?: "from_system" | "direct_opening";
   ledger_account_id: string;
   status: "active" | "paid_off" | "archived";
   is_archived: boolean;
@@ -43,6 +44,7 @@ export interface CreateLiabilityPayload {
   due_day?: number | null;
   next_due_date?: string | null;
   linked_account_id?: string | null;
+  funding_mode?: "from_system" | "direct_opening";
   initial_disbursement_account_id?: string | null;
   disbursement_date?: string | null;
   notes?: string | null;
@@ -105,6 +107,7 @@ export interface UpdateLiabilityPayload {
   due_day?: number | null;
   next_due_date?: string | null;
   status?: string;
+  funding_mode?: "from_system" | "direct_opening";
   notes?: string | null;
 }
 

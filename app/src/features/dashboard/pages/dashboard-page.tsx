@@ -13,7 +13,6 @@ import {
   ArrowUpRight,
   ArrowDownLeft,
   ArrowDownRight,
-  Minus,
   Landmark,
   Smartphone,
   CreditCard,
@@ -249,6 +248,14 @@ export const DashboardPage: React.FC = () => {
   }
 
   const renderHeadlineWidget = (key: string) => {
+    const periodInflowStr = dashboard.cash_flow?.table?.[0]?.amount || "0.00";
+    const periodOutflowStr = dashboard.cash_flow?.table?.[1]?.amount || "0.00";
+    const periodNetStr = dashboard.cash_flow?.table?.[2]?.amount || "0.00";
+    const periodInflowDual = getDualSummary(periodInflowStr, dashboard.currency);
+    const periodOutflowDual = getDualSummary(periodOutflowStr, dashboard.currency);
+    const periodNetDual = getDualSummary(periodNetStr, dashboard.currency);
+    const periodNetNum = parseNullableNumber(periodNetStr) ?? 0;
+
     switch (key) {
       case "total_balance": {
         const total = dashboard.converted_total;
@@ -276,6 +283,17 @@ export const DashboardPage: React.FC = () => {
               )
             }
             secondaryValue={totalDual ? totalDual.secondary : "—"}
+            delta={
+              <span
+                className={cn(
+                  "font-tabular font-semibold",
+                  periodNetNum >= 0 ? "text-[var(--positive)]" : "text-[var(--negative)]"
+                )}
+              >
+                {periodNetNum >= 0 ? "+" : ""}
+                {periodNetDual.primary}
+              </span>
+            }
             sparkline={
               sparklines.assetValues.length >= 2 ? (
                 <KpiSparkline
@@ -298,7 +316,6 @@ export const DashboardPage: React.FC = () => {
         const nw = dashboard.net_worth;
         const nwDual =
           nw && !nw.conversion_unavailable ? getDualSummary(nw.amount, nw.currency) : null;
-        const change = nw?.change;
         return (
           <MetricCard
             key="net_worth"
@@ -320,35 +337,16 @@ export const DashboardPage: React.FC = () => {
             }
             secondaryValue={nwDual ? nwDual.secondary : "—"}
             delta={
-              change ? (
-                <span
-                  className={cn(
-                    "inline-flex items-center gap-0.5 font-tabular font-medium",
-                    change.direction === "up"
-                      ? "text-[var(--positive)]"
-                      : change.direction === "down"
-                      ? "text-[var(--negative)]"
-                      : "text-[var(--text-muted)]"
-                  )}
-                >
-                  {change.direction === "up" ? (
-                    <TrendingUp className="w-3 h-3" />
-                  ) : change.direction === "down" ? (
-                    <TrendingDown className="w-3 h-3" />
-                  ) : (
-                    <Minus className="w-3 h-3" />
-                  )}
-                  {change.amount}
-                </span>
-              ) : undefined
+              <span className="font-tabular font-semibold text-[var(--positive)]">
+                +{periodInflowDual.primary}
+              </span>
             }
             hint={
               nw && !nw.conversion_unavailable
-                ? t("Assets {assets} · Liabilities {liabilities}", {
+                ? t("Income this period · Assets {assets}", {
                     assets: nw.assets,
-                    liabilities: nw.liabilities,
                   })
-                : undefined
+                : t("Income this period")
             }
             sparkline={
               sparklines.netWorthValues.length >= 2 ? (
@@ -363,14 +361,6 @@ export const DashboardPage: React.FC = () => {
                   ariaLabel={t("Net worth trajectory")}
                 />
               ) : undefined
-            }
-            footer={
-              <Link
-                to="/app/analytics"
-                className="text-[11px] text-[var(--accent-text)] hover:underline font-medium shrink-0"
-              >
-                {t("Trends")}
-              </Link>
             }
           />
         );
@@ -392,6 +382,11 @@ export const DashboardPage: React.FC = () => {
             icon={<ShieldCheck className="w-4 h-4" />}
             value={safeDual.primary}
             secondaryValue={safeDual.secondary}
+            delta={
+              <span className="font-tabular font-semibold text-[var(--negative)]">
+                {periodOutflowDual.primary}
+              </span>
+            }
             sparkline={
               sparklines.netCashValues.length >= 2 ? (
                 <KpiSparkline
@@ -401,7 +396,7 @@ export const DashboardPage: React.FC = () => {
                 />
               ) : undefined
             }
-            hint={t("After subtracting upcoming obligations")}
+            hint={t("Spent in selected period")}
           />
         );
       }
@@ -413,6 +408,16 @@ export const DashboardPage: React.FC = () => {
         );
         const isOver = dashboard.daily_allowance?.state === "over_budget";
         const remainingDays = dashboard.daily_allowance?.remaining_days || 0;
+        const periodDays = Math.max(
+          1,
+          Math.round(
+            (new Date(dashboard.period.end).getTime() -
+              new Date(dashboard.period.start).getTime()) /
+              86_400_000
+          ) + 1
+        );
+        const avgSpentPerDay = Math.abs(parseNullableNumber(periodOutflowStr) ?? 0) / periodDays;
+        const avgDual = getDualSummary(avgSpentPerDay.toFixed(2), dashboard.currency);
         return (
           <MetricCard
             key="daily_allowance"
@@ -430,6 +435,11 @@ export const DashboardPage: React.FC = () => {
               </span>
             }
             secondaryValue={t("{amount} / day", { amount: dailyDual.secondary })}
+            delta={
+              <span className="font-tabular font-medium text-[var(--text-secondary)]">
+                {t("Avg {amount}/d", { amount: avgDual.primary })}
+              </span>
+            }
             sparkline={
               sparklines.expenseValues.length >= 2 ? (
                 <KpiSparkline

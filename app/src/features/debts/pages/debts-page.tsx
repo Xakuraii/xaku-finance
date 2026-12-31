@@ -152,7 +152,7 @@ export const DebtsPage: React.FC = () => {
               ]}
               ariaLabel={t("Filter liabilities")}
             />
-            <Button
+        <Button
               variant="primary"
               size="md"
               onClick={() => setCreateOpen(true)}
@@ -283,9 +283,9 @@ export const DebtsPage: React.FC = () => {
       <ConfirmDialog
         open={Boolean(confirmArchiveTarget)}
         onOpenChange={(open) => !open && setConfirmArchiveTarget(null)}
-        title={t('Archive liability "{name}"?', { name: confirmArchiveTarget?.name ?? "" })}
-        description={t("Archived liabilities remain in your double-entry ledger history and can be restored anytime.")}
-        confirmLabel={t("Archive Liability")}
+        title={t('Delete / remove "{name}"?', { name: confirmArchiveTarget?.name ?? "" })}
+        description={t("Strict warning: removing this Borrow & Lend record hides it from your net position and active balances. You can restore it from Archived anytime.")}
+        confirmLabel={t("Delete Record")}
         tone="danger"
         loading={archiveMutation.isPending}
         onConfirm={() => confirmArchiveTarget && archiveMutation.mutate(confirmArchiveTarget.id)}

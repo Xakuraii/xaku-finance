@@ -40,6 +40,7 @@ export const TransactionsPage: React.FC = () => {
   const [exportError, setExportError] = useState<string | null>(null);
   const [selectedTx, setSelectedTx] = useState<Transaction | null>(null);
   const [txToDelete, setTxToDelete] = useState<Transaction | null>(null);
+  const [deleteAck, setDeleteAck] = useState(false);
   const initialType = searchParams.get("type");
   const [txType, setTxType] = useState<"" | "expense" | "income" | "transfer">(
     initialType === "expense" || initialType === "income" || initialType === "transfer"
@@ -458,26 +459,60 @@ export const TransactionsPage: React.FC = () => {
       <ConfirmDialog
         open={Boolean(txToDelete)}
         onOpenChange={(open) => {
-          if (!open) setTxToDelete(null);
+          if (!open) {
+            setTxToDelete(null);
+            setDeleteAck(false);
+          }
         }}
-        title={t("Delete transaction?")}
+        title={
+          txToDelete?.status === "completed"
+            ? t("Warning: Delete completed transaction?")
+            : t("Delete transaction?")
+        }
         description={
           txToDelete
-            ? t(
-                'Remove "{title}" ({amount} {currency})? Its journal posting will be reversed so your account balance updates automatically.',
-                {
-                  title: txToDelete.title,
-                  amount: txToDelete.amount,
-                  currency: txToDelete.currency,
-                }
-              )
+            ? txToDelete.status === "completed"
+              ? t(
+                  '"{title}" ({amount} {currency}) already changed your real balance and monthly totals. Deleting it reverses the entry across connected months and reports.',
+                  {
+                    title: txToDelete.title,
+                    amount: txToDelete.amount,
+                    currency: txToDelete.currency,
+                  }
+                )
+              : t(
+                  'Remove "{title}" ({amount} {currency})? Its ledger record will be reversed so your balance stays accurate.',
+                  {
+                    title: txToDelete.title,
+                    amount: txToDelete.amount,
+                    currency: txToDelete.currency,
+                  }
+                )
             : ""
+        }
+        consequence={
+          txToDelete?.status === "completed" ? (
+            <label className="mt-2 flex items-start gap-2 text-xs text-[var(--text)] cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={deleteAck}
+                onChange={(e) => setDeleteAck(e.target.checked)}
+                className="mt-0.5 accent-[var(--negative)] cursor-pointer"
+              />
+              <span>
+                {t("I understand this will update my account balance and connected monthly reports.")}
+              </span>
+            </label>
+          ) : undefined
         }
         confirmLabel={t("Delete Transaction")}
         tone="danger"
         loading={deleteMutation.isPending}
         onConfirm={() => {
-          if (txToDelete) deleteMutation.mutate(txToDelete.id);
+          if (!txToDelete) return;
+          if (txToDelete.status === "completed" && !deleteAck) return;
+          deleteMutation.mutate(txToDelete.id);
+          setDeleteAck(false);
         }}
       />
     </div>

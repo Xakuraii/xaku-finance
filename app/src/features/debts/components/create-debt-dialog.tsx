@@ -109,6 +109,7 @@ export const CreateDebtDialog: React.FC<CreateDebtDialogProps> = ({
       lender: lender.trim() || null,
       due_day: dueDay ? parseInt(dueDay, 10) : null,
       next_due_date: nextDueDate || null,
+      funding_mode: !isLend && disburseAccountId ? "from_system" : "direct_opening",
       initial_disbursement_account_id: isLend ? null : disburseAccountId || null,
       notes: notes.trim() || null,
     });

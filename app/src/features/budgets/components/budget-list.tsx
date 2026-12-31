@@ -28,6 +28,7 @@ export const BudgetList: React.FC = () => {
   const formatOverviewDual = (raw: string, curr: string) =>
     formatDualAmount(raw, curr, mode, usdToKhrRate);
   const [showArchived, setShowArchived] = useState(false);
+  const [periodFilter, setPeriodFilter] = useState<string>("all");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingBudget, setEditingBudget] = useState<Budget | null>(null);
 
@@ -61,9 +62,15 @@ export const BudgetList: React.FC = () => {
     setDialogOpen(true);
   };
 
-  const visibleBudgets = showArchived
+  const visibleBudgets = (showArchived
     ? budgets.filter((b) => b.is_archived)
-    : budgets.filter((b) => !b.is_archived);
+    : budgets.filter((b) => !b.is_archived)
+  ).filter((b) => {
+    if (periodFilter === "all") return true;
+    if (periodFilter === "past") return b.current_period?.status === "closed";
+    const kind = b.display_period_kind || b.period_type;
+    return kind === periodFilter;
+  });
 
   const overBudgetCount = visibleBudgets.filter(
     (b) => b.current_period?.health_status === "over_budget"
@@ -99,12 +106,30 @@ export const BudgetList: React.FC = () => {
         }
       />
 
-      <div className="rounded-[var(--radius-xl)] border border-[var(--accent-border)] bg-[var(--accent-subtle)] px-4 py-3 text-xs text-[var(--text-secondary)] flex flex-wrap items-center gap-2">
-        <PieChart className="w-4 h-4 text-[var(--accent-text)] shrink-0" />
-        <span>
-          <strong className="text-[var(--text)]">{t("How Budgets Work:")}</strong>{" "}
-          {t("Set a monthly spending limit for each category (like Food or Transport). Every expense you record automatically reduces what is left so you never overspend.")}
-        </span>
+      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t("Filter budgets by period")}>
+        {[
+          { id: "all", label: t("All") },
+          { id: "daily", label: t("Daily") },
+          { id: "weekly", label: t("Weekly") },
+          { id: "monthly", label: t("Monthly") },
+          { id: "yearly", label: t("Yearly") },
+          { id: "custom", label: t("Custom") },
+          { id: "past", label: t("Past / Closed") },
+        ].map((opt) => (
+          <button
+            key={opt.id}
+            type="button"
+            aria-pressed={periodFilter === opt.id}
+            onClick={() => setPeriodFilter(opt.id)}
+            className={
+              periodFilter === opt.id
+                ? "px-3 py-1 rounded-full text-xs font-semibold bg-[var(--accent)] text-[var(--on-accent)] cursor-pointer transition-colors"
+                : "px-3 py-1 rounded-full text-xs font-medium bg-[var(--surface)] border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer transition-colors"
+            }
+          >
+            {opt.label}
+          </button>
+        ))}
       </div>
 
       {overview && (

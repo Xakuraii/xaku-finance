@@ -32,6 +32,7 @@ export const CreateAccountDialog: React.FC<CreateAccountDialogProps> = ({
   const [name, setName] = useState("");
   const [accountType, setAccountType] = useState<AccountType>("checking");
   const [storageGroup, setStorageGroup] = useState<AccountStorageGroup>("bank_phone");
+  const [customGroupLabel, setCustomGroupLabel] = useState("");
   const [currency, setCurrency] = useState("USD");
   const [openingBalance, setOpeningBalance] = useState("");
   const [description, setDescription] = useState("");
@@ -52,6 +53,7 @@ export const CreateAccountDialog: React.FC<CreateAccountDialogProps> = ({
       queryClient.invalidateQueries({ queryKey: ["analytics"] });
       onClose();
       setName("");
+      setCustomGroupLabel("");
       setOpeningBalance("");
       setDescription("");
       setErrorMessage(null);
@@ -91,6 +93,7 @@ export const CreateAccountDialog: React.FC<CreateAccountDialogProps> = ({
       name: name.trim(),
       account_type: accountType,
       storage_group: storageGroup,
+      custom_group_label: customGroupLabel.trim() || null,
       currency,
       opening_balance: openingBalance.trim() ? openingBalance.trim() : undefined,
       is_spendable: accountType === "savings" ? false : isSpendable,
@@ -199,6 +202,23 @@ export const CreateAccountDialog: React.FC<CreateAccountDialogProps> = ({
               <option value="cash_manual">{t("Cash (Manual / Wallet)")}</option>
               <option value="other">{t("Other / Investment")}</option>
             </SelectInput>
+          )}
+        </Field>
+
+        <Field
+          label={t("Custom Method Label")}
+          optional
+          hint={t("Optional custom name for how you hold this money (e.g. Safe Box, Drawer, Crypto Wallet).")}
+        >
+          {({ id, describedBy }) => (
+            <TextInput
+              id={id}
+              type="text"
+              aria-describedby={describedBy}
+              value={customGroupLabel}
+              onChange={(e) => setCustomGroupLabel(e.target.value)}
+              placeholder={t("e.g. Office Safe, Family Envelope")}
+            />
           )}
         </Field>
 

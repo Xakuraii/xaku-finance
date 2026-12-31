@@ -201,7 +201,7 @@ export const PeriodComparePanel: React.FC<PeriodComparePanelProps> = ({ currency
   const prevNetDual = formatDualAmount(stats.prevNet.toFixed(2), displayCurrency, mode, usdToKhrRate);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <Card padding="sm" className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
           <ArrowLeftRight className="w-4 h-4 text-[var(--accent-text)]" />
@@ -234,7 +234,7 @@ export const PeriodComparePanel: React.FC<PeriodComparePanelProps> = ({ currency
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-stretch">
             <MetricCard
               label={t("Income")}
               tone="positive"
@@ -272,7 +272,7 @@ export const PeriodComparePanel: React.FC<PeriodComparePanelProps> = ({ currency
             />
           </div>
 
-          <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
             <div className="xl:col-span-6">
               <ChartCard
                 title={t("Side-by-Side Cash Flow")}

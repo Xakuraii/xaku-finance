@@ -51,6 +51,9 @@ export const SavingsGoalCard: React.FC<SavingsGoalCardProps> = ({
     : "accent";
 
   const isEarmark = goal.strategy === "earmark";
+  const effectiveMethod =
+    goal.saving_method || (goal.strategy === "linked_account" ? "bank_savings" : "earmark");
+  const hasLoss = (goal.lost_amount_minor ?? 0) > 0;
 
   return (
     <Card
@@ -82,18 +85,35 @@ export const SavingsGoalCard: React.FC<SavingsGoalCardProps> = ({
 
               <div className="flex items-center gap-2 mt-1 flex-wrap text-xs text-[var(--text-muted)]">
                 <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-raised)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
-                  {isEarmark ? (
+                  {effectiveMethod === "piggy_bank" ? (
                     <>
-                      <BookmarkCheck className="w-3 h-3 text-[var(--info)]" />
-                      {t("Reserved Earmark")}
+                      <PiggyBank className="w-3 h-3 text-[var(--warning)]" />
+                      {t("Piggy Bank")}
+                    </>
+                  ) : effectiveMethod === "bank_savings" ? (
+                    <>
+                      <Landmark className="w-3 h-3 text-[var(--accent-text)]" />
+                      {goal.bank_fee_percent
+                        ? t("Bank Savings · {pct}% fee", { pct: goal.bank_fee_percent })
+                        : t("Bank Savings")}
                     </>
                   ) : (
                     <>
-                      <Landmark className="w-3 h-3 text-[var(--accent-text)]" />
-                      {t("Dedicated Account")}
+                      <BookmarkCheck className="w-3 h-3 text-[var(--info)]" />
+                      {t("Goal Promise")}
                     </>
                   )}
                 </span>
+                {goal.funding_mode === "direct_opening" && (
+                  <span className="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-raised)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-muted)]">
+                    {t("Pre-app")}
+                  </span>
+                )}
+                {hasLoss && (
+                  <span className="rounded-[var(--radius-sm)] border border-[var(--negative-border)] bg-[var(--negative-bg)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--negative)] font-tabular">
+                    {t("Fee/Loss: {amount}", { amount: goal.lost_amount ?? "0" })}
+                  </span>
+                )}
                 {goal.linked_account_name && (
                   <span className="truncate">{goal.linked_account_name}</span>
                 )}

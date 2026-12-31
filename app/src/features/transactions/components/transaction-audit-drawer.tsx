@@ -446,17 +446,41 @@ const TransactionInspectorBody: React.FC<{
                     </div>
                   )}
 
-                  {log.revision > 1 && log.before && log.after && log.changed_fields.includes("amount") && (
-                    <div className="flex items-center gap-2 text-[11px] pt-1 border-t border-[var(--border)]">
-                      <span className="text-[var(--text-muted)]">{t("Amount:")}</span>
-                      <span className="line-through text-[var(--negative)] font-tabular">
-                        {String(log.before.amount || "")}
-                      </span>
-                      <ArrowRight className="w-3 h-3 text-[var(--text-muted)]" />
-                      <span className="text-[var(--positive)] font-tabular font-semibold">
-                        {String(log.after.amount || "")}
-                      </span>
-                    </div>
+                  {log.before && log.after && log.changed_fields && log.changed_fields.length > 0 && (
+                    <details className="group pt-1 border-t border-[var(--border)] text-[11px]">
+                      <summary className="cursor-pointer select-none font-semibold text-[var(--accent-text)] hover:underline list-none flex items-center gap-1">
+                        <span>{t("Show exact changes ({count})", { count: log.changed_fields.length })}</span>
+                      </summary>
+                      <div className="mt-2 space-y-1.5 rounded-[var(--radius-sm)] bg-[var(--surface)] border border-[var(--border-subtle)] p-2.5">
+                        {log.changed_fields.map((field) => {
+                          const beforeVal =
+                            log.before && field in log.before
+                              ? String((log.before as Record<string, unknown>)[field] ?? "—")
+                              : "—";
+                          const afterVal =
+                            log.after && field in log.after
+                              ? String((log.after as Record<string, unknown>)[field] ?? "—")
+                              : "—";
+                          return (
+                            <div
+                              key={field}
+                              className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]"
+                            >
+                              <span className="font-mono text-[var(--text-muted)] capitalize">
+                                {field.replace(/_/g, " ")}:
+                              </span>
+                              <span className="line-through text-[var(--negative)] font-mono break-all">
+                                {beforeVal || "—"}
+                              </span>
+                              <ArrowRight className="w-3 h-3 text-[var(--text-faint)] shrink-0" />
+                              <span className="font-semibold text-[var(--positive)] font-mono break-all">
+                                {afterVal || "—"}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </details>
                   )}
                 </div>
               </div>

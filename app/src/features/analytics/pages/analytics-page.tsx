@@ -63,10 +63,10 @@ export const AnalyticsPage: React.FC = () => {
   const currency = workspace?.reporting_currency || "USD";
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <PageHeader
         title={t("Analytics")}
-        subtitle={t("Review net worth history, safe-to-spend liquidity, financial statements, and deterministic insights.")}
+        subtitle={t("Compact comparisons, net worth trends, safe-to-spend, reports, and insights.")}
         icon={<BarChart3 className="w-5 h-5" />}
         actions={
           <SegmentedControl
@@ -74,6 +74,7 @@ export const AnalyticsPage: React.FC = () => {
             options={SECTION_TABS.map((tab) => ({ ...tab, label: t(tab.label) }))}
             value={activeTab}
             onChange={setActiveTab}
+            size="xs"
           />
         }
       />
@@ -81,15 +82,15 @@ export const AnalyticsPage: React.FC = () => {
       {activeTab === "compare" && <PeriodComparePanel currency={currency} />}
 
       {activeTab === "net_worth" && (
-        <div className="space-y-6">
+        <div className="space-y-4">
           <NetWorthCard currency={currency} />
           <NetWorthChart currency={currency} />
         </div>
       )}
 
       {activeTab === "pacing" && (
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
             <div className="xl:col-span-7">
               <SafeToSpendCard currency={currency} />
             </div>

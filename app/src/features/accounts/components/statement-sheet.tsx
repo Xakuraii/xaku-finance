@@ -3,7 +3,6 @@ import { useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Plus,
-  Archive,
   RotateCcw,
   ShieldCheck,
   Wallet,
@@ -16,6 +15,8 @@ import {
   Smartphone,
   CreditCard,
   Banknote,
+  Trash2,
+  PlusCircle,
 } from "lucide-react";
 import { getAccounts, restoreAccount } from "../api";
 import { Account } from "../types";
@@ -37,6 +38,7 @@ import {
   useCurrency,
 } from "@/lib/currency-context";
 import { formatAccountType } from "@/lib/format";
+import { CreateTransactionDrawer } from "@/features/transactions/components/create-transaction-drawer";
 import { queryKeys } from "@/lib/query-keys";
 import {
   Button,
@@ -64,6 +66,18 @@ export const StatementSheet: React.FC = () => {
   const [isTransferOpen, setIsTransferOpen] = useState(false);
   const [isTransferHistoryOpen, setIsTransferHistoryOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
+  const [isQuickMoneyOpen, setIsQuickMoneyOpen] = useState(false);
+  const [typeFilter, setTypeFilter] = useState<string>("all");
+  const [customGroupNames, setCustomGroupNames] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem("xaku_custom_money_groups");
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [newGroupName, setNewGroupName] = useState("");
+  const [showCustomGroupInput, setShowCustomGroupInput] = useState(false);
   const [accountToArchive, setAccountToArchive] = useState<Account | null>(null);
   const [accountToEdit, setAccountToEdit] = useState<Account | null>(null);
   const [accountForOpening, setAccountForOpening] = useState<Account | null>(null);
@@ -96,13 +110,36 @@ export const StatementSheet: React.FC = () => {
     [accounts]
   );
 
-  const displayedAccounts = useMemo(
-    () =>
-      groupFilter
-        ? accounts.filter((a) => a.storage_group === groupFilter)
-        : accounts,
-    [accounts, groupFilter]
-  );
+  const handleAddCustomGroup = () => {
+    const trimmed = newGroupName.trim();
+    if (!trimmed || customGroupNames.includes(trimmed)) return;
+    const next = [...customGroupNames, trimmed];
+    setCustomGroupNames(next);
+    try {
+      localStorage.setItem("xaku_custom_money_groups", JSON.stringify(next));
+    } catch {
+      // ignore storage errors
+    }
+    setNewGroupName("");
+    setShowCustomGroupInput(false);
+  };
+
+  const displayedAccounts = useMemo(() => {
+    let list = accounts;
+    if (groupFilter) {
+      list = list.filter((a) => a.storage_group === groupFilter);
+    }
+    if (typeFilter !== "all") {
+      if (typeFilter === "credit_card") {
+        list = list.filter((a) => a.nature === "liability" || a.account_type === "credit_card");
+      } else if (typeFilter === "savings") {
+        list = list.filter((a) => a.account_type === "savings" || a.account_type === "investment");
+      } else {
+        list = list.filter((a) => a.storage_group === typeFilter && a.nature !== "liability");
+      }
+    }
+    return list;
+  }, [accounts, groupFilter, typeFilter]);
 
   const moneyGroups = useMemo(() => {
     const empty = () => ({ usd: 0, khr: 0, creditUsd: 0, count: 0 });
@@ -233,6 +270,15 @@ export const StatementSheet: React.FC = () => {
               {t("Transfer")}
             </Button>
             <Button
+              variant="secondary"
+              size="sm"
+              leftIcon={<PlusCircle className="w-3.5 h-3.5 text-[var(--positive)]" />}
+              onClick={() => setIsQuickMoneyOpen(true)}
+              disabled={activeAccounts.length === 0}
+            >
+              {t("Add / Spend Money")}
+            </Button>
+            <Button
               variant="primary"
               size="sm"
               leftIcon={<Plus className="w-3.5 h-3.5" />}
@@ -354,16 +400,103 @@ export const StatementSheet: React.FC = () => {
         </div>
       )}
 
+      {/* Filter Pills + Custom Money Method Names */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t("Filter accounts by type")}>
+          {[
+            { id: "all", label: t("All") },
+            { id: "bank_phone", label: t("Phone Bank App") },
+            { id: "bank_card", label: t("Physical Card") },
+            { id: "cash_manual", label: t("Cash in Hand") },
+            { id: "savings", label: t("Savings & Invest") },
+            { id: "credit_card", label: t("Credit Card") },
+          ].map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              aria-pressed={typeFilter === opt.id}
+              onClick={() => {
+                setTypeFilter(opt.id);
+                setGroupFilter(null);
+              }}
+              className={cn(
+                "px-3 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer",
+                typeFilter === opt.id
+                  ? "bg-[var(--accent)] text-[var(--on-accent)] border-transparent font-semibold"
+                  : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--border)] hover:text-[var(--text)] hover:border-[var(--border-strong)]"
+              )}
+            >
+              {opt.label}
+            </button>
+          ))}
+          {customGroupNames.map((gName) => (
+            <span
+              key={gName}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-[var(--surface-raised)] border border-[var(--border)] text-[var(--text-secondary)]"
+            >
+              {gName}
+              <button
+                type="button"
+                aria-label={t("Remove custom method {name}", { name: gName })}
+                onClick={() => {
+                  const next = customGroupNames.filter((x) => x !== gName);
+                  setCustomGroupNames(next);
+                  try {
+                    localStorage.setItem("xaku_custom_money_groups", JSON.stringify(next));
+                  } catch {
+                    // ignore
+                  }
+                }}
+                className="text-[var(--text-faint)] hover:text-[var(--negative)] cursor-pointer ml-0.5"
+              >
+                ×
+              </button>
+            </span>
+          ))}
+        </div>
+        <div className="flex items-center gap-1.5">
+          {showCustomGroupInput ? (
+            <>
+              <input
+                type="text"
+                value={newGroupName}
+                onChange={(e) => setNewGroupName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") handleAddCustomGroup();
+                }}
+                placeholder={t("e.g. Safe Box, E-Wallet")}
+                className="h-7 px-2.5 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] text-xs text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
+              />
+              <Button variant="primary" size="xs" onClick={handleAddCustomGroup}>
+                {t("Save")}
+              </Button>
+              <Button variant="ghost" size="xs" onClick={() => setShowCustomGroupInput(false)}>
+                {t("Cancel")}
+              </Button>
+            </>
+          ) : (
+            <Button
+              variant="ghost"
+              size="xs"
+              leftIcon={<Plus className="w-3 h-3" />}
+              onClick={() => setShowCustomGroupInput(true)}
+            >
+              {t("Custom Method")}
+            </Button>
+          )}
+        </div>
+      </div>
+
       {/* Statement Table */}
       <DataTableContainer ariaLabel={t("Account table")}>
         <table className="w-full text-left text-sm min-w-[640px]">
           <thead className="border-b border-[var(--border)] bg-[var(--surface-raised)] text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
             <tr>
-              <th scope="col" className="py-3 px-4">{t("Account Name")}</th>
-              <th scope="col" className="py-3 px-4">{t("Type")}</th>
+              <th scope="col" className="py-3 px-4">{t("Account / Wallet")}</th>
+              <th scope="col" className="py-3 px-4">{t("Where It's Kept")}</th>
               <th scope="col" className="py-3 px-4">{t("Currency")}</th>
-              <th scope="col" className="py-3 px-4">{t("Spendable")}</th>
-              <th scope="col" className="py-3 px-4 text-right">{t("Ledger Balance")}</th>
+              <th scope="col" className="py-3 px-4">{t("Available to Spend")}</th>
+              <th scope="col" className="py-3 px-4 text-right">{t("Current Balance")}</th>
               <th scope="col" className="py-3 px-4 text-right">{t("Actions")}</th>
             </tr>
           </thead>
@@ -514,12 +647,12 @@ export const StatementSheet: React.FC = () => {
                         <Button
                           variant="ghost"
                           size="xs"
-                          leftIcon={<Archive className="w-3.5 h-3.5 text-[var(--negative)]" />}
+                          leftIcon={<Trash2 className="w-3.5 h-3.5 text-[var(--negative)]" />}
                           onClick={() => setAccountToArchive(acc)}
                           className="hover:text-[var(--negative)]"
-                          title={t("Archive account")}
+                          title={t("Delete / remove account")}
                         >
-                          {t("Archive")}
+                          {t("Delete")}
                         </Button>
                       </div>
                     )}
@@ -567,6 +700,11 @@ export const StatementSheet: React.FC = () => {
       <TransferHistoryDialog
         open={isTransferHistoryOpen}
         onClose={() => setIsTransferHistoryOpen(false)}
+      />
+
+      <CreateTransactionDrawer
+        isOpen={isQuickMoneyOpen}
+        onClose={() => setIsQuickMoneyOpen(false)}
       />
     </div>
   );

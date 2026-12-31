@@ -38,6 +38,7 @@ export const SavingsPage: React.FC = () => {
   const useKhrPrimary = mode === "KHR" || (mode === "BOTH" && dualPrimary === "KHR");
 
   const [showArchived, setShowArchived] = useState(false);
+  const [methodFilter, setMethodFilter] = useState<"all" | "piggy_bank" | "earmark" | "bank_savings">("all");
   const [selectedGoal, setSelectedGoal] = useState<SavingsGoal | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [editingGoal, setEditingGoal] = useState<SavingsGoal | null>(null);
@@ -74,9 +75,20 @@ export const SavingsPage: React.FC = () => {
     },
   });
 
-  const visibleGoals = showArchived
+  const getGoalMethod = (g: SavingsGoal): "piggy_bank" | "earmark" | "bank_savings" => {
+    if (g.saving_method === "piggy_bank" || g.saving_method === "bank_savings" || g.saving_method === "earmark") {
+      return g.saving_method;
+    }
+    const n = (g.notes || "").toLowerCase();
+    if (n.includes("[piggy bank]") || n.includes("piggy bank")) return "piggy_bank";
+    if (n.includes("[bank savings]") || g.strategy === "linked_account") return "bank_savings";
+    return "earmark";
+  };
+
+  const visibleGoals = (showArchived
     ? goals.filter((g) => g.is_archived)
-    : goals.filter((g) => !g.is_archived);
+    : goals.filter((g) => !g.is_archived)
+  ).filter((g) => (methodFilter === "all" ? true : getGoalMethod(g) === methodFilter));
 
   const activeGoal =
     visibleGoals.find((g) => g.id === selectedGoal?.id) ?? visibleGoals[0] ?? null;
@@ -129,6 +141,29 @@ export const SavingsPage: React.FC = () => {
           </div>
         }
       />
+
+      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t("Filter savings by method")}>
+        {[
+          { id: "all", label: t("All Methods") },
+          { id: "piggy_bank", label: t("Piggy Bank") },
+          { id: "earmark", label: t("Goal Promise") },
+          { id: "bank_savings", label: t("Bank Savings") },
+        ].map((opt) => (
+          <button
+            key={opt.id}
+            type="button"
+            aria-pressed={methodFilter === opt.id}
+            onClick={() => setMethodFilter(opt.id as typeof methodFilter)}
+            className={
+              methodFilter === opt.id
+                ? "px-3 py-1 rounded-full text-xs font-semibold bg-[var(--accent)] text-[var(--on-accent)] cursor-pointer transition-colors"
+                : "px-3 py-1 rounded-full text-xs font-medium bg-[var(--surface)] border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer transition-colors"
+            }
+          >
+            {opt.label}
+          </button>
+        ))}
+      </div>
 
       {!showArchived && visibleGoals.length > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
@@ -250,9 +285,9 @@ export const SavingsPage: React.FC = () => {
       <ConfirmDialog
         open={Boolean(confirmArchiveGoal)}
         onOpenChange={(open) => !open && setConfirmArchiveGoal(null)}
-        title={t('Archive savings goal "{name}"?', { name: confirmArchiveGoal?.name ?? "" })}
-        description={t("Archived goals remain in your ledger history and can be restored anytime.")}
-        confirmLabel={t("Archive Goal")}
+        title={t('Delete / remove savings goal "{name}"?', { name: confirmArchiveGoal?.name ?? "" })}
+        description={t("Strict warning: deleting this goal removes it from active targets and total savings progress. You can still restore it from Archived if needed.")}
+        confirmLabel={t("Delete Goal")}
         tone="danger"
         loading={archiveMutation.isPending}
         onConfirm={() => confirmArchiveGoal && archiveMutation.mutate(confirmArchiveGoal.id)}

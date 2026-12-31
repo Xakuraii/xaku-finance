@@ -36,6 +36,8 @@ export const ArchiveAccountDialog: React.FC<ArchiveAccountDialogProps> = ({
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.accounts.all });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-data"] });
+      queryClient.invalidateQueries({ queryKey: ["analytics"] });
       onClose();
       setReason("");
       setAcknowledge(false);
@@ -74,8 +76,8 @@ export const ArchiveAccountDialog: React.FC<ArchiveAccountDialogProps> = ({
       onOpenChange={(open) => {
         if (!open && !mutation.isPending) onClose();
       }}
-      title={t("Archive Account")}
-      description={t("Hides this account from active lists while preserving all ledger history.")}
+      title={t("Delete / Remove Account")}
+      description={t("Removes this account from active money totals while keeping past history safe and restorable.")}
       icon={<AlertTriangle className="w-4 h-4 text-[var(--warning)]" />}
       footer={
         <>
@@ -89,7 +91,7 @@ export const ArchiveAccountDialog: React.FC<ArchiveAccountDialogProps> = ({
             size="sm"
             loading={mutation.isPending}
           >
-            {mutation.isPending ? t("Archiving...") : t("Archive Account")}
+            {mutation.isPending ? t("Removing...") : t("Delete Account")}
           </Button>
         </>
       }

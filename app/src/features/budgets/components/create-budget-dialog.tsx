@@ -45,6 +45,10 @@ export const CreateBudgetDialog: React.FC<CreateBudgetDialogProps> = ({
   const [currency, setCurrency] = useState(defaultCurrency);
   const [amount, setAmount] = useState("");
   const [periodType, setPeriodType] = useState<"monthly" | "weekly" | "custom">("monthly");
+  const [displayPeriodKind, setDisplayPeriodKind] = useState<
+    "daily" | "weekly" | "monthly" | "yearly" | "custom"
+  >("monthly");
+  const [isRecurring, setIsRecurring] = useState(true);
   const [customPeriodId, setCustomPeriodId] = useState("");
   const [showNewPeriod, setShowNewPeriod] = useState(false);
   const [newPeriodName, setNewPeriodName] = useState("");
@@ -80,6 +84,8 @@ export const CreateBudgetDialog: React.FC<CreateBudgetDialogProps> = ({
       setCurrency(editingBudget.currency);
       setAmount(editingBudget.base_amount);
       setPeriodType(editingBudget.period_type);
+      setDisplayPeriodKind(editingBudget.display_period_kind || editingBudget.period_type);
+      setIsRecurring(editingBudget.is_recurring ?? editingBudget.period_type !== "custom");
       setRolloverEnabled(editingBudget.rollover_enabled);
       setRolloverCap(editingBudget.rollover_cap || "");
       setIsFlexible(editingBudget.is_flexible);
@@ -89,6 +95,8 @@ export const CreateBudgetDialog: React.FC<CreateBudgetDialogProps> = ({
       setAmount("");
       setCurrency(defaultCurrency);
       setPeriodType("monthly");
+      setDisplayPeriodKind("monthly");
+      setIsRecurring(true);
       setCustomPeriodId("");
       setShowNewPeriod(false);
       setRolloverEnabled(false);
@@ -139,15 +147,23 @@ export const CreateBudgetDialog: React.FC<CreateBudgetDialogProps> = ({
           rollover_enabled: rolloverEnabled,
           rollover_cap: rolloverEnabled && rolloverCap.trim() ? rolloverCap.trim() : null,
           is_flexible: isFlexible,
+          is_recurring: isRecurring,
+          display_period_kind: displayPeriodKind,
         });
       }
+      const effectivePeriodType =
+        displayPeriodKind === "daily" || displayPeriodKind === "yearly"
+          ? "custom"
+          : displayPeriodKind;
       return createBudget({
         name: name.trim(),
         category_id: categoryId,
         amount: amount.trim(),
         currency,
-        period_type: periodType,
-        custom_period_id: periodType === "custom" ? customPeriodId || null : null,
+        period_type: effectivePeriodType,
+        display_period_kind: displayPeriodKind,
+        is_recurring: isRecurring,
+        custom_period_id: effectivePeriodType === "custom" ? customPeriodId || null : null,
         rollover_enabled: rolloverEnabled,
         rollover_cap: rolloverEnabled && rolloverCap.trim() ? rolloverCap.trim() : null,
         is_flexible: isFlexible,
@@ -296,19 +312,41 @@ export const CreateBudgetDialog: React.FC<CreateBudgetDialogProps> = ({
                 <SelectInput
                   id={id}
                   aria-describedby={describedBy}
-                  value={periodType}
-                  onChange={(e) =>
-                    setPeriodType(e.target.value as "monthly" | "weekly" | "custom")
-                  }
+                  value={displayPeriodKind}
+                  onChange={(e) => {
+                    const kind = e.target.value as
+                      | "daily"
+                      | "weekly"
+                      | "monthly"
+                      | "yearly"
+                      | "custom";
+                    setDisplayPeriodKind(kind);
+                    setPeriodType(
+                      kind === "daily" || kind === "yearly" ? "custom" : kind
+                    );
+                    if (kind === "custom") setIsRecurring(false);
+                    else setIsRecurring(true);
+                  }}
                 >
-                  <option value="monthly">{t("Monthly")}</option>
+                  <option value="daily">{t("Daily")}</option>
                   <option value="weekly">{t("Weekly")}</option>
+                  <option value="monthly">{t("Monthly")}</option>
+                  <option value="yearly">{t("Yearly")}</option>
                   <option value="custom">{t("Custom Period")}</option>
                 </SelectInput>
               )}
             </Field>
           )}
         </div>
+
+        <CheckboxField
+          checked={isRecurring}
+          onChange={(e) => setIsRecurring(e.target.checked)}
+          label={t("Reuse automatically every period")}
+          description={t(
+            "When enabled, this spending limit repeats automatically when the current period ends. Turn off for a one-time budget."
+          )}
+        />
 
         {!isEditing && periodType === "custom" && (
           <div className="p-3 rounded-[var(--radius-md)] bg-[var(--surface-raised)] border border-[var(--border)] space-y-2.5 text-xs">

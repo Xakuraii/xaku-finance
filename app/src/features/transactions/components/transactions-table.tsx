@@ -1,9 +1,9 @@
-import React, { useRef } from "react";
+import React, { useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { Transaction } from "../types";
 import { MoneyDisplay } from "@/components/money";
 import { formatDate } from "@/lib/format";
-import { ArrowDownLeft, ArrowUpRight, Split, Trash2 } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, ChevronDown, ChevronRight, Split, Trash2 } from "lucide-react";
 import { DataTableContainer, EmptyState, Skeleton, StatusBadge } from "@/components/ui";
 import { AccountStorageGroup } from "@/features/accounts/types";
 import { cn } from "@/lib/utils";
@@ -30,6 +30,17 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
 }) => {
   const { t } = useI18n();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const [expandedSplitIds, setExpandedSplitIds] = useState<Set<string>>(() => new Set());
+
+  const toggleSplitExpand = (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setExpandedSplitIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
 
   const rowVirtualizer = useVirtualizer({
     count: transactions.length,
@@ -123,9 +134,11 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
                 const isExpense = tx.type === "expense";
                 const isIncome = tx.type === "income";
 
+                const isExpanded = tx.is_split && expandedSplitIds.has(tx.id);
+
                 return (
+                  <React.Fragment key={tx.id}>
                   <tr
-                    key={tx.id}
                     data-index={virtualRow.index}
                     tabIndex={0}
                     onClick={() => onSelectTransaction(tx)}
@@ -166,9 +179,21 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
                         </span>
                         <span className="truncate max-w-[240px]">{tx.title}</span>
                         {tx.is_split && (
-                          <StatusBadge tone="accent" icon={<Split className="w-2.5 h-2.5" />}>
+                          <button
+                            type="button"
+                            onClick={(e) => toggleSplitExpand(tx.id, e)}
+                            aria-expanded={isExpanded}
+                            title={t("Show split items")}
+                            className="inline-flex items-center gap-0.5 rounded-[var(--radius-sm)] border border-[var(--accent-border)] bg-[var(--accent-subtle)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--accent-text)] cursor-pointer hover:border-[var(--accent)]"
+                          >
+                            {isExpanded ? (
+                              <ChevronDown className="w-2.5 h-2.5" />
+                            ) : (
+                              <ChevronRight className="w-2.5 h-2.5" />
+                            )}
+                            <Split className="w-2.5 h-2.5" />
                             {t("Split")}
-                          </StatusBadge>
+                          </button>
                         )}
                       </div>
                       {tx.merchant && (
@@ -245,6 +270,41 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
                       )}
                     </td>
                   </tr>
+                  {isExpanded && tx.splits.length > 0 && (
+                    <tr className="bg-[var(--surface-sunken)]/70">
+                      <td colSpan={7} className="px-6 py-2.5">
+                        <div className="space-y-1.5 border-l-2 border-[var(--accent-border)] pl-3 text-xs">
+                          <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-faint)]">
+                            {t("Split Breakdown ({count} items)", { count: tx.splits.length })}
+                          </div>
+                          {tx.splits.map((sp, spIdx) => (
+                            <div
+                              key={sp.id || spIdx}
+                              className="flex items-center justify-between gap-4 py-0.5"
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className="font-medium text-[var(--text)]">
+                                  {sp.category_name || t("Uncategorized")}
+                                </span>
+                                {sp.memo && (
+                                  <span className="text-[var(--text-muted)] truncate">
+                                    · {sp.memo}
+                                  </span>
+                                )}
+                              </div>
+                              <MoneyDisplay
+                                amountMinor={sp.amount_minor ?? 0}
+                                currency={tx.currency}
+                                minorUnit={tx.minor_unit}
+                                className="font-mono text-xs font-semibold shrink-0"
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                  </React.Fragment>
                 );
               })}
               {paddingBottom > 0 && (

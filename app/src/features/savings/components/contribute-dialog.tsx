@@ -39,6 +39,7 @@ export const ContributeDialog: React.FC<ContributeDialogProps> = ({
 
   const [kind, setKind] = useState<"earmark" | "withdrawal" | "adjustment">("earmark");
   const [amount, setAmount] = useState("");
+  const [lossAmount, setLossAmount] = useState("");
   const [accountId, setAccountId] = useState(
     goal?.linked_account_id || eligibleAccounts[0]?.id || ""
   );
@@ -54,6 +55,7 @@ export const ContributeDialog: React.FC<ContributeDialogProps> = ({
     setAccountId(defaultAcc);
     setKind("earmark");
     setAmount("");
+    setLossAmount("");
     setNote("");
     setErrorMessage(null);
   }, [open, goal?.id, goal, accounts]);
@@ -66,6 +68,8 @@ export const ContributeDialog: React.FC<ContributeDialogProps> = ({
       queryClient.invalidateQueries({ queryKey: ["savings-projection", goal?.id] });
       queryClient.invalidateQueries({ queryKey: ["savings-contributions", goal?.id] });
       queryClient.invalidateQueries({ queryKey: ["accounts"] });
+      queryClient.invalidateQueries({ queryKey: ["transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-data"] });
       onOpenChange(false);
     },
     onError: (err: unknown) => {
@@ -93,6 +97,8 @@ export const ContributeDialog: React.FC<ContributeDialogProps> = ({
         amount,
         account_id: accountId,
         note: note.trim() || null,
+        loss_amount:
+          kind === "withdrawal" && lossAmount.trim() ? lossAmount.trim() : null,
       },
     });
   };
@@ -101,7 +107,11 @@ export const ContributeDialog: React.FC<ContributeDialogProps> = ({
     <DialogShell
       open={open}
       onOpenChange={onOpenChange}
-      title={t("Contribute to Goal")}
+      title={
+        goal.saving_method === "piggy_bank" && kind === "withdrawal"
+          ? t("Break Piggy Bank / Withdraw")
+          : t("Contribute to Goal")
+      }
       description={goal.name}
       icon={<PlusCircle className="w-4 h-4" />}
       size="md"
@@ -131,7 +141,13 @@ export const ContributeDialog: React.FC<ContributeDialogProps> = ({
             onChange={(val) => setKind(val as "earmark" | "withdrawal" | "adjustment")}
             options={[
               { value: "earmark", label: t("Earmark") },
-              { value: "withdrawal", label: t("Withdrawal") },
+              {
+                value: "withdrawal",
+                label:
+                  goal.saving_method === "piggy_bank"
+                    ? t("Break / Withdraw")
+                    : t("Withdrawal"),
+              },
               { value: "adjustment", label: t("Adjustment") },
             ]}
             className="w-full"
@@ -191,6 +207,42 @@ export const ContributeDialog: React.FC<ContributeDialogProps> = ({
               </div>
             )}
           </Field>
+
+          {kind === "withdrawal" && (
+            <Field
+              label={
+                goal.saving_method === "bank_savings"
+                  ? t("Bank Fee / Penalty (Optional)")
+                  : t("Lost / Damaged Cash (Optional)")
+              }
+              hint={
+                goal.saving_method === "bank_savings" && goal.bank_fee_percent
+                  ? t("Leave blank to auto-apply {pct}% policy fee. Net received = amount − fee.", {
+                      pct: goal.bank_fee_percent,
+                    })
+                  : t("If cash was lost or damaged, enter it here. Recorded as a real expense so balances stay exact.")
+              }
+            >
+              {({ id, describedBy }) => (
+                <div className="relative">
+                  <TextInput
+                    id={id}
+                    aria-describedby={describedBy}
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={lossAmount}
+                    onChange={(e) => setLossAmount(e.target.value)}
+                    placeholder="0.00"
+                    className="font-mono pr-14"
+                  />
+                  <span className="absolute right-3 top-2.5 text-xs text-[var(--text-muted)]">
+                    {goal.currency}
+                  </span>
+                </div>
+              )}
+            </Field>
+          )}
 
           <Field label={t("Note (Optional)")}>
             {({ id, describedBy }) => (

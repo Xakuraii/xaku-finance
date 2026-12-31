@@ -16,6 +16,7 @@ export interface Account {
   name: string;
   account_type: AccountType;
   storage_group: AccountStorageGroup;
+  custom_group_label?: string | null;
   currency: string;
   minor_unit?: number;
   nature: AccountNature;
@@ -38,6 +39,7 @@ export interface CreateAccountInput {
   name: string;
   account_type: AccountType;
   storage_group?: AccountStorageGroup;
+  custom_group_label?: string | null;
   currency: string;
   opening_balance?: string;
   opening_balance_date?: string;

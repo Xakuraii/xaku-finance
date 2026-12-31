@@ -32,7 +32,10 @@ export const CreateGoalDialog: React.FC<CreateGoalDialogProps> = ({
   const [targetAmount, setTargetAmount] = useState("");
   const [currency, setCurrency] = useState("USD");
   const [targetDate, setTargetDate] = useState("");
-  const [strategy, setStrategy] = useState<"linked_account" | "earmark">("linked_account");
+  const [strategy, setStrategy] = useState<"linked_account" | "earmark">("earmark");
+  const [savingMethod, setSavingMethod] = useState<"piggy_bank" | "earmark" | "bank_savings">("earmark");
+  const [bankFeePercent, setBankFeePercent] = useState("");
+  const [fundingMode, setFundingMode] = useState<"from_system" | "direct_opening">("from_system");
   const [linkedAccountId, setLinkedAccountId] = useState(activeAccounts[0]?.id || "");
   const [notes, setNotes] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -72,13 +75,22 @@ export const CreateGoalDialog: React.FC<CreateGoalDialogProps> = ({
       return;
     }
 
+    const effectiveStrategy =
+      savingMethod === "bank_savings" ? "linked_account" : strategy;
+
     mutation.mutate({
       name: name.trim(),
       target_amount: targetAmount,
       currency,
       target_date: targetDate || null,
-      strategy,
-      linked_account_id: strategy === "linked_account" ? linkedAccountId : null,
+      strategy: effectiveStrategy,
+      saving_method: savingMethod,
+      bank_fee_percent:
+        savingMethod === "bank_savings" && bankFeePercent.trim()
+          ? bankFeePercent.trim()
+          : null,
+      funding_mode: fundingMode,
+      linked_account_id: effectiveStrategy === "linked_account" ? linkedAccountId : null,
       notes: notes.trim() || null,
     });
   };
@@ -150,21 +162,60 @@ export const CreateGoalDialog: React.FC<CreateGoalDialogProps> = ({
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <Field label={t("Funding Strategy")}>
+          <Field label={t("Saving Method")}>
             {({ id, describedBy }) => (
               <SelectInput
                 id={id}
                 aria-describedby={describedBy}
-                value={strategy}
-                onChange={(e) =>
-                  setStrategy(e.target.value as "linked_account" | "earmark")
-                }
+                value={savingMethod}
+                onChange={(e) => {
+                  const val = e.target.value as "piggy_bank" | "earmark" | "bank_savings";
+                  setSavingMethod(val);
+                  if (val === "bank_savings") setStrategy("linked_account");
+                  else setStrategy("earmark");
+                }}
               >
-                <option value="linked_account">{t("Dedicated Account")}</option>
-                <option value="earmark">{t("Reserved Earmark")}</option>
+                <option value="earmark">{t("Goal Promise (stays in bank/cash)")}</option>
+                <option value="piggy_bank">{t("Piggy Bank (cash set aside)")}</option>
+                <option value="bank_savings">{t("Bank Savings (bank account / fee %)")}</option>
               </SelectInput>
             )}
           </Field>
+          <Field label={t("Funding Source")}>
+            {({ id, describedBy }) => (
+              <SelectInput
+                id={id}
+                aria-describedby={describedBy}
+                value={fundingMode}
+                onChange={(e) =>
+                  setFundingMode(e.target.value as "from_system" | "direct_opening")
+                }
+              >
+                <option value="from_system">{t("From money in app")}</option>
+                <option value="direct_opening">{t("Already saved (direct start)")}</option>
+              </SelectInput>
+            )}
+          </Field>
+        </div>
+
+        {savingMethod === "bank_savings" && (
+          <Field label={t("Bank Fee / Policy % (Optional)")}>
+            {({ id, describedBy }) => (
+              <TextInput
+                id={id}
+                aria-describedby={describedBy}
+                type="number"
+                step="0.01"
+                value={bankFeePercent}
+                onChange={(e) => setBankFeePercent(e.target.value)}
+                placeholder="e.g. 1.5"
+                className="font-mono"
+              />
+            )}
+          </Field>
+        )}
+
+        <div className="grid grid-cols-2 gap-3">
           <Field label={t("Target Date")}>
             {({ id, describedBy }) => (
               <TextInput

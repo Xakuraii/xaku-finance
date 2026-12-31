@@ -36,6 +36,8 @@ export interface Budget {
   category: BudgetCategory;
   currency: string;
   period_type: "monthly" | "weekly" | "custom";
+  display_period_kind?: "daily" | "weekly" | "monthly" | "yearly" | "custom" | null;
+  is_recurring?: boolean;
   base_amount_minor: number;
   base_amount: string;
   rollover_enabled: boolean;
@@ -100,6 +102,8 @@ export interface CreateBudgetPayload {
   amount: string;
   currency: string;
   period_type?: "monthly" | "weekly" | "custom";
+  display_period_kind?: "daily" | "weekly" | "monthly" | "yearly" | "custom" | null;
+  is_recurring?: boolean;
   custom_period_id?: string | null;
   rollover_enabled?: boolean;
   rollover_cap?: string | null;
@@ -116,6 +120,8 @@ export interface UpdateBudgetPayload {
   rollover_enabled?: boolean;
   rollover_cap?: string | null;
   is_flexible?: boolean;
+  is_recurring?: boolean;
+  display_period_kind?: "daily" | "weekly" | "monthly" | "yearly" | "custom" | null;
   warn_at_percent?: string;
   alert_at_percent?: string;
   ends_on?: string | null;
