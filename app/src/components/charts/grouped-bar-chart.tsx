@@ -1,8 +1,10 @@
 import React, { useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { CurrencyDisplayMode } from "@/lib/currency-context";
+import { cn } from "@/lib/utils";
 import { UI_EASE_OUT } from "@/components/ui/motion-primitives";
 import { formatChartValue, formatCompactAxis, useChartWidth } from "./chart-theme";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 export interface GroupedBarPeriod {
   label: string;
@@ -30,8 +32,10 @@ export const GroupedBarChart: React.FC<GroupedBarChartProps> = ({
   currencyMode = "USD",
   usdToKhrRate = 4100,
   height = 232,
-  ariaLabel = "Income vs Expense grouped bar chart",
+  ariaLabel,
 }) => {
+  const { t } = useI18n();
+  const effectiveAriaLabel = ariaLabel ?? t("Income vs Expense grouped bar chart");
   const containerRef = useRef<HTMLDivElement>(null);
   const svgWidth = useChartWidth(containerRef, 680);
   const reduced = useReducedMotion();
@@ -95,30 +99,47 @@ export const GroupedBarChart: React.FC<GroupedBarChartProps> = ({
       ref={containerRef}
       tabIndex={0}
       role="application"
-      aria-label={`${ariaLabel}. Use left and right arrow keys to inspect periods.`}
+      aria-label={t("{label}. Use left and right arrow keys to inspect periods.", {
+        label: effectiveAriaLabel,
+      })}
       onKeyDown={handleKeyDown}
       onMouseLeave={() => setHoveredIdx(null)}
       className="w-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] rounded-[var(--radius-md)]"
     >
-      {active && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[var(--radius-md)] border border-[var(--chart-tooltip-border)] bg-[var(--chart-tooltip-bg)] px-3 py-2 text-xs text-[var(--chart-tooltip-text)]"
-        >
-          <span className="font-mono font-semibold">{active.label}</span>
-          <span className="text-[#34d399] font-tabular">
-            Income: {formatChartValue(active.income, currency, currencyMode, usdToKhrRate)}
-          </span>
-          <span className="text-[#fb7185] font-tabular">
-            Expense: {formatChartValue(active.expense, currency, currencyMode, usdToKhrRate)}
-          </span>
-          <span className="text-[#f0b90b] font-tabular font-semibold">
-            Net: {active.net >= 0 ? "+" : ""}
-            {formatChartValue(active.net, currency, currencyMode, usdToKhrRate)}
-          </span>
-        </div>
-      )}
+      {/* Fixed-height inspector readout strip (always visible to prevent layout shift) */}
+      <div
+        role="status"
+        aria-live="polite"
+        className={cn(
+          "mb-3 min-h-[36px] flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-[var(--radius-md)] border px-3 py-1.5 text-xs transition-colors",
+          active
+            ? "border-[var(--chart-tooltip-border)] bg-[var(--chart-tooltip-bg)] text-[var(--chart-tooltip-text)]"
+            : "border-[var(--border)] bg-[var(--surface-sunken)] text-[var(--text-muted)]"
+        )}
+      >
+        {active ? (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span className="font-mono font-semibold">{active.label}</span>
+            <span className="text-[#34d399] font-tabular">
+              {t("Income")}: {formatChartValue(active.income, currency, currencyMode, usdToKhrRate)}
+            </span>
+            <span className="text-[#fb7185] font-tabular">
+              {t("Expense")}: {formatChartValue(active.expense, currency, currencyMode, usdToKhrRate)}
+            </span>
+            <span className="text-[#f0b90b] font-tabular font-semibold">
+              {t("Net")}: {active.net >= 0 ? "+" : ""}
+              {formatChartValue(active.net, currency, currencyMode, usdToKhrRate)}
+            </span>
+          </div>
+        ) : (
+          <>
+            <span className="truncate">{t("Hover or use arrow keys to inspect a period")}</span>
+            <span className="font-mono text-[11px] opacity-75 shrink-0">
+              {data.length > 0 ? `${data[0].label} → ${data[data.length - 1].label}` : "—"}
+            </span>
+          </>
+        )}
+      </div>
 
       <svg
         width="100%"
@@ -126,7 +147,7 @@ export const GroupedBarChart: React.FC<GroupedBarChartProps> = ({
         viewBox={`0 0 ${svgWidth} ${height}`}
         className="overflow-visible select-none"
         role="img"
-        aria-label={ariaLabel}
+        aria-label={effectiveAriaLabel}
       >
         {yTicks.map((tick, idx) => (
           <g key={idx}>
@@ -146,7 +167,7 @@ export const GroupedBarChart: React.FC<GroupedBarChartProps> = ({
               fontSize="10.5"
               fontFamily="var(--font-mono)"
             >
-              {formatCompactAxis(tick.val, currency)}
+              {formatCompactAxis(tick.val, currency, currencyMode, usdToKhrRate)}
             </text>
           </g>
         ))}

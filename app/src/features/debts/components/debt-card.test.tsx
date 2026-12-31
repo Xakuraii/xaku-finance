@@ -7,6 +7,7 @@ import { Liability } from "../api/debts-api";
 const mockLiability: Liability = {
   id: "debt-1",
   name: "Auto Financing",
+  direction: "borrow",
   liability_type: "personal_loan",
   currency: "USD",
   original_principal: "15000.00",

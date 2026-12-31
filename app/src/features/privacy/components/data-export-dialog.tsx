@@ -10,6 +10,7 @@ import {
 import { Download, AlertCircle, Check, FolderOpen, ExternalLink } from "lucide-react";
 import { IpcError, isTauriRuntime } from "@/lib/ipc/client";
 import { Button, DialogShell, Field, SelectInput } from "@/components/ui";
+import { useI18n } from "@/lib/i18n/i18n-context";
 import { cn } from "@/lib/utils";
 
 interface DataExportDialogProps {
@@ -34,6 +35,7 @@ export const DataExportDialog: React.FC<DataExportDialogProps> = ({
   onClose,
   onSuccess,
 }) => {
+  const { t } = useI18n();
   const [step, setStep] = useState<"options" | "success">("options");
   const [scope, setScope] = useState<ExportScope>("all");
   const [format, setFormat] = useState<ExportFormat>("csv");
@@ -59,8 +61,13 @@ export const DataExportDialog: React.FC<DataExportDialogProps> = ({
       if (isTauriRuntime()) {
         const chosen = await saveFileDialog({
           defaultPath: destinationPath,
-          title: `Export XakuFinance Data (${format.toUpperCase()})`,
-          filters: [{ name: `${format.toUpperCase()} File`, extensions: [format] }],
+          title: t("Export XakuFinance Data ({format})", { format: format.toUpperCase() }),
+          filters: [
+            {
+              name: t("{format} File", { format: format.toUpperCase() }),
+              extensions: [format],
+            },
+          ],
         });
         if (!chosen) {
           setIsLoading(false);
@@ -81,7 +88,7 @@ export const DataExportDialog: React.FC<DataExportDialogProps> = ({
       if (err instanceof IpcError || err instanceof Error) {
         setError(err.message);
       } else {
-        setError("Failed to generate export. Please try again.");
+        setError(t("Failed to generate export. Please try again."));
       }
     } finally {
       setIsLoading(false);
@@ -92,8 +99,8 @@ export const DataExportDialog: React.FC<DataExportDialogProps> = ({
     <DialogShell
       open={isOpen}
       onOpenChange={handleOpenChange}
-      title="Export Workspace Data"
-      description="Generate a portable export of your local financial records"
+      title={t("Export Workspace Data")}
+      description={t("Generate a portable export of your local financial records")}
       icon={<Download className="w-4 h-4" />}
       size="md"
     >
@@ -107,7 +114,7 @@ export const DataExportDialog: React.FC<DataExportDialogProps> = ({
 
         {step === "options" && (
           <form onSubmit={handleExportSubmit} className="space-y-4">
-            <Field label="Export Scope">
+            <Field label={t("Export Scope")}>
               {({ id, describedBy }) => (
                 <SelectInput
                   id={id}
@@ -116,18 +123,18 @@ export const DataExportDialog: React.FC<DataExportDialogProps> = ({
                   onChange={(e) => setScope(e.target.value as ExportScope)}
                 >
                   <option value="all">
-                    All Data (Accounts, Transactions, Budgets, Goals, Debts)
+                    {t("All Data (Accounts, Transactions, Budgets, Goals, Debts)")}
                   </option>
-                  <option value="transactions">Transactions Only</option>
-                  <option value="accounts">Accounts Only</option>
-                  <option value="budgets">Budgets Only</option>
-                  <option value="reports">Financial Summary Report</option>
+                  <option value="transactions">{t("Transactions Only")}</option>
+                  <option value="accounts">{t("Accounts Only")}</option>
+                  <option value="budgets">{t("Budgets Only")}</option>
+                  <option value="reports">{t("Financial Summary Report")}</option>
                 </SelectInput>
               )}
             </Field>
 
             <div className="space-y-1.5">
-              <div className="text-xs font-medium text-[var(--text-muted)]">Format</div>
+              <div className="text-xs font-medium text-[var(--text-muted)]">{t("Format")}</div>
               <div className="grid grid-cols-2 gap-2.5">
                 {FORMAT_OPTIONS.map((opt) => (
                   <button
@@ -141,9 +148,9 @@ export const DataExportDialog: React.FC<DataExportDialogProps> = ({
                         : "border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text-muted)] hover:text-[var(--text)]"
                     )}
                   >
-                    <div className="font-semibold text-xs text-[var(--text)]">{opt.label}</div>
+                    <div className="font-semibold text-xs text-[var(--text)]">{t(opt.label)}</div>
                     <div className="text-[11px] text-[var(--text-muted)] leading-tight mt-0.5">
-                      {opt.desc}
+                      {t(opt.desc)}
                     </div>
                   </button>
                 ))}
@@ -152,10 +159,10 @@ export const DataExportDialog: React.FC<DataExportDialogProps> = ({
 
             <div className="flex justify-end gap-2.5 pt-3 border-t border-[var(--border-subtle)]">
               <Button type="button" variant="secondary" onClick={onClose}>
-                Cancel
+                {t("Cancel")}
               </Button>
               <Button type="submit" variant="primary" disabled={isLoading}>
-                {isLoading ? "Generating Export..." : "Choose Folder & Export"}
+                {isLoading ? t("Generating Export...") : t("Choose Folder & Export")}
               </Button>
             </div>
           </form>
@@ -165,24 +172,24 @@ export const DataExportDialog: React.FC<DataExportDialogProps> = ({
           <div className="space-y-4">
             <div className="p-3 rounded-[var(--radius-md)] bg-[var(--positive-bg)] border border-[var(--positive-border)] text-[var(--positive)] text-xs flex items-center gap-2">
               <Check className="w-4 h-4 shrink-0" />
-              <span>Your export file has been written locally!</span>
+              <span>{t("Your export file has been written locally!")}</span>
             </div>
 
             <div className="p-3 rounded-[var(--radius-md)] bg-[var(--surface-raised)] border border-[var(--border)] space-y-2 text-xs">
               <div className="flex justify-between">
-                <span className="text-[var(--text-muted)]">Scope:</span>
+                <span className="text-[var(--text-muted)]">{t("Scope:")}</span>
                 <span className="font-semibold text-[var(--text)] capitalize">
-                  {completedJob.scope}
+                  {t(completedJob.scope)}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[var(--text-muted)]">Format:</span>
+                <span className="text-[var(--text-muted)]">{t("Format:")}</span>
                 <span className="font-semibold text-[var(--text)] uppercase">
                   {completedJob.format}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[var(--text-muted)]">Size:</span>
+                <span className="text-[var(--text-muted)]">{t("Size:")}</span>
                 <span className="font-mono font-tabular text-[var(--text)]">
                   {(completedJob.file_size_bytes / 1024).toFixed(1)} KB
                 </span>
@@ -190,7 +197,7 @@ export const DataExportDialog: React.FC<DataExportDialogProps> = ({
               {completedJob.file_path && (
                 <div className="pt-1 border-t border-[var(--border)]">
                   <span className="text-[11px] text-[var(--text-muted)] block mb-0.5">
-                    Saved To:
+                    {t("Saved To:")}
                   </span>
                   <span className="font-mono text-[11px] text-[var(--text)] break-all">
                     {completedJob.file_path}
@@ -208,7 +215,7 @@ export const DataExportDialog: React.FC<DataExportDialogProps> = ({
                   onClick={() => void openPath(completedJob.file_path!)}
                   leftIcon={<ExternalLink className="w-3.5 h-3.5" />}
                 >
-                  Open File
+                  {t("Open File")}
                 </Button>
                 <Button
                   type="button"
@@ -217,7 +224,7 @@ export const DataExportDialog: React.FC<DataExportDialogProps> = ({
                   onClick={() => void revealItemInDir(completedJob.file_path!)}
                   leftIcon={<FolderOpen className="w-3.5 h-3.5 text-[var(--accent-text)]" />}
                 >
-                  Reveal Folder
+                  {t("Reveal Folder")}
                 </Button>
               </div>
             )}
@@ -229,7 +236,7 @@ export const DataExportDialog: React.FC<DataExportDialogProps> = ({
               className="w-full"
               onClick={() => handleOpenChange(false)}
             >
-              Done
+              {t("Done")}
             </Button>
           </div>
         )}

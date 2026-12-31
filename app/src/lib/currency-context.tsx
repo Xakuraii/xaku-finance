@@ -123,6 +123,8 @@ export function formatDualAmount(
 export interface CurrencyContextValue {
   mode: CurrencyDisplayMode;
   setMode: (mode: CurrencyDisplayMode) => void;
+  dualPrimary: "USD" | "KHR";
+  setDualPrimary: (primary: "USD" | "KHR") => void;
   usdToKhrRate: number;
   setUsdToKhrRate: (rate: number) => void;
   isProviderMounted: boolean;
@@ -131,6 +133,8 @@ export interface CurrencyContextValue {
 const FALLBACK_CURRENCY_CONTEXT: CurrencyContextValue = {
   mode: "USD",
   setMode: () => {},
+  dualPrimary: "USD",
+  setDualPrimary: () => {},
   usdToKhrRate: DEFAULT_USD_TO_KHR,
   setUsdToKhrRate: () => {},
   isProviderMounted: false,
@@ -139,6 +143,7 @@ const FALLBACK_CURRENCY_CONTEXT: CurrencyContextValue = {
 const CurrencyContext = createContext<CurrencyContextValue>(FALLBACK_CURRENCY_CONTEXT);
 
 const MODE_STORAGE_KEY = "xaku_currency_mode";
+const DUAL_PRIMARY_STORAGE_KEY = "xaku_dual_primary";
 const RATE_STORAGE_KEY = "xaku_usd_khr_rate";
 
 export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -152,6 +157,18 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       // ignore storage errors
     }
     return "BOTH";
+  });
+
+  const [dualPrimary, setDualPrimaryState] = useState<"USD" | "KHR">(() => {
+    try {
+      const saved = localStorage.getItem(DUAL_PRIMARY_STORAGE_KEY);
+      if (saved === "KHR" || saved === "USD") {
+        return saved;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return "USD";
   });
 
   const [usdToKhrRate, setUsdToKhrRateState] = useState<number>(() => {
@@ -197,6 +214,14 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   useEffect(() => {
     try {
+      localStorage.setItem(DUAL_PRIMARY_STORAGE_KEY, dualPrimary);
+    } catch {
+      // ignore storage errors
+    }
+  }, [dualPrimary]);
+
+  useEffect(() => {
+    try {
       localStorage.setItem(RATE_STORAGE_KEY, String(usdToKhrRate));
     } catch {
       // ignore storage errors
@@ -205,6 +230,10 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const setMode = (nextMode: CurrencyDisplayMode) => {
     setModeState(nextMode);
+  };
+
+  const setDualPrimary = (nextPrimary: "USD" | "KHR") => {
+    setDualPrimaryState(nextPrimary);
   };
 
   const setUsdToKhrRate = (nextRate: number) => {
@@ -218,6 +247,8 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       value={{
         mode,
         setMode,
+        dualPrimary,
+        setDualPrimary,
         usdToKhrRate,
         setUsdToKhrRate,
         isProviderMounted: true,

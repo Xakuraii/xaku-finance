@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { UI_EASE_OUT } from "@/components/ui/motion-primitives";
 import { getCategoryColor } from "./chart-theme";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 export interface DonutSliceInput {
   key: string;
@@ -32,16 +33,17 @@ export interface FinancialDonutChartProps {
  */
 export const FinancialDonutChart: React.FC<FinancialDonutChartProps> = ({
   items,
-  centerTitle = "Total",
+  centerTitle,
   centerValue,
   centerSubtext,
   maxSlices = 6,
   highlightedKey,
   onHighlightKey,
-  ariaLabel = "Composition donut chart",
+  ariaLabel,
   size = 168,
   className,
 }) => {
+  const { t } = useI18n();
   const [internalHover, setInternalHover] = useState<string | null>(null);
   const filterId = useId().replace(/:/g, "");
   const reduced = useReducedMotion();
@@ -63,7 +65,7 @@ export const FinancialDonutChart: React.FC<FinancialDonutChartProps> = ({
       const otherVal = tail.reduce((acc, s) => acc + s.value, 0);
       normalized.push({
         key: "__other__",
-        label: `Other (${tail.length})`,
+        label: t("Other ({count})", { count: tail.length }),
         value: otherVal,
         percentage: otherPct,
         displayValue: `${otherPct.toFixed(1)}%`,
@@ -89,7 +91,7 @@ export const FinancialDonutChart: React.FC<FinancialDonutChartProps> = ({
         dashOffset: offset,
       };
     });
-  }, [items, maxSlices]);
+  }, [items, maxSlices, t]);
 
   const activeSlice = slices.find((s) => s.key === activeKey);
 
@@ -101,7 +103,7 @@ export const FinancialDonutChart: React.FC<FinancialDonutChartProps> = ({
         viewBox="0 0 180 180"
         className="-rotate-90 select-none"
         role="img"
-        aria-label={ariaLabel}
+        aria-label={ariaLabel ?? t("Composition donut chart")}
       >
         <defs>
           <filter id={`donut-glow-${filterId}`} x="-20%" y="-20%" width="140%" height="140%">
@@ -155,7 +157,7 @@ export const FinancialDonutChart: React.FC<FinancialDonutChartProps> = ({
 
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-5 text-center">
         <span className="text-[10px] font-medium text-[var(--text-faint)] truncate max-w-full">
-          {activeSlice ? activeSlice.label : centerTitle}
+          {activeSlice ? activeSlice.label : (centerTitle ?? t("Total"))}
         </span>
         <span className="font-tabular text-sm sm:text-base font-bold text-[var(--text)] mt-0.5 truncate max-w-full">
           {activeSlice ? `${activeSlice.percentage.toFixed(1)}%` : centerValue}

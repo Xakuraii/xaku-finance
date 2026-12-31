@@ -23,15 +23,22 @@ import {
   SegmentedControl,
   Skeleton,
 } from "@/components/ui";
-import { useCurrency } from "@/lib/currency-context";
-import { formatMoney } from "@/lib/money";
+import {
+  convertMajorToUsdAndKhr,
+  formatKhr,
+  formatUsd,
+  useCurrency,
+} from "@/lib/currency-context";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 export const SavingsPage: React.FC = () => {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
-  const { mode } = useCurrency();
-  const primaryCurrency = mode === "KHR" ? "KHR" : "USD";
+  const { mode, dualPrimary, usdToKhrRate } = useCurrency();
+  const useKhrPrimary = mode === "KHR" || (mode === "BOTH" && dualPrimary === "KHR");
 
   const [showArchived, setShowArchived] = useState(false);
+  const [methodFilter, setMethodFilter] = useState<"all" | "piggy_bank" | "earmark" | "bank_savings">("all");
   const [selectedGoal, setSelectedGoal] = useState<SavingsGoal | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [editingGoal, setEditingGoal] = useState<SavingsGoal | null>(null);
@@ -68,34 +75,60 @@ export const SavingsPage: React.FC = () => {
     },
   });
 
-  const visibleGoals = showArchived
+  const getGoalMethod = (g: SavingsGoal): "piggy_bank" | "earmark" | "bank_savings" => {
+    if (g.saving_method === "piggy_bank" || g.saving_method === "bank_savings" || g.saving_method === "earmark") {
+      return g.saving_method;
+    }
+    const n = (g.notes || "").toLowerCase();
+    if (n.includes("[piggy bank]") || n.includes("piggy bank")) return "piggy_bank";
+    if (n.includes("[bank savings]") || g.strategy === "linked_account") return "bank_savings";
+    return "earmark";
+  };
+
+  const visibleGoals = (showArchived
     ? goals.filter((g) => g.is_archived)
-    : goals.filter((g) => !g.is_archived);
+    : goals.filter((g) => !g.is_archived)
+  ).filter((g) => (methodFilter === "all" ? true : getGoalMethod(g) === methodFilter));
 
   const activeGoal =
     visibleGoals.find((g) => g.id === selectedGoal?.id) ?? visibleGoals[0] ?? null;
 
-  const sameCurrencyGoals = visibleGoals.filter((g) => g.currency === primaryCurrency);
-  const minorUnit = primaryCurrency === "KHR" ? 0 : 2;
-  const totalSavedMinor = sameCurrencyGoals.reduce((acc, g) => acc + g.current_amount_minor, 0);
-  const totalTargetMinor = sameCurrencyGoals.reduce((acc, g) => acc + g.target_amount_minor, 0);
+  const totalSavedUsd = visibleGoals.reduce((sum, g) => {
+    const mu = g.currency.toUpperCase() === "KHR" ? 2 : 2;
+    return sum + convertMajorToUsdAndKhr(g.current_amount_minor / 10 ** mu, g.currency, usdToKhrRate).usd;
+  }, 0);
+  const totalTargetUsd = visibleGoals.reduce((sum, g) => {
+    const mu = g.currency.toUpperCase() === "KHR" ? 2 : 2;
+    return sum + convertMajorToUsdAndKhr(g.target_amount_minor / 10 ** mu, g.currency, usdToKhrRate).usd;
+  }, 0);
+  const leftToSaveUsd = Math.max(0, totalTargetUsd - totalSavedUsd);
   const earmarkedCount = visibleGoals.filter((g) => g.strategy === "earmark").length;
+
+  const formatDualGoal = (usdVal: number) => ({
+    primary: useKhrPrimary ? formatKhr(usdVal * usdToKhrRate) : formatUsd(usdVal),
+    secondary: useKhrPrimary ? formatUsd(usdVal) : formatKhr(usdVal * usdToKhrRate),
+  });
+  const savedDual = formatDualGoal(totalSavedUsd);
+  const targetDual = formatDualGoal(totalTargetUsd);
+  const leftDual = formatDualGoal(leftToSaveUsd);
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Savings Goals & Reserves"
-        subtitle="Organize dedicated savings accounts and non-transfer virtual earmarks with milestone projections."
+        title={t("Savings Goals & Reserves")}
+        subtitle={t(
+          "Organize dedicated savings accounts and non-transfer virtual earmarks with milestone projections."
+        )}
         actions={
           <div className="flex flex-wrap items-center gap-2.5">
             <SegmentedControl
               value={showArchived ? "archived" : "active"}
               onChange={(v) => setShowArchived(v === "archived")}
               options={[
-                { value: "active", label: "Active" },
-                { value: "archived", label: "Archived" },
+                { value: "active", label: t("Active") },
+                { value: "archived", label: t("Archived") },
               ]}
-              ariaLabel="Filter savings goals"
+              ariaLabel={t("Filter savings goals")}
             />
             <Button
               variant="primary"
@@ -103,35 +136,73 @@ export const SavingsPage: React.FC = () => {
               onClick={() => setCreateOpen(true)}
               leftIcon={<Plus className="w-4 h-4" />}
             >
-              New Savings Goal
+              {t("New Savings Goal")}
             </Button>
           </div>
         }
       />
 
+      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t("Filter savings by method")}>
+        {[
+          { id: "all", label: t("All Methods") },
+          { id: "piggy_bank", label: t("Piggy Bank") },
+          { id: "earmark", label: t("Goal Promise") },
+          { id: "bank_savings", label: t("Bank Savings") },
+        ].map((opt) => (
+          <button
+            key={opt.id}
+            type="button"
+            aria-pressed={methodFilter === opt.id}
+            onClick={() => setMethodFilter(opt.id as typeof methodFilter)}
+            className={
+              methodFilter === opt.id
+                ? "px-3 py-1 rounded-full text-xs font-semibold bg-[var(--accent)] text-[var(--on-accent)] cursor-pointer transition-colors"
+                : "px-3 py-1 rounded-full text-xs font-medium bg-[var(--surface)] border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer transition-colors"
+            }
+          >
+            {opt.label}
+          </button>
+        ))}
+      </div>
+
       {!showArchived && visibleGoals.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
           <MetricCard
-            label={`Saved in ${primaryCurrency}`}
-            value={formatMoney(totalSavedMinor, primaryCurrency, "en-US", minorUnit)}
-            tone="accent"
-            hint={`${sameCurrencyGoals.length} ${primaryCurrency} goal${sameCurrencyGoals.length === 1 ? "" : "s"}`}
+            label={t("Total Saved")}
+            value={savedDual.primary}
+            secondaryValue={savedDual.secondary}
+            tone="positive"
+            hint={t("{count} active goals", { count: visibleGoals.length })}
           />
           <MetricCard
-            label={`Target in ${primaryCurrency}`}
-            value={formatMoney(totalTargetMinor, primaryCurrency, "en-US", minorUnit)}
-            tone="default"
+            label={t("Goal Target")}
+            value={targetDual.primary}
+            secondaryValue={targetDual.secondary}
+            tone="accent"
             hint={
-              totalTargetMinor > 0
-                ? `${Math.min(100, (totalSavedMinor / totalTargetMinor) * 100).toFixed(1)}% funded overall`
-                : "No target set"
+              totalTargetUsd > 0
+                ? t("{percent}% funded overall", {
+                    percent: Math.min(100, (totalSavedUsd / totalTargetUsd) * 100).toFixed(1),
+                  })
+                : t("No target set")
             }
           />
           <MetricCard
-            label="Allocation Breakdown"
-            value={`${visibleGoals.length} Goals`}
+            label={t("Left to Save")}
+            value={leftDual.primary}
+            secondaryValue={leftDual.secondary}
+            tone={leftToSaveUsd <= 0 ? "positive" : "default"}
+            hint={leftToSaveUsd <= 0 ? t("All targets reached!") : t("Remaining toward goals")}
+          />
+          <MetricCard
+            label={t("Goal Breakdown")}
+            value={t("{count} Goals", { count: visibleGoals.length })}
+            secondaryValue={t("{earmarked} earmark · {dedicated} account", {
+              earmarked: earmarkedCount,
+              dedicated: visibleGoals.length - earmarkedCount,
+            })}
             tone="info"
-            hint={`${earmarkedCount} reserved earmark · ${visibleGoals.length - earmarkedCount} dedicated account`}
+            hint={t("Keep savings separate from spendable cash")}
           />
         </div>
       )}
@@ -148,18 +219,20 @@ export const SavingsPage: React.FC = () => {
         </div>
       ) : error ? (
         <ErrorState
-          title="Unable to load savings goals"
-          message={error instanceof Error ? error.message : "Failed to load savings goals."}
+          title={t("Unable to load savings goals")}
+          message={error instanceof Error ? error.message : t("Failed to load savings goals.")}
           onRetry={() => refetch()}
         />
       ) : visibleGoals.length === 0 ? (
         <EmptyState
           icon={<PiggyBank className="w-7 h-7" />}
-          title={showArchived ? "No archived savings goals" : "No savings goals yet"}
+          title={showArchived ? t("No archived savings goals") : t("No savings goals yet")}
           description={
             showArchived
-              ? "Goals you archive will appear here."
-              : "Create your first savings goal to separate dedicated savings from everyday spending or reserve earmarks."
+              ? t("Goals you archive will appear here.")
+              : t(
+                  "Create your first savings goal to separate dedicated savings from everyday spending or reserve earmarks."
+                )
           }
           action={
             !showArchived ? (
@@ -169,7 +242,7 @@ export const SavingsPage: React.FC = () => {
                 onClick={() => setCreateOpen(true)}
                 leftIcon={<Plus className="w-4 h-4" />}
               >
-                Create First Goal
+                {t("Create First Goal")}
               </Button>
             ) : undefined
           }
@@ -212,9 +285,9 @@ export const SavingsPage: React.FC = () => {
       <ConfirmDialog
         open={Boolean(confirmArchiveGoal)}
         onOpenChange={(open) => !open && setConfirmArchiveGoal(null)}
-        title={`Archive savings goal "${confirmArchiveGoal?.name}"?`}
-        description="Archived goals remain in your ledger history and can be restored anytime."
-        confirmLabel="Archive Goal"
+        title={t('Delete / remove savings goal "{name}"?', { name: confirmArchiveGoal?.name ?? "" })}
+        description={t("Strict warning: deleting this goal removes it from active targets and total savings progress. You can still restore it from Archived if needed.")}
+        confirmLabel={t("Delete Goal")}
         tone="danger"
         loading={archiveMutation.isPending}
         onConfirm={() => confirmArchiveGoal && archiveMutation.mutate(confirmArchiveGoal.id)}

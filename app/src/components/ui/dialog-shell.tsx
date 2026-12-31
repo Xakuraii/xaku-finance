@@ -2,6 +2,7 @@ import React from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 export interface DialogShellProps {
   open: boolean;
@@ -32,7 +33,9 @@ export const DialogShell: React.FC<DialogShellProps> = ({
   children,
   footer,
   className,
-}) => (
+}) => {
+  const { t } = useI18n();
+  return (
   <Dialog.Root open={open} onOpenChange={onOpenChange}>
     <Dialog.Portal>
       <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px]" />
@@ -62,7 +65,7 @@ export const DialogShell: React.FC<DialogShellProps> = ({
                   {description}
                 </Dialog.Description>
               ) : (
-                <Dialog.Description className="sr-only">Dialog content</Dialog.Description>
+                <Dialog.Description className="sr-only">{t("Dialog content")}</Dialog.Description>
               )}
             </div>
           </div>
@@ -70,7 +73,7 @@ export const DialogShell: React.FC<DialogShellProps> = ({
           <Dialog.Close asChild>
             <button
               type="button"
-              aria-label="Close dialog"
+              aria-label={t("Close dialog")}
               className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-muted)] hover:bg-[var(--surface-raised)] hover:text-[var(--text)] transition-colors cursor-pointer"
             >
               <X className="h-4 w-4" />
@@ -88,7 +91,8 @@ export const DialogShell: React.FC<DialogShellProps> = ({
       </Dialog.Content>
     </Dialog.Portal>
   </Dialog.Root>
-);
+  );
+};
 
 export interface DrawerShellProps {
   open: boolean;
@@ -112,7 +116,9 @@ export const DrawerShell: React.FC<DrawerShellProps> = ({
   children,
   footer,
   headerActions,
-}) => (
+}) => {
+  const { t } = useI18n();
+  return (
   <Dialog.Root open={open} onOpenChange={onOpenChange}>
     <Dialog.Portal>
       <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px]" />
@@ -141,7 +147,7 @@ export const DrawerShell: React.FC<DrawerShellProps> = ({
                   {description}
                 </Dialog.Description>
               ) : (
-                <Dialog.Description className="sr-only">Panel details</Dialog.Description>
+                <Dialog.Description className="sr-only">{t("Panel details")}</Dialog.Description>
               )}
             </div>
           </div>
@@ -151,7 +157,7 @@ export const DrawerShell: React.FC<DrawerShellProps> = ({
             <Dialog.Close asChild>
               <button
                 type="button"
-                aria-label="Close"
+                aria-label={t("Close")}
                 className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] text-[var(--text-muted)] hover:bg-[var(--surface-raised)] hover:text-[var(--text)] transition-colors cursor-pointer"
               >
                 <X className="h-4 w-4" />
@@ -170,4 +176,5 @@ export const DrawerShell: React.FC<DrawerShellProps> = ({
       </Dialog.Content>
     </Dialog.Portal>
   </Dialog.Root>
-);
+  );
+};

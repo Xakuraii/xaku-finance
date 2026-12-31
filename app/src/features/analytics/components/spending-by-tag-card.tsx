@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Tag, PieChart, Layers } from "lucide-react";
 import { fetchTagAnalytics } from "../api/analytics-api";
 import { TagAnalyticsResponse } from "../types";
+import { useI18n } from "@/lib/i18n/i18n-context";
 import { SegmentedControl } from "@/components/ui";
 import {
   ChartCard,
@@ -37,6 +38,7 @@ export const SpendingByTagCard: React.FC<SpendingByTagCardProps> = ({
   to,
   currency,
 }) => {
+  const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<"tags" | "necessity">("tags");
   const [highlightedKey, setHighlightedKey] = useState<string | null>(null);
 
@@ -55,11 +57,11 @@ export const SpendingByTagCard: React.FC<SpendingByTagCardProps> = ({
     if (activeTab === "tags") {
       return tagList.map((item, idx) => ({
         key: item.tag,
-        label: item.tag,
+        label: item.tag === "Untagged" ? t("Untagged") : item.tag,
         value: parseNullableNumber(item.amount) ?? 0,
         percentage: Number.isFinite(item.percentage) ? item.percentage : 0,
         displayValue: `${item.amount} ${displayCurrency}`,
-        subtitle: `(${item.count} ${item.count === 1 ? "txn" : "txns"})`,
+        subtitle: `(${item.count === 1 ? t("1 txn") : t("{count} txns", { count: item.count })})`,
         color: getCategoryColor(idx),
       }));
     }
@@ -70,26 +72,26 @@ export const SpendingByTagCard: React.FC<SpendingByTagCardProps> = ({
       };
       return {
         key: item.necessity,
-        label: meta.label,
+        label: t(meta.label),
         value: parseNullableNumber(item.amount) ?? 0,
         percentage: Number.isFinite(item.percentage) ? item.percentage : 0,
         displayValue: `${item.amount} ${displayCurrency}`,
-        subtitle: `(${item.count} ${item.count === 1 ? "txn" : "txns"})`,
+        subtitle: `(${item.count === 1 ? t("1 txn") : t("{count} txns", { count: item.count })})`,
         color: meta.color,
       };
     });
-  }, [activeTab, tagList, necessityList, displayCurrency]);
+  }, [activeTab, tagList, necessityList, displayCurrency, t]);
 
   const tableFallback = (
     <div className="overflow-x-auto">
-      <table className="w-full text-left text-xs" aria-label="Spending Breakdown Table">
+      <table className="w-full text-left text-xs" aria-label={t("Spending Breakdown Table")}>
         <thead>
           <tr className="border-b border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text-muted)] uppercase text-[10px]">
             <th scope="col" className="py-2.5 px-3 font-semibold">
-              {activeTab === "tags" ? "Tag" : "Necessity"}
+              {activeTab === "tags" ? t("Tag") : t("Necessity")}
             </th>
-            <th scope="col" className="py-2.5 px-3 font-semibold text-right">Share</th>
-            <th scope="col" className="py-2.5 px-3 font-semibold text-right">Amount</th>
+            <th scope="col" className="py-2.5 px-3 font-semibold text-right">{t("Share")}</th>
+            <th scope="col" className="py-2.5 px-3 font-semibold text-right">{t("Amount")}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-[var(--border)]">
@@ -114,24 +116,24 @@ export const SpendingByTagCard: React.FC<SpendingByTagCardProps> = ({
   return (
     <div data-testid="spending-by-tag-card">
       <ChartCard
-        title="Spending Intelligence"
-        subtitle={`Total expenses: ${totalExpense} ${displayCurrency}`}
+        title={t("Spending Intelligence")}
+        subtitle={t("Total expenses: {amount} {currency}", { amount: totalExpense, currency: displayCurrency })}
         icon={<PieChart className="w-4 h-4" />}
         isLoading={isLoading && !data}
-        error={isError ? "Failed to load spending breakdown." : null}
+        error={isError ? t("Failed to load spending breakdown.") : null}
         onRetry={() => void refetch()}
         isEmpty={activeItems.length === 0}
         emptyTitle={
           activeTab === "tags"
-            ? "No tagged expenses found in this period"
-            : "No classified expenses recorded in this period"
+            ? t("No tagged expenses found in this period")
+            : t("No classified expenses recorded in this period")
         }
-        emptyDescription="Add tags or necessity classifications when recording expenses to analyze spending habits."
+        emptyDescription={t("Add tags or necessity classifications when recording expenses to analyze spending habits.")}
         tableView={tableFallback}
         controls={
           <SegmentedControl
-            ariaLabel="Spending breakdown dimension"
-            options={TAB_OPTIONS}
+            ariaLabel={t("Spending breakdown dimension")}
+            options={TAB_OPTIONS.map((opt) => ({ ...opt, label: t(opt.label) }))}
             value={activeTab}
             onChange={(val) => {
               setActiveTab(val);
@@ -145,12 +147,12 @@ export const SpendingByTagCard: React.FC<SpendingByTagCardProps> = ({
           <div className="flex justify-center">
             <FinancialDonutChart
               items={activeItems}
-              centerTitle="Total"
+              centerTitle={t("Total")}
               centerValue={totalExpense}
               centerSubtext={displayCurrency}
               highlightedKey={highlightedKey}
               onHighlightKey={setHighlightedKey}
-              ariaLabel="Spending Concentration Donut"
+              ariaLabel={t("Spending Concentration Donut")}
             />
           </div>
 

@@ -2,6 +2,7 @@ import React from "react";
 import { ArrowLeft, ArrowRight, Table2 } from "lucide-react";
 import { ColumnMapping } from "../types";
 import { Button, Field, SelectInput } from "@/components/ui";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 interface ColumnMappingStepProps {
   headers: string[];
@@ -18,6 +19,7 @@ export const ColumnMappingStep: React.FC<ColumnMappingStepProps> = ({
   onNext,
   onBack,
 }) => {
+  const { t } = useI18n();
   const handleChange = (field: keyof ColumnMapping, value: string) => {
     onChange({
       ...mapping,
@@ -32,15 +34,15 @@ export const ColumnMappingStep: React.FC<ColumnMappingStepProps> = ({
       <div>
         <h4 className="font-semibold text-sm text-[var(--text)] flex items-center gap-2">
           <Table2 className="w-4 h-4 text-[var(--accent-text)]" />
-          Map Statement Columns
+          {t("Map Statement Columns")}
         </h4>
         <p className="text-xs text-[var(--text-muted)] mt-1">
-          Match your CSV/spreadsheet headers to XakuFinance transaction fields.
+          {t("Match your CSV/spreadsheet headers to XakuFinance transaction fields.")}
         </p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[var(--surface-raised)] p-4 rounded-[var(--radius-md)] border border-[var(--border)]">
-        <Field label="Date Column" required>
+        <Field label={t("Date Column")} required>
           {({ id, describedBy }) => (
             <SelectInput
               id={id}
@@ -49,7 +51,7 @@ export const ColumnMappingStep: React.FC<ColumnMappingStepProps> = ({
               value={mapping.date}
               onChange={(e) => handleChange("date", e.target.value)}
             >
-              <option value="">Select column...</option>
+              <option value="">{t("Select column...")}</option>
               {headers.map((h) => (
                 <option key={h} value={h}>
                   {h}
@@ -59,7 +61,7 @@ export const ColumnMappingStep: React.FC<ColumnMappingStepProps> = ({
           )}
         </Field>
 
-        <Field label="Amount Column" required>
+        <Field label={t("Amount Column")} required>
           {({ id, describedBy }) => (
             <SelectInput
               id={id}
@@ -68,7 +70,7 @@ export const ColumnMappingStep: React.FC<ColumnMappingStepProps> = ({
               value={mapping.amount}
               onChange={(e) => handleChange("amount", e.target.value)}
             >
-              <option value="">Select column...</option>
+              <option value="">{t("Select column...")}</option>
               {headers.map((h) => (
                 <option key={h} value={h}>
                   {h}
@@ -78,7 +80,7 @@ export const ColumnMappingStep: React.FC<ColumnMappingStepProps> = ({
           )}
         </Field>
 
-        <Field label="Title / Description Column" required>
+        <Field label={t("Title / Description Column")} required>
           {({ id, describedBy }) => (
             <SelectInput
               id={id}
@@ -87,7 +89,7 @@ export const ColumnMappingStep: React.FC<ColumnMappingStepProps> = ({
               value={mapping.title}
               onChange={(e) => handleChange("title", e.target.value)}
             >
-              <option value="">Select column...</option>
+              <option value="">{t("Select column...")}</option>
               {headers.map((h) => (
                 <option key={h} value={h}>
                   {h}
@@ -97,7 +99,7 @@ export const ColumnMappingStep: React.FC<ColumnMappingStepProps> = ({
           )}
         </Field>
 
-        <Field label="Category Column (Optional)">
+        <Field label={t("Category Column (Optional)")}>
           {({ id, describedBy }) => (
             <SelectInput
               id={id}
@@ -106,7 +108,7 @@ export const ColumnMappingStep: React.FC<ColumnMappingStepProps> = ({
               value={mapping.category || ""}
               onChange={(e) => handleChange("category", e.target.value)}
             >
-              <option value="">None (leave uncategorized)</option>
+              <option value="">{t("None (leave uncategorized)")}</option>
               {headers.map((h) => (
                 <option key={h} value={h}>
                   {h}
@@ -125,7 +127,7 @@ export const ColumnMappingStep: React.FC<ColumnMappingStepProps> = ({
           onClick={onBack}
           leftIcon={<ArrowLeft className="w-4 h-4" />}
         >
-          Back
+          {t("Back")}
         </Button>
 
         <Button
@@ -137,7 +139,7 @@ export const ColumnMappingStep: React.FC<ColumnMappingStepProps> = ({
           onClick={onNext}
           rightIcon={<ArrowRight className="w-4 h-4" />}
         >
-          Proceed to Review
+          {t("Proceed to Review")}
         </Button>
       </div>
     </div>

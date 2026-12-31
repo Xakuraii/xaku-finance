@@ -4,6 +4,7 @@ import { LineChart, TrendingUp, TrendingDown } from "lucide-react";
 import { fetchNetWorthHistory } from "../api/analytics-api";
 import { NetWorthHistoryResponse } from "../types";
 import { formatDualAmount, useCurrency } from "@/lib/currency-context";
+import { useI18n } from "@/lib/i18n/i18n-context";
 import { SegmentedControl } from "@/components/ui";
 import {
   ChartCard,
@@ -31,6 +32,7 @@ export const NetWorthChart: React.FC<NetWorthChartProps> = ({
   initialData,
   currency,
 }) => {
+  const { t } = useI18n();
   const { mode, usdToKhrRate, isProviderMounted } = useCurrency();
   const [granularity, setGranularity] = useState<Granularity>("month");
   const [showAssets, setShowAssets] = useState(true);
@@ -72,7 +74,7 @@ export const NetWorthChart: React.FC<NetWorthChartProps> = ({
     const out: LineSeriesConfig[] = [
       {
         key: "net_worth",
-        label: "Net Worth",
+        label: t("Net Worth"),
         color: "var(--chart-1)",
         areaFill: true,
         values: series.map((s) => parseNullableNumber(s.net_worth)),
@@ -81,7 +83,7 @@ export const NetWorthChart: React.FC<NetWorthChartProps> = ({
     if (showAssets) {
       out.push({
         key: "assets",
-        label: "Assets",
+        label: t("Assets"),
         color: "var(--positive)",
         dashed: true,
         values: series.map((s) => parseNullableNumber(s.assets)),
@@ -90,20 +92,20 @@ export const NetWorthChart: React.FC<NetWorthChartProps> = ({
     if (showLiabilities) {
       out.push({
         key: "liabilities",
-        label: "Liabilities",
+        label: t("Liabilities"),
         color: "var(--negative)",
         dashed: true,
         values: series.map((s) => parseNullableNumber(s.liabilities)),
       });
     }
     return out;
-  }, [series, showAssets, showLiabilities]);
+  }, [series, showAssets, showLiabilities, t]);
 
   const legend: ChartLegendItem[] = [
-    { key: "net_worth", label: "Net Worth", color: "var(--chart-1)" },
+    { key: "net_worth", label: t("Net Worth"), color: "var(--chart-1)" },
     {
       key: "assets",
-      label: "Assets",
+      label: t("Assets"),
       color: "var(--positive)",
       dashed: true,
       active: showAssets,
@@ -111,7 +113,7 @@ export const NetWorthChart: React.FC<NetWorthChartProps> = ({
     },
     {
       key: "liabilities",
-      label: "Liabilities",
+      label: t("Liabilities"),
       color: "var(--negative)",
       dashed: true,
       active: showLiabilities,
@@ -132,14 +134,14 @@ export const NetWorthChart: React.FC<NetWorthChartProps> = ({
     <div className="overflow-x-auto">
       <table
         className="w-full text-left text-xs min-w-[500px]"
-        aria-label="Net Worth History Data Table"
+        aria-label={t("Net Worth History Data Table")}
       >
         <thead>
           <tr className="border-b border-[var(--border)] text-[var(--text-muted)] uppercase tracking-wider text-[10px] bg-[var(--surface-raised)]">
-            <th scope="col" className="py-2.5 px-3 font-semibold">Date</th>
-            <th scope="col" className="py-2.5 px-3 font-semibold text-right">Assets</th>
-            <th scope="col" className="py-2.5 px-3 font-semibold text-right">Liabilities</th>
-            <th scope="col" className="py-2.5 px-3 font-semibold text-right">Net Worth</th>
+            <th scope="col" className="py-2.5 px-3 font-semibold">{t("Date")}</th>
+            <th scope="col" className="py-2.5 px-3 font-semibold text-right">{t("Assets")}</th>
+            <th scope="col" className="py-2.5 px-3 font-semibold text-right">{t("Liabilities")}</th>
+            <th scope="col" className="py-2.5 px-3 font-semibold text-right">{t("Net Worth")}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-[var(--border)]">
@@ -164,21 +166,21 @@ export const NetWorthChart: React.FC<NetWorthChartProps> = ({
 
   return (
     <ChartCard
-      title="Net Worth Trend"
-      subtitle="Historical asset, liability, and equity snapshots across accounting periods"
+      title={t("Net Worth Trend")}
+      subtitle={t("Historical asset, liability, and equity snapshots across accounting periods")}
       icon={<LineChart className="w-4 h-4" />}
       isLoading={isLoading && !data}
-      error={isError ? "Failed to load net worth trend." : null}
+      error={isError ? t("Failed to load net worth trend.") : null}
       onRetry={() => void refetch()}
       isEmpty={series.length === 0}
-      emptyTitle="No historical snapshots yet"
-      emptyDescription="Record transactions across periods to build your net worth timeline."
+      emptyTitle={t("No historical snapshots yet")}
+      emptyDescription={t("Record transactions across periods to build your net worth timeline.")}
       legend={legend}
       tableView={tableFallback}
       controls={
         <SegmentedControl
-          ariaLabel="Net worth granularity"
-          options={GRANULARITY_OPTIONS}
+          ariaLabel={t("Net worth granularity")}
+          options={GRANULARITY_OPTIONS.map((opt) => ({ ...opt, label: t(opt.label) }))}
           value={granularity}
           onChange={setGranularity}
           size="xs"
@@ -187,10 +189,12 @@ export const NetWorthChart: React.FC<NetWorthChartProps> = ({
       footnote={
         <>
           <span>
-            Historical series ({series.length} snapshot{series.length === 1 ? "" : "s"}) · Dashed
-            lines indicate component overlays; hover or use arrow keys to inspect.
+            {series.length === 1
+              ? t("Historical series (1 snapshot)")
+              : t("Historical series ({count} snapshots)", { count: series.length })}{" "}
+            · {t("Dashed lines indicate component overlays; hover or use arrow keys to inspect.")}
           </span>
-          <span className="font-mono">Reporting currency: {displayCurrency}</span>
+          <span className="font-mono">{t("Reporting currency:")} {displayCurrency}</span>
         </>
       }
     >
@@ -199,7 +203,7 @@ export const NetWorthChart: React.FC<NetWorthChartProps> = ({
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-2.5">
             <div className="text-[10px] text-[var(--text-faint)] font-medium">
-              {activePoint ? `Selected (${activePoint.date})` : "Latest Net Worth"}
+              {activePoint ? t("Selected ({date})", { date: activePoint.date }) : t("Latest Net Worth")}
             </div>
             <div className="font-tabular text-sm font-bold text-[var(--text)] mt-0.5">
               {isProviderMounted ? dualLatest.primary : `${rawLatest} ${displayCurrency}`}
@@ -213,7 +217,7 @@ export const NetWorthChart: React.FC<NetWorthChartProps> = ({
 
           <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-2.5">
             <div className="text-[10px] text-[var(--text-faint)] font-medium">
-              {activePoint ? "Assets / Liabilities" : "Period Change"}
+              {activePoint ? t("Assets / Liabilities") : t("Period Change")}
             </div>
             {activePoint ? (
               <div className="font-tabular text-xs font-semibold mt-1 flex items-center gap-1.5">
@@ -248,7 +252,7 @@ export const NetWorthChart: React.FC<NetWorthChartProps> = ({
           </div>
 
           <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-2.5">
-            <div className="text-[10px] text-[var(--text-faint)] font-medium">Period High</div>
+            <div className="text-[10px] text-[var(--text-faint)] font-medium">{t("Period High")}</div>
             <div className="font-tabular text-sm font-bold text-[var(--text)] mt-0.5">
               {isProviderMounted
                 ? dualHigh.primary
@@ -262,7 +266,7 @@ export const NetWorthChart: React.FC<NetWorthChartProps> = ({
           </div>
 
           <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-2.5">
-            <div className="text-[10px] text-[var(--text-faint)] font-medium">Period Low</div>
+            <div className="text-[10px] text-[var(--text-faint)] font-medium">{t("Period Low")}</div>
             <div className="font-tabular text-sm font-bold text-[var(--text)] mt-0.5">
               {isProviderMounted
                 ? dualLow.primary
@@ -283,7 +287,7 @@ export const NetWorthChart: React.FC<NetWorthChartProps> = ({
           currency={displayCurrency}
           currencyMode={mode}
           usdToKhrRate={usdToKhrRate}
-          ariaLabel="Net Worth History Interactive Line Chart"
+          ariaLabel={t("Net Worth History Interactive Line Chart")}
           onPointInspect={setInspectedIdx}
         />
       </div>

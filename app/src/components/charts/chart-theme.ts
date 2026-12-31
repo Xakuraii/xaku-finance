@@ -38,16 +38,32 @@ export function parseNullableNumber(raw: string | number | null | undefined): nu
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-export function formatCompactAxis(val: number, currency: string = "USD"): string {
+export function formatCompactAxis(
+  val: number,
+  currency: string = "USD",
+  mode?: CurrencyDisplayMode,
+  usdToKhrRate: number = 4100
+): string {
   if (!Number.isFinite(val)) return "0";
-  const sign = val < 0 ? "-" : "";
-  const abs = Math.abs(val);
-  const sym = currency.toUpperCase() === "KHR" ? "៛" : currency.toUpperCase() === "USD" ? "$" : "";
+  const safeRate = usdToKhrRate > 0 ? usdToKhrRate : 4100;
+  let effectiveCurrency = currency.toUpperCase();
+  let scaled = val;
+  if (mode === "KHR" && effectiveCurrency === "USD") {
+    effectiveCurrency = "KHR";
+    scaled = val * safeRate;
+  } else if (mode === "USD" && effectiveCurrency === "KHR") {
+    effectiveCurrency = "USD";
+    scaled = val / safeRate;
+  }
+
+  const sign = scaled < 0 ? "-" : "";
+  const abs = Math.abs(scaled);
+  const sym = effectiveCurrency === "KHR" ? "៛" : effectiveCurrency === "USD" ? "$" : "";
 
   if (abs >= 1_000_000_000) return `${sign}${sym}${(abs / 1_000_000_000).toFixed(1)}B`;
   if (abs >= 1_000_000) return `${sign}${sym}${(abs / 1_000_000).toFixed(1)}M`;
   if (abs >= 1_000) return `${sign}${sym}${(abs / 1_000).toFixed(1)}k`;
-  if (abs >= 100 || currency.toUpperCase() === "KHR") return `${sign}${sym}${Math.round(abs)}`;
+  if (abs >= 100 || effectiveCurrency === "KHR") return `${sign}${sym}${Math.round(abs)}`;
   if (abs === 0) return `${sym}0`;
   return `${sign}${sym}${abs.toFixed(0)}`;
 }

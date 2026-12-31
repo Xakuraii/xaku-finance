@@ -1,10 +1,10 @@
 import React, { useDeferredValue, useEffect, useMemo, useState } from "react";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { save as saveFileDialog } from "@tauri-apps/plugin-dialog";
 import { openPath, revealItemInDir } from "@tauri-apps/plugin-opener";
 import { Plus, Search, Download, Tags, CheckCircle2, FolderOpen, ArrowLeftRight } from "lucide-react";
-import { getTransactions } from "../api";
+import { archiveTransaction, getTransactions } from "../api";
 import { Transaction } from "../types";
 import { TransactionsTable } from "../components/transactions-table";
 import { CreateTransactionDrawer } from "../components/create-transaction-drawer";
@@ -12,20 +12,26 @@ import { TransactionAuditDrawer } from "../components/transaction-audit-drawer";
 import { CategoryTagManagerDialog } from "@/features/categories/components/category-tag-manager-dialog";
 import { createExport } from "@/features/privacy/api/privacy-api";
 import { getAccounts } from "@/features/accounts/api";
+import { AccountStorageGroup } from "@/features/accounts/types";
 import { fetchCategories } from "@/features/categories/api";
 import { queryKeys } from "@/lib/query-keys";
 import {
   Button,
   CheckboxField,
+  ConfirmDialog,
   ErrorState,
   FilterBar,
   PageHeader,
+  SegmentedControl,
   SelectInput,
   StatusBadge,
   TextInput,
 } from "@/components/ui";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 export const TransactionsPage: React.FC = () => {
+  const { t } = useI18n();
+  const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isCatTagOpen, setIsCatTagOpen] = useState(false);
@@ -33,8 +39,16 @@ export const TransactionsPage: React.FC = () => {
   const [isExporting, setIsExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
   const [selectedTx, setSelectedTx] = useState<Transaction | null>(null);
-  const [accountId, setAccountId] = useState("");
-  const [categoryId, setCategoryId] = useState("");
+  const [txToDelete, setTxToDelete] = useState<Transaction | null>(null);
+  const [deleteAck, setDeleteAck] = useState(false);
+  const initialType = searchParams.get("type");
+  const [txType, setTxType] = useState<"" | "expense" | "income" | "transfer">(
+    initialType === "expense" || initialType === "income" || initialType === "transfer"
+      ? initialType
+      : ""
+  );
+  const [accountId, setAccountId] = useState(() => searchParams.get("account") || "");
+  const [categoryId, setCategoryId] = useState(() => searchParams.get("category") || "");
   const [status, setStatus] = useState("");
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
@@ -44,6 +58,7 @@ export const TransactionsPage: React.FC = () => {
   const invalidDates = Boolean(fromDate && toDate && fromDate > toDate);
 
   const filters = {
+    transaction_type: txType || undefined,
     account_id: accountId || undefined,
     category_id: categoryId || undefined,
     status: status || undefined,
@@ -56,6 +71,7 @@ export const TransactionsPage: React.FC = () => {
   const hasFilters = activeFilterCount > 0;
 
   const clearFilters = () => {
+    setTxType("");
     setAccountId("");
     setCategoryId("");
     setStatus("");
@@ -64,6 +80,19 @@ export const TransactionsPage: React.FC = () => {
     setIncludeArchived(false);
     setSearchQuery("");
   };
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => archiveTransaction(id, "Deleted by user"),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.transactions.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.accounts.all });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-data"] });
+      queryClient.invalidateQueries({ queryKey: ["analytics"] });
+      queryClient.invalidateQueries({ queryKey: ["budgets"] });
+      queryClient.invalidateQueries({ queryKey: ["savings-goals"] });
+      setTxToDelete(null);
+    },
+  });
 
   useEffect(() => {
     if (searchParams.get("action") === "new") {
@@ -114,8 +143,8 @@ export const TransactionsPage: React.FC = () => {
     try {
       const chosen = await saveFileDialog({
         defaultPath: "xakufinance-transactions.csv",
-        title: "Export Transactions (CSV)",
-        filters: [{ name: "CSV File", extensions: ["csv"] }],
+        title: t("Export Transactions (CSV)"),
+        filters: [{ name: t("CSV File"), extensions: ["csv"] }],
       });
       if (!chosen) return;
       const job = await createExport({
@@ -126,7 +155,7 @@ export const TransactionsPage: React.FC = () => {
       });
       setExportedPath(job.file_path || chosen);
     } catch (err: unknown) {
-      setExportError(err instanceof Error ? err.message : "Failed to export CSV.");
+      setExportError(err instanceof Error ? err.message : t("Failed to export CSV."));
     } finally {
       setIsExporting(false);
     }
@@ -135,8 +164,8 @@ export const TransactionsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Transactions"
-        subtitle="Find, record, and audit income, expenses, and multi-category splits."
+        title={t("Transactions")}
+        subtitle={t("Find, record, and audit income, expenses, and multi-category splits.")}
         icon={<ArrowLeftRight className="w-5 h-5" />}
         actions={
           <>
@@ -146,7 +175,7 @@ export const TransactionsPage: React.FC = () => {
               leftIcon={<Tags className="w-3.5 h-3.5 text-[var(--accent-text)]" />}
               onClick={() => setIsCatTagOpen(true)}
             >
-              Categories &amp; Tags
+              {t("Categories & Tags")}
             </Button>
             <Button
               variant="secondary"
@@ -160,7 +189,7 @@ export const TransactionsPage: React.FC = () => {
               }
               onClick={() => void handleExportCsv()}
             >
-              {isExporting ? "Exporting..." : "Export CSV"}
+              {isExporting ? t("Exporting...") : t("Export CSV")}
             </Button>
             <Button
               variant="primary"
@@ -168,7 +197,7 @@ export const TransactionsPage: React.FC = () => {
               leftIcon={<Plus className="w-3.5 h-3.5" />}
               onClick={() => setIsCreateOpen(true)}
             >
-              Record Transaction
+              {t("Record Transaction")}
             </Button>
           </>
         }
@@ -178,7 +207,7 @@ export const TransactionsPage: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-xl)] border border-[var(--positive-border)] bg-[var(--positive-bg)] px-4 py-2.5 text-xs text-[var(--positive)]">
           <span className="flex items-center gap-2 truncate">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
-            <span className="truncate font-mono">Export saved to {exportedPath}</span>
+            <span className="truncate font-mono">{t("Export saved to {path}", { path: exportedPath })}</span>
           </span>
           <div className="flex items-center gap-3 shrink-0">
             <button
@@ -186,7 +215,7 @@ export const TransactionsPage: React.FC = () => {
               onClick={() => void openPath(exportedPath)}
               className="underline font-semibold cursor-pointer"
             >
-              Open
+              {t("Open")}
             </button>
             <button
               type="button"
@@ -194,43 +223,57 @@ export const TransactionsPage: React.FC = () => {
               className="inline-flex items-center gap-1 underline font-semibold cursor-pointer"
             >
               <FolderOpen className="w-3.5 h-3.5" />
-              Folder
+              {t("Folder")}
             </button>
           </div>
         </div>
       )}
 
-      {exportError && <ErrorState title="CSV export failed" message={exportError} />}
+      {exportError && <ErrorState title={t("CSV export failed")} message={exportError} />}
 
       <FilterBar>
-        <div className="relative min-w-0">
-          <Search
-            className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2"
-            aria-hidden="true"
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <SegmentedControl
+            ariaLabel={t("Filter by spend or get")}
+            size="xs"
+            value={txType}
+            onChange={(val) => setTxType(val)}
+            options={[
+              { value: "", label: t("All Types") },
+              { value: "expense", label: t("Spend") },
+              { value: "income", label: t("Get") },
+              { value: "transfer", label: t("Transfer") },
+            ]}
           />
-          <TextInput
-            type="text"
-            aria-label="Search transactions"
-            placeholder="Search by title, merchant, or notes..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9"
-          />
+          <div className="relative min-w-[220px] flex-1 max-w-md">
+            <Search
+              className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2"
+              aria-hidden="true"
+            />
+            <TextInput
+              type="text"
+              aria-label={t("Search transactions")}
+              placeholder={t("Search by title, merchant, or notes...")}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-9"
+            />
+          </div>
         </div>
 
         <div className="grid grid-cols-2 items-end gap-2.5 md:grid-cols-3 xl:grid-cols-5">
           <div>
             <label htmlFor="tx-filter-account" className="block text-[11px] font-medium text-[var(--text-muted)] mb-1">
-              Account
+              {t("Account")}
             </label>
             <SelectInput
               id="tx-filter-account"
               compact
               value={accountId}
               onChange={(e) => setAccountId(e.target.value)}
-              aria-label="Filter by account"
+              aria-label={t("Filter by account")}
             >
-              <option value="">All Accounts</option>
+              <option value="">{t("All Accounts")}</option>
               {accounts.map((acc) => (
                 <option key={acc.id} value={acc.id}>
                   {acc.name} ({acc.currency})
@@ -241,16 +284,16 @@ export const TransactionsPage: React.FC = () => {
 
           <div>
             <label htmlFor="tx-filter-cat" className="block text-[11px] font-medium text-[var(--text-muted)] mb-1">
-              Category
+              {t("Category")}
             </label>
             <SelectInput
               id="tx-filter-cat"
               compact
               value={categoryId}
               onChange={(e) => setCategoryId(e.target.value)}
-              aria-label="Filter by category"
+              aria-label={t("Filter by category")}
             >
-              <option value="">All Categories</option>
+              <option value="">{t("All Categories")}</option>
               {categories.map((cat) => (
                 <option key={cat.id} value={cat.id}>
                   {cat.name}
@@ -261,24 +304,24 @@ export const TransactionsPage: React.FC = () => {
 
           <div>
             <label htmlFor="tx-filter-status" className="block text-[11px] font-medium text-[var(--text-muted)] mb-1">
-              Status
+              {t("Status")}
             </label>
             <SelectInput
               id="tx-filter-status"
               compact
               value={status}
               onChange={(e) => setStatus(e.target.value)}
-              aria-label="Filter by status"
+              aria-label={t("Filter by status")}
             >
-              <option value="">All Statuses</option>
-              <option value="completed">Completed</option>
-              <option value="pending">Pending</option>
-              <option value="cancelled">Cancelled</option>
+              <option value="">{t("All Statuses")}</option>
+              <option value="completed">{t("Completed")}</option>
+              <option value="pending">{t("Pending")}</option>
+              <option value="cancelled">{t("Cancelled")}</option>
             </SelectInput>
           </div>
 
           <label className="grid min-w-0 gap-1 text-[11px] font-medium text-[var(--text-muted)]">
-            From
+            {t("From")}
             <TextInput
               compact
               type="date"
@@ -290,7 +333,7 @@ export const TransactionsPage: React.FC = () => {
           </label>
 
           <label className="grid min-w-0 gap-1 text-[11px] font-medium text-[var(--text-muted)]">
-            To
+            {t("To")}
             <TextInput
               compact
               type="date"
@@ -305,13 +348,15 @@ export const TransactionsPage: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
           <div className="flex items-center gap-3">
             <CheckboxField
-              label="Show Archived"
+              label={t("Show Archived")}
               checked={includeArchived}
               onChange={(e) => setIncludeArchived(e.target.checked)}
             />
             {hasFilters && (
               <StatusBadge tone="accent">
-                {activeFilterCount} filter{activeFilterCount === 1 ? "" : "s"} active
+                {activeFilterCount === 1
+                  ? t("1 filter active")
+                  : t("{count} filters active", { count: activeFilterCount })}
               </StatusBadge>
             )}
           </div>
@@ -322,7 +367,7 @@ export const TransactionsPage: React.FC = () => {
               onClick={clearFilters}
               className="cursor-pointer px-2 py-1 text-xs font-semibold text-[var(--accent-text)] hover:underline"
             >
-              Clear filters
+              {t("Clear filters")}
             </button>
           )}
         </div>
@@ -330,32 +375,36 @@ export const TransactionsPage: React.FC = () => {
 
       {invalidDates ? (
         <ErrorState
-          title="Invalid date range"
-          message="The end date must be on or after the start date."
+          title={t("Invalid date range")}
+          message={t("The end date must be on or after the start date.")}
         />
       ) : (
         <>
           {error && (
             <ErrorState
-              title="Could not load transactions"
+              title={t("Could not load transactions")}
               message={error.message}
               onRetry={() => void refetch()}
             />
           )}
           {!error || transactions.length > 0 ? (
-            <section className="min-w-0 space-y-2.5" aria-label="Transaction results">
+            <section className="min-w-0 space-y-2.5" aria-label={t("Transaction results")}>
               {!isLoading && (
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
                   <span role="status">
-                    {transactions.length}{" "}
-                    {transactions.length === 1 ? "transaction" : "transactions"}
-                    {hasMore ? " loaded" : ""}
+                    {transactions.length === 1
+                      ? hasMore
+                        ? t("1 transaction loaded")
+                        : t("1 transaction")
+                      : hasMore
+                      ? t("{count} transactions loaded", { count: transactions.length })
+                      : t("{count} transactions", { count: transactions.length })}
                   </span>
                   <Link
                     to="/app/analytics"
                     className="font-semibold text-[var(--accent-text)] hover:underline"
                   >
-                    View analytics
+                    {t("View analytics")}
                   </Link>
                 </div>
               )}
@@ -363,7 +412,15 @@ export const TransactionsPage: React.FC = () => {
                 transactions={transactions}
                 isLoading={isLoading}
                 hasFilters={hasFilters}
+                paymentMethodByAccountId={accounts.reduce<Record<string, AccountStorageGroup>>(
+                  (acc, a) => {
+                    acc[a.id] = a.storage_group;
+                    return acc;
+                  },
+                  {}
+                )}
                 onSelectTransaction={setSelectedTx}
+                onDeleteTransaction={setTxToDelete}
               />
             </section>
           ) : null}
@@ -378,7 +435,7 @@ export const TransactionsPage: React.FC = () => {
             loading={isFetchingNextPage}
             onClick={() => void fetchNextPage()}
           >
-            {isFetchingNextPage ? "Loading more transactions..." : "Load More Transactions"}
+            {isFetchingNextPage ? t("Loading more transactions...") : t("Load More Transactions")}
           </Button>
         </div>
       )}
@@ -397,6 +454,65 @@ export const TransactionsPage: React.FC = () => {
           } else {
             setSelectedTx(updated);
           }
+        }}
+      />
+      <ConfirmDialog
+        open={Boolean(txToDelete)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setTxToDelete(null);
+            setDeleteAck(false);
+          }
+        }}
+        title={
+          txToDelete?.status === "completed"
+            ? t("Warning: Delete completed transaction?")
+            : t("Delete transaction?")
+        }
+        description={
+          txToDelete
+            ? txToDelete.status === "completed"
+              ? t(
+                  '"{title}" ({amount} {currency}) already changed your real balance and monthly totals. Deleting it reverses the entry across connected months and reports.',
+                  {
+                    title: txToDelete.title,
+                    amount: txToDelete.amount,
+                    currency: txToDelete.currency,
+                  }
+                )
+              : t(
+                  'Remove "{title}" ({amount} {currency})? Its ledger record will be reversed so your balance stays accurate.',
+                  {
+                    title: txToDelete.title,
+                    amount: txToDelete.amount,
+                    currency: txToDelete.currency,
+                  }
+                )
+            : ""
+        }
+        consequence={
+          txToDelete?.status === "completed" ? (
+            <label className="mt-2 flex items-start gap-2 text-xs text-[var(--text)] cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={deleteAck}
+                onChange={(e) => setDeleteAck(e.target.checked)}
+                className="mt-0.5 accent-[var(--negative)] cursor-pointer"
+              />
+              <span>
+                {t("I understand this will update my account balance and connected monthly reports.")}
+              </span>
+            </label>
+          ) : undefined
+        }
+        confirmLabel={t("Delete Transaction")}
+        tone="danger"
+        loading={deleteMutation.isPending}
+        onConfirm={() => {
+          if (!txToDelete) return;
+          if (txToDelete.status === "completed" && !deleteAck) return;
+          deleteMutation.mutate(txToDelete.id);
+          setDeleteAck(false);
         }}
       />
     </div>

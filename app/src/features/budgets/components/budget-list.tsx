@@ -15,12 +15,20 @@ import {
   SegmentedControl,
   Skeleton,
 } from "@/components/ui";
-import { useCurrency } from "@/lib/currency-context";
+import {
+  formatDualAmount,
+  useCurrency,
+} from "@/lib/currency-context";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 export const BudgetList: React.FC = () => {
-  const { mode } = useCurrency();
-  const primaryCurrency = mode === "KHR" ? "KHR" : "USD";
+  const { t } = useI18n();
+  const { mode, dualPrimary, usdToKhrRate } = useCurrency();
+  const primaryCurrency = mode === "KHR" || (mode === "BOTH" && dualPrimary === "KHR") ? "KHR" : "USD";
+  const formatOverviewDual = (raw: string, curr: string) =>
+    formatDualAmount(raw, curr, mode, usdToKhrRate);
   const [showArchived, setShowArchived] = useState(false);
+  const [periodFilter, setPeriodFilter] = useState<string>("all");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingBudget, setEditingBudget] = useState<Budget | null>(null);
 
@@ -54,9 +62,15 @@ export const BudgetList: React.FC = () => {
     setDialogOpen(true);
   };
 
-  const visibleBudgets = showArchived
+  const visibleBudgets = (showArchived
     ? budgets.filter((b) => b.is_archived)
-    : budgets.filter((b) => !b.is_archived);
+    : budgets.filter((b) => !b.is_archived)
+  ).filter((b) => {
+    if (periodFilter === "all") return true;
+    if (periodFilter === "past") return b.current_period?.status === "closed";
+    const kind = b.display_period_kind || b.period_type;
+    return kind === periodFilter;
+  });
 
   const overBudgetCount = visibleBudgets.filter(
     (b) => b.current_period?.health_status === "over_budget"
@@ -65,18 +79,20 @@ export const BudgetList: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Budgets & Spending Limits"
-        subtitle="Track monthly envelopes, rollover balances, and flexible allowances feeding Safe-to-Spend."
+        title={t("Budgets & Spending Limits")}
+        subtitle={t(
+          "Track monthly envelopes, rollover balances, and flexible allowances feeding Safe-to-Spend."
+        )}
         actions={
           <div className="flex flex-wrap items-center gap-2.5">
             <SegmentedControl
               value={showArchived ? "archived" : "active"}
               onChange={(val) => setShowArchived(val === "archived")}
               options={[
-                { value: "active", label: "Active" },
-                { value: "archived", label: "Archived" },
+                { value: "active", label: t("Active") },
+                { value: "archived", label: t("Archived") },
               ]}
-              ariaLabel="Filter budgets by status"
+              ariaLabel={t("Filter budgets by status")}
             />
             <Button
               variant="primary"
@@ -84,35 +100,90 @@ export const BudgetList: React.FC = () => {
               onClick={handleOpenCreate}
               leftIcon={<Plus className="w-4 h-4" />}
             >
-              New Budget
+              {t("New Budget")}
             </Button>
           </div>
         }
       />
 
+      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t("Filter budgets by period")}>
+        {[
+          { id: "all", label: t("All") },
+          { id: "daily", label: t("Daily") },
+          { id: "weekly", label: t("Weekly") },
+          { id: "monthly", label: t("Monthly") },
+          { id: "yearly", label: t("Yearly") },
+          { id: "custom", label: t("Custom") },
+          { id: "past", label: t("Past / Closed") },
+        ].map((opt) => (
+          <button
+            key={opt.id}
+            type="button"
+            aria-pressed={periodFilter === opt.id}
+            onClick={() => setPeriodFilter(opt.id)}
+            className={
+              periodFilter === opt.id
+                ? "px-3 py-1 rounded-full text-xs font-semibold bg-[var(--accent)] text-[var(--on-accent)] cursor-pointer transition-colors"
+                : "px-3 py-1 rounded-full text-xs font-medium bg-[var(--surface)] border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer transition-colors"
+            }
+          >
+            {opt.label}
+          </button>
+        ))}
+      </div>
+
       {overview && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
           <MetricCard
-            label={`Total Allocated (${overview.currency})`}
-            value={`${overview.total_budgeted} ${overview.currency}`}
+            label={t("Total Allocated ({currency})", { currency: overview.currency })}
+            value={formatOverviewDual(overview.total_budgeted, overview.currency).primary}
+            secondaryValue={formatOverviewDual(overview.total_budgeted, overview.currency).secondary}
             tone="accent"
-            hint={`${overview.budgets.length} tracked envelope${overview.budgets.length === 1 ? "" : "s"}`}
+            icon={<PieChart className="w-4 h-4" />}
+            hint={
+              overview.budgets.length === 1
+                ? t("1 tracked envelope")
+                : t("{count} tracked envelopes", { count: overview.budgets.length })
+            }
           />
           <MetricCard
-            label={`Total Spent (${overview.currency})`}
-            value={`${overview.total_spent} ${overview.currency}`}
+            label={t("Total Spent ({currency})", { currency: overview.currency })}
+            value={formatOverviewDual(overview.total_spent, overview.currency).primary}
+            secondaryValue={formatOverviewDual(overview.total_spent, overview.currency).secondary}
             tone={overview.total_remaining_minor < 0 ? "negative" : "default"}
+            icon={<PieChart className="w-4 h-4" />}
+            hint={
+              overview.total_budgeted_minor > 0
+                ? t("{percent}% used", {
+                    percent: Math.min(
+                      999,
+                      (overview.total_spent_minor / overview.total_budgeted_minor) * 100
+                    ).toFixed(0),
+                  })
+                : t("No allocation yet")
+            }
           />
           <MetricCard
-            label={`Remaining (${overview.currency})`}
-            value={`${overview.total_remaining} ${overview.currency}`}
+            label={t("Remaining ({currency})", { currency: overview.currency })}
+            value={formatOverviewDual(overview.total_remaining, overview.currency).primary}
+            secondaryValue={formatOverviewDual(overview.total_remaining, overview.currency).secondary}
             tone={overview.total_remaining_minor >= 0 ? "positive" : "negative"}
+            icon={<PieChart className="w-4 h-4" />}
+            hint={
+              overview.total_remaining_minor >= 0
+                ? t("Available within caps")
+                : t("Over allocated total")
+            }
           />
           <MetricCard
-            label="Over-Budget Alerts"
+            label={t("Over-Budget Alerts")}
             value={String(overBudgetCount)}
             tone={overBudgetCount > 0 ? "negative" : "positive"}
-            hint={overBudgetCount > 0 ? "Envelopes exceeded limit" : "All active budgets within cap"}
+            hint={
+              overBudgetCount > 0
+                ? t("Envelopes exceeded limit")
+                : t("All active budgets within cap")
+            }
             icon={<AlertCircle className="w-4 h-4" />}
           />
         </div>
@@ -126,18 +197,20 @@ export const BudgetList: React.FC = () => {
         </div>
       ) : error ? (
         <ErrorState
-          title="Unable to load budgets"
-          message={error instanceof Error ? error.message : "Failed to load budget data."}
+          title={t("Unable to load budgets")}
+          message={error instanceof Error ? error.message : t("Failed to load budget data.")}
           onRetry={() => refetch()}
         />
       ) : visibleBudgets.length === 0 ? (
         <EmptyState
           icon={<PieChart className="w-7 h-7" />}
-          title={showArchived ? "No archived budgets" : "No active budgets yet"}
+          title={showArchived ? t("No archived budgets") : t("No active budgets yet")}
           description={
             showArchived
-              ? "Budgets you archive will appear here for reference."
-              : "Create a category budget to monitor spending limits, carry forward positive rollovers, and fund your daily spending allowance."
+              ? t("Budgets you archive will appear here for reference.")
+              : t(
+                  "Create a category budget to monitor spending limits, carry forward positive rollovers, and fund your daily spending allowance."
+                )
           }
           action={
             !showArchived ? (
@@ -147,7 +220,7 @@ export const BudgetList: React.FC = () => {
                 onClick={handleOpenCreate}
                 leftIcon={<Plus className="w-4 h-4" />}
               >
-                Create First Budget
+                {t("Create First Budget")}
               </Button>
             ) : undefined
           }

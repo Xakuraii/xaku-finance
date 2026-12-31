@@ -15,6 +15,7 @@
   "dependencies": {
     "@fontsource/inter": "^5.3.1",
     "@fontsource/jetbrains-mono": "^5.3.1",
+    "@fontsource/kantumruy-pro": "^6.0.0",
     "@fontsource/plus-jakarta-sans": "^5.3.1",
     "@gsap/react": "^2.1.2",
     "@hookform/resolvers": "^3.9.1",

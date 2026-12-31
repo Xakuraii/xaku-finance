@@ -21,6 +21,7 @@ import { LegacyMigrationDialog } from "@/features/migration/components/legacy-mi
 import { RestoreBackupDialog } from "@/features/backup/components/restore-backup-dialog";
 import { CategoryTagManagerDialog } from "@/features/categories/components/category-tag-manager-dialog";
 import { PageHeader } from "@/components/ui";
+import { useI18n } from "@/lib/i18n/i18n-context";
 import { cn } from "@/lib/utils";
 
 type SettingsTab =
@@ -66,6 +67,7 @@ const SETTINGS_NAV: Array<{
 ];
 
 export const SettingsPage: React.FC = () => {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<SettingsTab>("profile");
   const [feedback, setFeedback] = useState<{
@@ -81,8 +83,8 @@ export const SettingsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Settings & Preferences"
-        subtitle="Manage your local profile, visual theme, currency conversion rules, encryption lock, encrypted backups, and alert channels."
+        title={t("Settings & Preferences")}
+        subtitle={t("Manage your local profile, visual theme, currency conversion rules, encryption lock, encrypted backups, and alert channels.")}
       />
 
       {feedback && (
@@ -108,7 +110,7 @@ export const SettingsPage: React.FC = () => {
             onClick={() => setFeedback(null)}
             className="text-[11px] underline opacity-80 hover:opacity-100 cursor-pointer"
           >
-            Dismiss
+            {t("Dismiss")}
           </button>
         </div>
       )}
@@ -117,7 +119,7 @@ export const SettingsPage: React.FC = () => {
         {/* Left Settings Rail */}
         <aside className="lg:col-span-3">
           <nav
-            aria-label="Settings sections"
+            aria-label={t("Settings sections")}
             className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] p-2 shadow-[var(--shadow-sm)]"
           >
             {SETTINGS_NAV.map((item) => {
@@ -127,7 +129,7 @@ export const SettingsPage: React.FC = () => {
                 <button
                   key={item.id}
                   type="button"
-                  aria-label={item.label}
+                  aria-label={t(item.label)}
                   onClick={() => {
                     setActiveTab(item.id);
                     setFeedback(null);
@@ -155,13 +157,13 @@ export const SettingsPage: React.FC = () => {
                   />
                   <span className="min-w-0">
                     <span className="block text-xs sm:text-[13px] leading-tight whitespace-nowrap">
-                      {item.label}
+                      {t(item.label)}
                     </span>
                     <span
                       aria-hidden="true"
                       className="hidden lg:block text-[11px] font-normal text-[var(--text-muted)] truncate mt-0.5"
                     >
-                      {item.subtitle}
+                      {t(item.subtitle)}
                     </span>
                   </span>
                 </button>
@@ -204,7 +206,7 @@ export const SettingsPage: React.FC = () => {
           queryClient.invalidateQueries({ queryKey: ["privacy", "exports"] });
           setFeedback({
             type: "success",
-            message: "Workspace data export generated successfully.",
+            message: t("Workspace data export generated successfully."),
           });
         }}
       />

@@ -71,6 +71,8 @@ pub struct BudgetRecord {
     pub category: BudgetCategoryInfo,
     pub currency: String,
     pub period_type: String,
+    pub display_period_kind: Option<String>,
+    pub is_recurring: bool,
     pub custom_period_id: Option<String>,
     pub base_amount_minor: i64,
     pub base_amount: String,
@@ -95,6 +97,8 @@ pub struct CreateBudgetInput {
     pub amount: String,
     pub currency: String,
     pub period_type: Option<String>,
+    pub display_period_kind: Option<String>,
+    pub is_recurring: Option<bool>,
     pub custom_period_id: Option<String>,
     pub rollover_enabled: Option<bool>,
     pub rollover_cap: Option<String>,
@@ -112,6 +116,8 @@ pub struct UpdateBudgetInput {
     pub rollover_enabled: Option<bool>,
     pub rollover_cap: Option<Option<String>>,
     pub is_flexible: Option<bool>,
+    pub is_recurring: Option<bool>,
+    pub display_period_kind: Option<Option<String>>,
     pub warn_at_percent: Option<String>,
     pub alert_at_percent: Option<String>,
     pub ends_on: Option<Option<String>>,
@@ -423,6 +429,8 @@ struct RawBudget {
     category_color: Option<String>,
     currency: String,
     period_type: String,
+    display_period_kind: Option<String>,
+    is_recurring: bool,
     custom_period_id: Option<String>,
     base_amount_minor: i64,
     rollover_enabled: bool,
@@ -452,18 +460,33 @@ struct RawBudgetPeriod {
     computed_at: Option<String>,
 }
 
+fn validate_display_period_kind(kind: &str) -> AppResult<()> {
+    match kind {
+        "daily" | "weekly" | "monthly" | "yearly" | "custom" => Ok(()),
+        _ => Err(AppError::validation_field(
+            "display_period_kind",
+            "Display period kind must be 'daily', 'weekly', 'monthly', 'yearly', or 'custom'",
+        )),
+    }
+}
+
 fn load_budget_row(conn: &Connection, budget_id: &str) -> AppResult<RawBudget> {
     conn.query_row(
         "SELECT b.id, b.name, b.category_id, c.name, c.kind, c.icon, c.color,
                 b.currency_code, b.period_type, b.custom_period_id, b.base_amount_minor,
                 b.rollover_enabled, b.rollover_cap_minor, b.is_flexible,
                 b.warn_at_percent, b.alert_at_percent, b.is_archived,
-                b.starts_on, b.ends_on, b.created_at, b.updated_at
+                b.starts_on, b.ends_on, b.created_at, b.updated_at,
+                b.is_recurring, b.display_period_kind
          FROM budget b
          JOIN category c ON c.id = b.category_id
          WHERE b.id = ?1;",
         params![budget_id],
         |r| {
+            let period_type: String = r.get(8)?;
+            let display_period_kind: Option<String> = r
+                .get::<_, Option<String>>(22)?
+                .filter(|s| !s.trim().is_empty());
             Ok(RawBudget {
                 id: r.get(0)?,
                 name: r.get(1)?,
@@ -473,7 +496,9 @@ fn load_budget_row(conn: &Connection, budget_id: &str) -> AppResult<RawBudget> {
                 category_icon: r.get(5)?,
                 category_color: r.get(6)?,
                 currency: r.get(7)?,
-                period_type: r.get(8)?,
+                period_type,
+                display_period_kind,
+                is_recurring: r.get::<_, i64>(21).unwrap_or(1) != 0,
                 custom_period_id: r.get(9)?,
                 base_amount_minor: r.get(10)?,
                 rollover_enabled: r.get::<_, i64>(11)? != 0,
@@ -633,7 +658,7 @@ fn ensure_current_period_for_budget_tx(
     let mut current = existing.expect("checked is_some above");
 
     // 2. Automatically catch up and close any expired recurring open periods before today.
-    if matches!(budget.period_type.as_str(), "monthly" | "weekly") {
+    if budget.is_recurring && matches!(budget.period_type.as_str(), "monthly" | "weekly") {
         let mut iterations = 0usize;
         while current.status == "open" && iterations < 36 {
             let curr_end = NaiveDate::parse_from_str(&current.period_end, "%Y-%m-%d")
@@ -722,7 +747,7 @@ fn close_period_internal(
         params![spent_minor, rollover_out, ledger_seq, now, period.id],
     )?;
 
-    if !matches!(budget.period_type.as_str(), "monthly" | "weekly") {
+    if !budget.is_recurring || !matches!(budget.period_type.as_str(), "monthly" | "weekly") {
         return Ok(None);
     }
 
@@ -847,6 +872,8 @@ fn assemble_budget_record(
         },
         currency: raw.currency.clone(),
         period_type: raw.period_type.clone(),
+        display_period_kind: raw.display_period_kind.clone(),
+        is_recurring: raw.is_recurring,
         custom_period_id: raw.custom_period_id.clone(),
         base_amount_minor: raw.base_amount_minor,
         base_amount: format_money(raw.base_amount_minor, minor_unit),
@@ -876,7 +903,8 @@ pub fn list_budgets(conn: &mut Connection, include_archived: bool) -> AppResult<
                     b.currency_code, b.period_type, b.custom_period_id, b.base_amount_minor,
                     b.rollover_enabled, b.rollover_cap_minor, b.is_flexible,
                     b.warn_at_percent, b.alert_at_percent, b.is_archived,
-                    b.starts_on, b.ends_on, b.created_at, b.updated_at
+                    b.starts_on, b.ends_on, b.created_at, b.updated_at,
+                    b.is_recurring, b.display_period_kind
              FROM budget b
              JOIN category c ON c.id = b.category_id
              ORDER BY b.is_archived ASC, c.sort_order ASC, b.name ASC;"
@@ -885,7 +913,8 @@ pub fn list_budgets(conn: &mut Connection, include_archived: bool) -> AppResult<
                     b.currency_code, b.period_type, b.custom_period_id, b.base_amount_minor,
                     b.rollover_enabled, b.rollover_cap_minor, b.is_flexible,
                     b.warn_at_percent, b.alert_at_percent, b.is_archived,
-                    b.starts_on, b.ends_on, b.created_at, b.updated_at
+                    b.starts_on, b.ends_on, b.created_at, b.updated_at,
+                    b.is_recurring, b.display_period_kind
              FROM budget b
              JOIN category c ON c.id = b.category_id
              WHERE b.is_archived = 0
@@ -894,6 +923,10 @@ pub fn list_budgets(conn: &mut Connection, include_archived: bool) -> AppResult<
         let mut stmt = conn.prepare(sql)?;
         let rows = stmt
             .query_map([], |r| {
+                let period_type: String = r.get(8)?;
+                let display_period_kind: Option<String> = r
+                    .get::<_, Option<String>>(22)?
+                    .filter(|s| !s.trim().is_empty());
                 Ok(RawBudget {
                     id: r.get(0)?,
                     name: r.get(1)?,
@@ -903,7 +936,9 @@ pub fn list_budgets(conn: &mut Connection, include_archived: bool) -> AppResult<
                     category_icon: r.get(5)?,
                     category_color: r.get(6)?,
                     currency: r.get(7)?,
-                    period_type: r.get(8)?,
+                    period_type,
+                    display_period_kind,
+                    is_recurring: r.get::<_, i64>(21).unwrap_or(1) != 0,
                     custom_period_id: r.get(9)?,
                     base_amount_minor: r.get(10)?,
                     rollover_enabled: r.get::<_, i64>(11)? != 0,
@@ -1082,14 +1117,24 @@ pub fn create_budget(conn: &mut Connection, input: CreateBudgetInput) -> AppResu
     let now = Utc::now().to_rfc3339();
     let category_tree = collect_category_tree_ids(conn)?;
 
+    let display_period_kind = match input.display_period_kind {
+        Some(ref k) if !k.trim().is_empty() => {
+            let trimmed = k.trim().to_ascii_lowercase();
+            validate_display_period_kind(&trimmed)?;
+            Some(trimmed)
+        }
+        _ => Some(period_type.clone()),
+    };
+    let is_recurring = input.is_recurring.unwrap_or(period_type != "custom");
+
     let tx = conn.transaction()?;
     tx.execute(
         "INSERT INTO budget (
             id, name, category_id, currency_code, period_type, custom_period_id,
             base_amount_minor, rollover_enabled, rollover_cap_minor, is_flexible,
             warn_at_percent, alert_at_percent, is_archived, starts_on, ends_on,
-            created_at, updated_at
-         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, 0, ?13, ?14, ?15, ?15);",
+            is_recurring, display_period_kind, created_at, updated_at
+         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, 0, ?13, ?14, ?15, ?16, ?17, ?17);",
         params![
             id,
             name,
@@ -1105,6 +1150,8 @@ pub fn create_budget(conn: &mut Connection, input: CreateBudgetInput) -> AppResu
             alert_dec.to_string(),
             starts_on.format("%Y-%m-%d").to_string(),
             ends_on.map(|d| d.format("%Y-%m-%d").to_string()),
+            i64::from(is_recurring),
+            display_period_kind,
             now
         ],
     )?;
@@ -1218,14 +1265,26 @@ pub fn update_budget(
         None => existing.ends_on.clone(),
     };
 
+    let is_recurring = input.is_recurring.unwrap_or(existing.is_recurring);
+    let display_period_kind = match input.display_period_kind {
+        Some(Some(ref k)) if !k.trim().is_empty() => {
+            let trimmed = k.trim().to_ascii_lowercase();
+            validate_display_period_kind(&trimmed)?;
+            Some(trimmed)
+        }
+        Some(_) => None,
+        None => existing.display_period_kind.clone(),
+    };
+
     let now = Utc::now().to_rfc3339();
     let tx = conn.transaction()?;
     tx.execute(
         "UPDATE budget
          SET name = ?1, base_amount_minor = ?2, rollover_enabled = ?3,
              rollover_cap_minor = ?4, is_flexible = ?5, warn_at_percent = ?6,
-             alert_at_percent = ?7, ends_on = ?8, updated_at = ?9
-         WHERE id = ?10;",
+             alert_at_percent = ?7, ends_on = ?8, is_recurring = ?9,
+             display_period_kind = ?10, updated_at = ?11
+         WHERE id = ?12;",
         params![
             name,
             base_amount_minor,
@@ -1235,6 +1294,8 @@ pub fn update_budget(
             warn_dec.to_string(),
             alert_dec.to_string(),
             ends_on,
+            i64::from(is_recurring),
+            display_period_kind,
             now,
             budget_id
         ],

@@ -19,6 +19,7 @@ use crate::errors::{AppError, AppResult};
 pub struct LiabilityRecord {
     pub id: String,
     pub name: String,
+    pub direction: String,
     pub liability_type: String,
     pub currency: String,
     pub minor_unit: u8,
@@ -36,6 +37,7 @@ pub struct LiabilityRecord {
     pub next_due_date: Option<String>,
     pub linked_account_id: Option<String>,
     pub linked_account_name: Option<String>,
+    pub funding_mode: String,
     pub ledger_account_id: String,
     pub status: String,
     pub is_archived: bool,
@@ -47,6 +49,7 @@ pub struct LiabilityRecord {
 #[derive(Debug, Clone, Deserialize)]
 pub struct CreateLiabilityInput {
     pub name: String,
+    pub direction: Option<String>,
     pub original_principal: String,
     pub currency: String,
     pub liability_type: Option<String>,
@@ -56,6 +59,7 @@ pub struct CreateLiabilityInput {
     pub due_day: Option<i64>,
     pub next_due_date: Option<String>,
     pub linked_account_id: Option<String>,
+    pub funding_mode: Option<String>,
     pub initial_disbursement_account_id: Option<String>,
     pub disbursement_date: Option<String>,
     pub notes: Option<String>,
@@ -64,12 +68,14 @@ pub struct CreateLiabilityInput {
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct UpdateLiabilityInput {
     pub name: Option<String>,
+    pub direction: Option<String>,
     pub interest_rate: Option<Option<String>>,
     pub interest_type: Option<String>,
     pub lender: Option<Option<String>>,
     pub due_day: Option<Option<i64>>,
     pub next_due_date: Option<Option<String>>,
     pub status: Option<String>,
+    pub funding_mode: Option<String>,
     pub notes: Option<Option<String>>,
 }
 
@@ -140,6 +146,7 @@ pub struct DebtProjection {
 struct RawLiability {
     id: String,
     name: String,
+    direction: String,
     liability_type: String,
     currency: String,
     original_principal_minor: i64,
@@ -150,6 +157,7 @@ struct RawLiability {
     next_due_date: Option<String>,
     linked_account_id: Option<String>,
     linked_account_name: Option<String>,
+    funding_mode: String,
     ledger_account_id: String,
     status: String,
     is_archived: bool,
@@ -163,15 +171,24 @@ fn load_raw_liability(conn: &Connection, liability_id: &str) -> AppResult<RawLia
         "SELECT l.id, l.name, l.liability_type, l.currency_code, l.original_principal_minor,
                 l.interest_rate, l.interest_type, l.lender, l.due_day, l.next_due_date,
                 l.linked_account_id, a.name, l.ledger_account_id, l.status, l.is_archived,
-                l.notes, l.created_at, l.updated_at
+                l.notes, l.created_at, l.updated_at, l.direction, l.funding_mode
          FROM liability l
          LEFT JOIN account a ON a.id = l.linked_account_id
          WHERE l.id = ?1;",
         params![liability_id],
         |r| {
+            let raw_dir: Option<String> = r.get(18)?;
+            let direction = raw_dir
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or_else(|| "borrow".to_string());
+            let funding_mode = r
+                .get::<_, Option<String>>(19)?
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or_else(|| "from_system".to_string());
             Ok(RawLiability {
                 id: r.get(0)?,
                 name: r.get(1)?,
+                direction,
                 liability_type: r.get(2)?,
                 currency: r.get(3)?,
                 original_principal_minor: r.get(4)?,
@@ -182,6 +199,7 @@ fn load_raw_liability(conn: &Connection, liability_id: &str) -> AppResult<RawLia
                 next_due_date: r.get(9)?,
                 linked_account_id: r.get(10)?,
                 linked_account_name: r.get(11)?,
+                funding_mode,
                 ledger_account_id: r.get(12)?,
                 status: r.get(13)?,
                 is_archived: r.get::<_, i64>(14)? != 0,
@@ -225,6 +243,7 @@ fn assemble_liability(conn: &Connection, raw: RawLiability) -> AppResult<Liabili
     Ok(LiabilityRecord {
         id: raw.id,
         name: raw.name,
+        direction: raw.direction,
         liability_type: raw.liability_type,
         currency: raw.currency,
         minor_unit,
@@ -242,6 +261,7 @@ fn assemble_liability(conn: &Connection, raw: RawLiability) -> AppResult<Liabili
         next_due_date: raw.next_due_date,
         linked_account_id: raw.linked_account_id,
         linked_account_name: raw.linked_account_name,
+        funding_mode: raw.funding_mode,
         ledger_account_id: raw.ledger_account_id,
         status: raw.status,
         is_archived: raw.is_archived,
@@ -346,7 +366,7 @@ pub fn list_liabilities(
         "SELECT l.id, l.name, l.liability_type, l.currency_code, l.original_principal_minor,
                 l.interest_rate, l.interest_type, l.lender, l.due_day, l.next_due_date,
                 l.linked_account_id, a.name, l.ledger_account_id, l.status, l.is_archived,
-                l.notes, l.created_at, l.updated_at
+                l.notes, l.created_at, l.updated_at, l.direction, l.funding_mode
          FROM liability l
          LEFT JOIN account a ON a.id = l.linked_account_id
          ORDER BY l.is_archived ASC, l.status ASC, l.name ASC;"
@@ -354,7 +374,7 @@ pub fn list_liabilities(
         "SELECT l.id, l.name, l.liability_type, l.currency_code, l.original_principal_minor,
                 l.interest_rate, l.interest_type, l.lender, l.due_day, l.next_due_date,
                 l.linked_account_id, a.name, l.ledger_account_id, l.status, l.is_archived,
-                l.notes, l.created_at, l.updated_at
+                l.notes, l.created_at, l.updated_at, l.direction, l.funding_mode
          FROM liability l
          LEFT JOIN account a ON a.id = l.linked_account_id
          WHERE l.is_archived = 0
@@ -363,9 +383,18 @@ pub fn list_liabilities(
     let mut stmt = conn.prepare(sql)?;
     let raws = stmt
         .query_map([], |r| {
+            let raw_dir: Option<String> = r.get(18)?;
+            let direction = raw_dir
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or_else(|| "borrow".to_string());
+            let funding_mode = r
+                .get::<_, Option<String>>(19)?
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or_else(|| "from_system".to_string());
             Ok(RawLiability {
                 id: r.get(0)?,
                 name: r.get(1)?,
+                direction,
                 liability_type: r.get(2)?,
                 currency: r.get(3)?,
                 original_principal_minor: r.get(4)?,
@@ -376,6 +405,7 @@ pub fn list_liabilities(
                 next_due_date: r.get(9)?,
                 linked_account_id: r.get(10)?,
                 linked_account_name: r.get(11)?,
+                funding_mode,
                 ledger_account_id: r.get(12)?,
                 status: r.get(13)?,
                 is_archived: r.get::<_, i64>(14)? != 0,
@@ -406,9 +436,23 @@ pub fn create_liability(
         ));
     }
 
+    let direction = input
+        .direction
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or("borrow")
+        .to_string();
+    if !matches!(direction.as_str(), "borrow" | "lend") {
+        return Err(AppError::validation_field(
+            "direction",
+            "Direction must be 'borrow' or 'lend'",
+        ));
+    }
+
     let liability_type = input
         .liability_type
-        .unwrap_or_else(|| "personal_loan".to_string());
+        .unwrap_or_else(|| "family_loan".to_string());
     if !matches!(
         liability_type.as_str(),
         "personal_loan" | "student_loan" | "credit_card" | "mortgage" | "family_loan" | "other"
@@ -525,16 +569,37 @@ pub fn create_liability(
         ],
     )?;
 
+    let funding_mode = input
+        .funding_mode
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(|s| s.to_string())
+        .unwrap_or_else(|| {
+            if disb_acct_info.is_some() {
+                "from_system".to_string()
+            } else {
+                "direct_opening".to_string()
+            }
+        });
+    if !matches!(funding_mode.as_str(), "from_system" | "direct_opening") {
+        return Err(AppError::validation_field(
+            "funding_mode",
+            "funding_mode must be 'from_system' or 'direct_opening'",
+        ));
+    }
+
     tx.execute(
         "INSERT INTO liability (
-            id, name, liability_type, currency_code, original_principal_minor,
+            id, name, direction, liability_type, currency_code, original_principal_minor,
             interest_rate, interest_type, lender, due_day, next_due_date,
-            linked_account_id, ledger_account_id, status, is_archived, notes,
+            linked_account_id, funding_mode, ledger_account_id, status, is_archived, notes,
             created_at, updated_at
-         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, 'active', 0, ?13, ?14, ?14);",
+         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, 'active', 0, ?15, ?16, ?16);",
         params![
             id,
             name,
+            direction,
             liability_type,
             currency,
             principal.amount_minor,
@@ -544,6 +609,7 @@ pub fn create_liability(
             input.due_day,
             next_due_date,
             input.linked_account_id,
+            funding_mode,
             ledger_acct_id,
             input.notes,
             now
@@ -672,6 +738,19 @@ pub fn update_liability(
     };
     let (interest_type, interest_rate) = validate_interest_settings(&itype, irate)?;
 
+    let direction = match input.direction {
+        Some(ref d) => {
+            let trimmed = d.trim();
+            if !matches!(trimmed, "borrow" | "lend") {
+                return Err(AppError::validation_field(
+                    "direction",
+                    "Direction must be 'borrow' or 'lend'",
+                ));
+            }
+            trimmed.to_string()
+        }
+        None => existing.direction.clone(),
+    };
     let lender = input.lender.unwrap_or(existing.lender.clone());
     let due_day = match input.due_day {
         Some(Some(d)) => {
@@ -706,22 +785,37 @@ pub fn update_liability(
         }
         None => existing.status.clone(),
     };
+    let funding_mode = match input.funding_mode {
+        Some(ref m) => {
+            let trimmed = m.trim();
+            if !matches!(trimmed, "from_system" | "direct_opening") {
+                return Err(AppError::validation_field(
+                    "funding_mode",
+                    "funding_mode must be 'from_system' or 'direct_opening'",
+                ));
+            }
+            trimmed.to_string()
+        }
+        None => existing.funding_mode.clone(),
+    };
     let notes = input.notes.unwrap_or(existing.notes.clone());
 
     let now = Utc::now().to_rfc3339();
     conn.execute(
         "UPDATE liability
-         SET name = ?1, interest_rate = ?2, interest_type = ?3, lender = ?4,
-             due_day = ?5, next_due_date = ?6, status = ?7, notes = ?8, updated_at = ?9
-         WHERE id = ?10;",
+         SET name = ?1, direction = ?2, interest_rate = ?3, interest_type = ?4, lender = ?5,
+             due_day = ?6, next_due_date = ?7, status = ?8, funding_mode = ?9, notes = ?10, updated_at = ?11
+         WHERE id = ?12;",
         params![
             name,
+            direction,
             interest_rate,
             interest_type,
             lender,
             due_day,
             next_due_date,
             status,
+            funding_mode,
             notes,
             now,
             liability_id
@@ -929,7 +1023,8 @@ pub fn record_debt_repayment(
         &raw.currency,
     )?;
 
-    if acct_nature == "asset" && !allows_neg {
+    let is_lend = raw.direction == "lend";
+    if acct_nature == "asset" && !allows_neg && !is_lend {
         let acct_bal = postings_balance(&tx, &paying_ledger_id, None)?;
         if acct_bal - total_minor < 0 {
             return Err(AppError::Conflict(format!(
@@ -939,6 +1034,12 @@ pub fn record_debt_repayment(
             )));
         }
     }
+
+    let tx_title = if is_lend {
+        format!("Money Returned: {}", raw.name)
+    } else {
+        format!("Debt Repayment: {}", raw.name)
+    };
 
     tx.execute(
         "INSERT INTO txn_transaction (
@@ -953,7 +1054,7 @@ pub fn record_debt_repayment(
             raw.currency,
             total_minor,
             paid_on_str,
-            format!("Debt Repayment: {}", raw.name),
+            tx_title,
             input.note,
             raw.lender,
             now
@@ -961,39 +1062,81 @@ pub fn record_debt_repayment(
     )?;
 
     let mut postings = Vec::new();
-    postings.push(PostingSpec {
-        ledger_account_id: paying_ledger_id,
-        currency_code: raw.currency.clone(),
-        amount_minor: -total_minor,
-        memo: Some(format!("Debt payment for {}", raw.name)),
-    });
-    if principal.amount_minor > 0 {
+    if is_lend {
+        let eq_id = get_system_ledger_account_id(&tx, "equity:opening_balance", &raw.currency)?;
+        let cash_delta = principal
+            .amount_minor
+            .saturating_add(interest.amount_minor)
+            .saturating_sub(fee.amount_minor);
         postings.push(PostingSpec {
-            ledger_account_id: raw.ledger_account_id.clone(),
+            ledger_account_id: paying_ledger_id,
             currency_code: raw.currency.clone(),
-            amount_minor: principal.amount_minor,
-            memo: Some("Principal reduction".to_string()),
+            amount_minor: cash_delta,
+            memo: Some(format!("Money returned from {}", raw.name)),
         });
-    }
-    if interest.amount_minor > 0 {
-        let (_, interest_ledger) =
-            get_system_expense_category_and_ledger(&tx, "Interest", &raw.currency)?;
+        if principal.amount_minor > 0 {
+            postings.push(PostingSpec {
+                ledger_account_id: raw.ledger_account_id.clone(),
+                currency_code: raw.currency.clone(),
+                amount_minor: principal.amount_minor,
+                memo: Some("Principal returned".to_string()),
+            });
+        }
+        let eq_offset =
+            (principal.amount_minor.saturating_mul(2)).saturating_add(interest.amount_minor);
+        if eq_offset > 0 {
+            postings.push(PostingSpec {
+                ledger_account_id: eq_id,
+                currency_code: raw.currency.clone(),
+                amount_minor: -eq_offset,
+                memo: Some(format!("Offset lending return for {}", raw.name)),
+            });
+        }
+        if fee.amount_minor > 0 {
+            let (_, fee_ledger) =
+                get_system_expense_category_and_ledger(&tx, "Bank Fees", &raw.currency)?;
+            postings.push(PostingSpec {
+                ledger_account_id: fee_ledger,
+                currency_code: raw.currency.clone(),
+                amount_minor: fee.amount_minor,
+                memo: Some(format!("Fee on {}", raw.name)),
+            });
+        }
+    } else {
         postings.push(PostingSpec {
-            ledger_account_id: interest_ledger,
+            ledger_account_id: paying_ledger_id,
             currency_code: raw.currency.clone(),
-            amount_minor: interest.amount_minor,
-            memo: Some(format!("Interest on {}", raw.name)),
+            amount_minor: -total_minor,
+            memo: Some(format!("Debt payment for {}", raw.name)),
         });
-    }
-    if fee.amount_minor > 0 {
-        let (_, fee_ledger) =
-            get_system_expense_category_and_ledger(&tx, "Bank Fees", &raw.currency)?;
-        postings.push(PostingSpec {
-            ledger_account_id: fee_ledger,
-            currency_code: raw.currency.clone(),
-            amount_minor: fee.amount_minor,
-            memo: Some(format!("Fee on {}", raw.name)),
-        });
+        if principal.amount_minor > 0 {
+            postings.push(PostingSpec {
+                ledger_account_id: raw.ledger_account_id.clone(),
+                currency_code: raw.currency.clone(),
+                amount_minor: principal.amount_minor,
+                memo: Some("Principal reduction".to_string()),
+            });
+        }
+        if interest.amount_minor > 0 {
+            let (_, interest_ledger) =
+                get_system_expense_category_and_ledger(&tx, "Interest", &raw.currency)?;
+            postings.push(PostingSpec {
+                ledger_account_id: interest_ledger,
+                currency_code: raw.currency.clone(),
+                amount_minor: interest.amount_minor,
+                memo: Some(format!("Interest on {}", raw.name)),
+            });
+        }
+        if fee.amount_minor > 0 {
+            let (_, fee_ledger) =
+                get_system_expense_category_and_ledger(&tx, "Bank Fees", &raw.currency)?;
+            postings.push(PostingSpec {
+                ledger_account_id: fee_ledger,
+                currency_code: raw.currency.clone(),
+                amount_minor: fee.amount_minor,
+                memo: Some(format!("Fee on {}", raw.name)),
+            });
+        }
     }
 
     let je = post_entry(
@@ -1004,7 +1147,11 @@ pub fn record_debt_repayment(
             effective_date: paid_on,
             source_type: "transaction".to_string(),
             source_id: Some(tx_id.clone()),
-            description: Some(format!("Debt repayment for {}", raw.name)),
+            description: Some(if is_lend {
+                format!("Money returned for {}", raw.name)
+            } else {
+                format!("Debt repayment for {}", raw.name)
+            }),
             fx_snapshot: serde_json::json!({}),
             reverses_entry_id: None,
             postings,

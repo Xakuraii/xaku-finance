@@ -7,21 +7,39 @@ import {
   fetchRecurringObligations,
   updateRecurringObligation,
 } from "../api/analytics-api";
+import { localDateString } from "@/lib/format";
+import { useI18n } from "@/lib/i18n/i18n-context";
 import { Button, Card, CardContent, CardHeader, CardTitle, EmptyState, ErrorState, SelectInput, StatusBadge, TextInput } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
 type ObligationKind = "bill" | "subscription" | "reserved" | "savings_plan";
 type ObligationCadence = "weekly" | "monthly" | "quarterly" | "yearly" | "one_off";
 
+const OBLIGATION_KIND_LABELS: Record<ObligationKind, string> = {
+  bill: "bill",
+  subscription: "subscription",
+  reserved: "reserved",
+  savings_plan: "savings plan",
+};
+
+const OBLIGATION_CADENCE_LABELS: Record<ObligationCadence, string> = {
+  weekly: "weekly",
+  monthly: "monthly",
+  quarterly: "quarterly",
+  yearly: "yearly",
+  one_off: "one_off",
+};
+
 export const RecurringObligationsPanel: React.FC<{ currency?: string }> = ({
   currency = "USD",
 }) => {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const [name, setName] = useState("");
   const [kind, setKind] = useState<ObligationKind>("bill");
   const [amount, setAmount] = useState("");
   const [cadence, setCadence] = useState<ObligationCadence>("monthly");
-  const [nextDueDate, setNextDueDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [nextDueDate, setNextDueDate] = useState(() => localDateString());
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const { data: obligations = [], isLoading } = useQuery({
@@ -53,7 +71,7 @@ export const RecurringObligationsPanel: React.FC<{ currency?: string }> = ({
       invalidateAll();
     },
     onError: (err: unknown) => {
-      setErrorMsg(err instanceof Error ? err.message : "Failed to save obligation.");
+      setErrorMsg(err instanceof Error ? err.message : t("Failed to save obligation."));
     },
   });
 
@@ -72,7 +90,7 @@ export const RecurringObligationsPanel: React.FC<{ currency?: string }> = ({
     e.preventDefault();
     setErrorMsg(null);
     if (!name.trim() || !amount.trim() || !nextDueDate) {
-      setErrorMsg("Name, amount, and next due date are required.");
+      setErrorMsg(t("Name, amount, and next due date are required."));
       return;
     }
     createMutation.mutate();
@@ -89,9 +107,9 @@ export const RecurringObligationsPanel: React.FC<{ currency?: string }> = ({
             <CalendarClock className="w-4 h-4" />
           </span>
           <div>
-            <CardTitle className="text-base">Recurring Obligations &amp; Planned Commitments</CardTitle>
+            <CardTitle className="text-base">{t("Recurring Obligations & Planned Commitments")}</CardTitle>
             <p className="text-xs text-[var(--text-muted)] mt-0.5">
-              Reserved bills, subscriptions, and planned savings deducted inside Safe-to-Spend.
+              {t("Reserved bills, subscriptions, and planned savings deducted inside Safe-to-Spend.")}
             </p>
           </div>
         </div>
@@ -106,13 +124,13 @@ export const RecurringObligationsPanel: React.FC<{ currency?: string }> = ({
         >
           <div className="lg:col-span-2">
             <label htmlFor="ob-name" className="block text-[11px] font-medium text-[var(--text-muted)] mb-1">
-              Commitment Name
+              {t("Commitment Name")}
             </label>
             <TextInput
               id="ob-name"
               compact
               type="text"
-              placeholder="e.g. Apartment Rent"
+              placeholder={t("e.g. Apartment Rent")}
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
@@ -120,7 +138,7 @@ export const RecurringObligationsPanel: React.FC<{ currency?: string }> = ({
 
           <div>
             <label htmlFor="ob-kind" className="block text-[11px] font-medium text-[var(--text-muted)] mb-1">
-              Kind
+              {t("Kind")}
             </label>
             <SelectInput
               id="ob-kind"
@@ -128,16 +146,16 @@ export const RecurringObligationsPanel: React.FC<{ currency?: string }> = ({
               value={kind}
               onChange={(e) => setKind(e.target.value as ObligationKind)}
             >
-              <option value="bill">Bill</option>
-              <option value="subscription">Subscription</option>
-              <option value="reserved">Reserved</option>
-              <option value="savings_plan">Savings Plan</option>
+              <option value="bill">{t("Bill")}</option>
+              <option value="subscription">{t("Subscription")}</option>
+              <option value="reserved">{t("Reserved")}</option>
+              <option value="savings_plan">{t("Savings Plan")}</option>
             </SelectInput>
           </div>
 
           <div>
             <label htmlFor="ob-amount" className="block text-[11px] font-medium text-[var(--text-muted)] mb-1">
-              Amount ({currency})
+              {t("Amount ({currency})", { currency })}
             </label>
             <TextInput
               id="ob-amount"
@@ -153,7 +171,7 @@ export const RecurringObligationsPanel: React.FC<{ currency?: string }> = ({
 
           <div>
             <label htmlFor="ob-date" className="block text-[11px] font-medium text-[var(--text-muted)] mb-1">
-              Next Due Date
+              {t("Next Due Date")}
             </label>
             <TextInput
               id="ob-date"
@@ -169,13 +187,13 @@ export const RecurringObligationsPanel: React.FC<{ currency?: string }> = ({
               compact
               value={cadence}
               onChange={(e) => setCadence(e.target.value as ObligationCadence)}
-              aria-label="Cadence"
+              aria-label={t("Cadence")}
             >
-              <option value="monthly">Monthly</option>
-              <option value="weekly">Weekly</option>
-              <option value="quarterly">Quarterly</option>
-              <option value="yearly">Yearly</option>
-              <option value="one_off">Once</option>
+              <option value="monthly">{t("Monthly")}</option>
+              <option value="weekly">{t("Weekly")}</option>
+              <option value="quarterly">{t("Quarterly")}</option>
+              <option value="yearly">{t("Yearly")}</option>
+              <option value="one_off">{t("Once")}</option>
             </SelectInput>
             <Button
               type="submit"
@@ -184,19 +202,19 @@ export const RecurringObligationsPanel: React.FC<{ currency?: string }> = ({
               loading={createMutation.isPending}
               leftIcon={<Plus className="w-3.5 h-3.5" />}
             >
-              Add
+              {t("Add")}
             </Button>
           </div>
         </form>
 
         {isLoading ? (
           <div className="text-xs text-[var(--text-muted)] py-6 text-center">
-            Loading obligations...
+            {t("Loading obligations...")}
           </div>
         ) : obligations.length === 0 ? (
           <EmptyState
-            title="No recurring obligations tracked yet"
-            description="Add upcoming rent, utilities, or planned savings commitments above."
+            title={t("No recurring obligations tracked yet")}
+            description={t("Add upcoming rent, utilities, or planned savings commitments above.")}
             dashed
           />
         ) : (
@@ -213,11 +231,11 @@ export const RecurringObligationsPanel: React.FC<{ currency?: string }> = ({
                   <div className="font-semibold text-[var(--text)] flex items-center gap-2">
                     <span className="truncate">{ob.name}</span>
                     <StatusBadge tone="neutral" className="uppercase text-[10px]">
-                      {ob.kind.replace("_", " ")}
+                      {t(OBLIGATION_KIND_LABELS[ob.kind] ?? ob.kind.replace("_", " "))}
                     </StatusBadge>
                   </div>
                   <div className="text-[11px] text-[var(--text-muted)] mt-0.5 font-mono">
-                    Due {ob.next_due_date} · {ob.cadence}
+                    {t("Due {date}", { date: ob.next_due_date })} · {t(OBLIGATION_CADENCE_LABELS[ob.cadence] ?? ob.cadence)}
                   </div>
                 </div>
 
@@ -233,8 +251,8 @@ export const RecurringObligationsPanel: React.FC<{ currency?: string }> = ({
                     onClick={() =>
                       toggleMutation.mutate({ id: ob.id, isActive: ob.is_active })
                     }
-                    title={ob.is_active ? "Pause obligation" : "Resume obligation"}
-                    aria-label={ob.is_active ? "Pause obligation" : "Resume obligation"}
+                    title={ob.is_active ? t("Pause obligation") : t("Resume obligation")}
+                    aria-label={ob.is_active ? t("Pause obligation") : t("Resume obligation")}
                     className="p-1.5 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-raised)] hover:bg-[var(--surface-hover)] text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer transition-colors"
                   >
                     {ob.is_active ? (
@@ -246,8 +264,8 @@ export const RecurringObligationsPanel: React.FC<{ currency?: string }> = ({
                   <button
                     type="button"
                     onClick={() => deleteMutation.mutate(ob.id)}
-                    title="Delete obligation"
-                    aria-label="Delete obligation"
+                    title={t("Delete obligation")}
+                    aria-label={t("Delete obligation")}
                     className="p-1.5 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-raised)] hover:bg-[var(--negative-bg)] text-[var(--text-muted)] hover:text-[var(--negative)] cursor-pointer transition-colors"
                   >
                     <Trash2 className="w-3.5 h-3.5" />

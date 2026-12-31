@@ -70,6 +70,8 @@ fn budget_lifecycle_rollover_cap_and_single_currency_overview() {
             CreateAccountInput {
                 name: "Checking".into(),
                 account_type: "checking".into(),
+                storage_group: None,
+                custom_group_label: None,
                 currency: "USD".into(),
                 nature: None,
                 description: None,
@@ -86,6 +88,8 @@ fn budget_lifecycle_rollover_cap_and_single_currency_overview() {
             CreateAccountInput {
                 name: "KHR Wallet".into(),
                 account_type: "cash".into(),
+                storage_group: None,
+                custom_group_label: None,
                 currency: "KHR".into(),
                 nature: None,
                 description: None,
@@ -166,6 +170,8 @@ fn budget_lifecycle_rollover_cap_and_single_currency_overview() {
                 amount: "200.00".into(),
                 currency: "USD".into(),
                 period_type: Some("monthly".into()),
+                display_period_kind: None,
+                is_recurring: None,
                 custom_period_id: None,
                 rollover_enabled: Some(true),
                 rollover_cap: Some("50.00".into()),
@@ -184,6 +190,8 @@ fn budget_lifecycle_rollover_cap_and_single_currency_overview() {
                 amount: "200000.00".into(),
                 currency: "KHR".into(),
                 period_type: Some("monthly".into()),
+                display_period_kind: None,
+                is_recurring: None,
                 custom_period_id: None,
                 rollover_enabled: Some(false),
                 rollover_cap: None,
@@ -229,6 +237,8 @@ fn savings_linked_account_vs_earmark_and_capacity_enforcement() {
             CreateAccountInput {
                 name: "Main Checking".into(),
                 account_type: "checking".into(),
+                storage_group: None,
+                custom_group_label: None,
                 currency: "USD".into(),
                 nature: None,
                 description: None,
@@ -245,6 +255,8 @@ fn savings_linked_account_vs_earmark_and_capacity_enforcement() {
             CreateAccountInput {
                 name: "High Yield Vault".into(),
                 account_type: "savings".into(),
+                storage_group: None,
+                custom_group_label: None,
                 currency: "USD".into(),
                 nature: None,
                 description: None,
@@ -289,6 +301,9 @@ fn savings_linked_account_vs_earmark_and_capacity_enforcement() {
                 target_date: Some("2027-06-01".into()),
                 linked_account_id: Some(savings_acct.id),
                 strategy: Some("linked_account".into()),
+                saving_method: None,
+                bank_fee_percent: None,
+                funding_mode: None,
                 notes: None,
             },
         )?;
@@ -305,6 +320,9 @@ fn savings_linked_account_vs_earmark_and_capacity_enforcement() {
                 target_date: Some("2027-01-01".into()),
                 linked_account_id: None,
                 strategy: Some("earmark".into()),
+                saving_method: None,
+                bank_fee_percent: None,
+                funding_mode: None,
                 notes: None,
             },
         )?;
@@ -320,6 +338,7 @@ fn savings_linked_account_vs_earmark_and_capacity_enforcement() {
                 transfer_transaction_id: None,
                 occurred_on: None,
                 note: None,
+                loss_amount: None,
             },
         );
         assert!(over_err.is_err());
@@ -335,6 +354,7 @@ fn savings_linked_account_vs_earmark_and_capacity_enforcement() {
                 transfer_transaction_id: None,
                 occurred_on: None,
                 note: Some("Funded in full".into()),
+                loss_amount: None,
             },
         )?;
         let goals = list_savings_goals(conn, false)?;
@@ -360,6 +380,8 @@ fn debt_disbursement_repayment_interest_and_amortization_projection() {
             CreateAccountInput {
                 name: "Checking".into(),
                 account_type: "checking".into(),
+                storage_group: None,
+                custom_group_label: None,
                 currency: "USD".into(),
                 nature: None,
                 description: None,
@@ -377,6 +399,7 @@ fn debt_disbursement_repayment_interest_and_amortization_projection() {
             conn,
             CreateLiabilityInput {
                 name: "Car Loan".into(),
+                direction: None,
                 original_principal: "1000.00".into(),
                 currency: "USD".into(),
                 liability_type: Some("personal_loan".into()),
@@ -386,6 +409,7 @@ fn debt_disbursement_repayment_interest_and_amortization_projection() {
                 due_day: Some(15),
                 next_due_date: Some("2026-12-15".into()),
                 linked_account_id: None,
+                funding_mode: None,
                 initial_disbursement_account_id: Some(checking.id.clone()),
                 disbursement_date: Some("2026-12-01".into()),
                 notes: None,
@@ -458,6 +482,8 @@ fn net_worth_snapshot_rate_invalidation_fx_effect_and_no_silent_1_to_1() {
             CreateAccountInput {
                 name: "USD Cash".into(),
                 account_type: "cash".into(),
+                storage_group: None,
+                custom_group_label: None,
                 currency: "USD".into(),
                 nature: None,
                 description: None,
@@ -474,6 +500,8 @@ fn net_worth_snapshot_rate_invalidation_fx_effect_and_no_silent_1_to_1() {
             CreateAccountInput {
                 name: "Visa Card".into(),
                 account_type: "credit_card".into(),
+                storage_group: None,
+                custom_group_label: None,
                 currency: "USD".into(),
                 nature: Some("liability".into()),
                 description: None,
@@ -490,6 +518,8 @@ fn net_worth_snapshot_rate_invalidation_fx_effect_and_no_silent_1_to_1() {
             CreateAccountInput {
                 name: "KHR Bank".into(),
                 account_type: "checking".into(),
+                storage_group: None,
+                custom_group_label: None,
                 currency: "KHR".into(),
                 nature: None,
                 description: None,
@@ -506,6 +536,8 @@ fn net_worth_snapshot_rate_invalidation_fx_effect_and_no_silent_1_to_1() {
             CreateAccountInput {
                 name: "EUR Stash".into(),
                 account_type: "cash".into(),
+                storage_group: None,
+                custom_group_label: None,
                 currency: "EUR".into(),
                 nature: None,
                 description: None,
@@ -596,6 +628,8 @@ fn safe_to_spend_daily_allowance_and_emergency_fund_multi_currency() {
             CreateAccountInput {
                 name: "Checking".into(),
                 account_type: "checking".into(),
+                storage_group: None,
+                custom_group_label: None,
                 currency: "USD".into(),
                 nature: None,
                 description: None,
@@ -612,6 +646,8 @@ fn safe_to_spend_daily_allowance_and_emergency_fund_multi_currency() {
             CreateAccountInput {
                 name: "KHR Emergency Vault".into(),
                 account_type: "savings".into(),
+                storage_group: None,
+                custom_group_label: None,
                 currency: "KHR".into(),
                 nature: None,
                 description: None,
@@ -781,6 +817,8 @@ fn safe_to_spend_daily_allowance_and_emergency_fund_multi_currency() {
                 amount: "50.00".into(),
                 currency: "USD".into(),
                 period_type: Some("monthly".into()),
+                display_period_kind: None,
+                is_recurring: None,
                 custom_period_id: None,
                 rollover_enabled: Some(false),
                 rollover_cap: None,
@@ -839,6 +877,8 @@ fn reports_dashboard_insights_notifications_applock_and_reset() {
             CreateAccountInput {
                 name: "Primary".into(),
                 account_type: "checking".into(),
+                storage_group: None,
+                custom_group_label: None,
                 currency: "USD".into(),
                 nature: None,
                 description: None,
@@ -944,6 +984,8 @@ fn reports_dashboard_insights_notifications_applock_and_reset() {
                 amount: "50.00".into(),
                 currency: "USD".into(),
                 period_type: Some("monthly".into()),
+                display_period_kind: None,
+                is_recurring: None,
                 custom_period_id: None,
                 rollover_enabled: Some(false),
                 rollover_cap: None,

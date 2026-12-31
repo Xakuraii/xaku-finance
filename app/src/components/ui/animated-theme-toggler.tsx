@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { Moon, Sun } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/lib/theme-context";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 interface AnimatedThemeTogglerProps extends React.ComponentPropsWithoutRef<"button"> {
   theme?: "light" | "dark";
@@ -23,7 +24,9 @@ export const AnimatedThemeToggler: React.FC<AnimatedThemeTogglerProps> = ({
   ...props
 }) => {
   const { resolvedTheme, toggleTheme } = useTheme();
+  const { t } = useI18n();
   const isDark = (controlledTheme ?? resolvedTheme) === "dark";
+  const label = isDark ? t("Switch to light theme") : t("Switch to dark theme");
 
   const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
     onClick?.(event);
@@ -42,8 +45,8 @@ export const AnimatedThemeToggler: React.FC<AnimatedThemeTogglerProps> = ({
         "inline-flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text)] active:scale-[0.96] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]",
         className
       )}
-      title={isDark ? "Switch to light theme" : "Switch to dark theme"}
-      aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
+      title={label}
+      aria-label={label}
       {...props}
     >
       <AnimatePresence mode="wait" initial={false}>

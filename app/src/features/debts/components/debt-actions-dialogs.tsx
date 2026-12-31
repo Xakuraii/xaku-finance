@@ -16,6 +16,16 @@ import {
   TextInput,
   TextareaInput,
 } from "@/components/ui";
+import { localDateString } from "@/lib/format";
+import { useI18n } from "@/lib/i18n/i18n-context";
+
+const INTEREST_TYPE_LABELS: Record<string, string> = {
+  simple: "simple",
+  compound: "compound",
+  fixed: "fixed",
+  variable: "variable",
+  none: "none",
+};
 
 interface EditLiabilityDialogProps {
   liability: Liability | null;
@@ -28,6 +38,7 @@ export const EditLiabilityDialog: React.FC<EditLiabilityDialogProps> = ({
   open,
   onOpenChange,
 }) => {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const [name, setName] = useState("");
   const [lender, setLender] = useState("");
@@ -54,15 +65,15 @@ export const EditLiabilityDialog: React.FC<EditLiabilityDialogProps> = ({
 
   const mutation = useMutation({
     mutationFn: () => {
-      if (!liability) throw new Error("No liability selected");
+      if (!liability) throw new Error(t("No liability selected"));
       const trimmedName = name.trim();
-      if (!trimmedName) throw new Error("Liability name is required");
+      if (!trimmedName) throw new Error(t("Liability name is required"));
       const parsedDueDay = dueDay.trim() ? Number.parseInt(dueDay.trim(), 10) : null;
       if (
         parsedDueDay !== null &&
         (Number.isNaN(parsedDueDay) || parsedDueDay < 1 || parsedDueDay > 31)
       ) {
-        throw new Error("Due day must be between 1 and 31");
+        throw new Error(t("Due day must be between 1 and 31"));
       }
       return updateLiability(liability.id, {
         name: trimmedName,
@@ -77,12 +88,13 @@ export const EditLiabilityDialog: React.FC<EditLiabilityDialogProps> = ({
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["debts"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-data"] });
+      queryClient.invalidateQueries({ queryKey: ["analytics"] });
       queryClient.invalidateQueries({ queryKey: ["net-worth"] });
       onOpenChange(false);
     },
     onError: (err: unknown) => {
-      setError(err instanceof Error ? err.message : "Failed to update liability");
+      setError(err instanceof Error ? err.message : t("Failed to update liability"));
     },
   });
 
@@ -92,7 +104,7 @@ export const EditLiabilityDialog: React.FC<EditLiabilityDialogProps> = ({
     <DialogShell
       open={open}
       onOpenChange={onOpenChange}
-      title="Edit Liability"
+      title={t("Edit Liability")}
       description={liability.name}
       icon={<Pencil className="w-4 h-4" />}
       size="md"
@@ -111,7 +123,7 @@ export const EditLiabilityDialog: React.FC<EditLiabilityDialogProps> = ({
           </div>
         )}
 
-        <Field label="Liability Name" required>
+        <Field label={t("Liability Name")} required>
           {({ id, describedBy, invalid }) => (
             <TextInput
               id={id}
@@ -126,7 +138,7 @@ export const EditLiabilityDialog: React.FC<EditLiabilityDialogProps> = ({
         </Field>
 
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Lender">
+          <Field label={t("Lender")}>
             {({ id, describedBy }) => (
               <TextInput
                 id={id}
@@ -134,11 +146,11 @@ export const EditLiabilityDialog: React.FC<EditLiabilityDialogProps> = ({
                 type="text"
                 value={lender}
                 onChange={(e) => setLender(e.target.value)}
-                placeholder="e.g., ABA Bank"
+                placeholder={t("e.g., ABA Bank")}
               />
             )}
           </Field>
-          <Field label="Status">
+          <Field label={t("Status")}>
             {({ id, describedBy }) => (
               <SelectInput
                 id={id}
@@ -146,15 +158,15 @@ export const EditLiabilityDialog: React.FC<EditLiabilityDialogProps> = ({
                 value={status}
                 onChange={(e) => setStatus(e.target.value as "active" | "paid_off")}
               >
-                <option value="active">Active</option>
-                <option value="paid_off">Paid Off</option>
+                <option value="active">{t("Active")}</option>
+                <option value="paid_off">{t("Paid Off")}</option>
               </SelectInput>
             )}
           </Field>
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <Field label="APR (%)">
+          <Field label={t("APR (%)")}>
             {({ id, describedBy }) => (
               <TextInput
                 id={id}
@@ -163,12 +175,12 @@ export const EditLiabilityDialog: React.FC<EditLiabilityDialogProps> = ({
                 inputMode="decimal"
                 value={interestRate}
                 onChange={(e) => setInterestRate(e.target.value)}
-                placeholder="e.g., 6.50"
+                placeholder={t("e.g., 6.50")}
                 className="font-mono"
               />
             )}
           </Field>
-          <Field label="Interest Type">
+          <Field label={t("Interest Type")}>
             {({ id, describedBy }) => (
               <SelectInput
                 id={id}
@@ -176,17 +188,17 @@ export const EditLiabilityDialog: React.FC<EditLiabilityDialogProps> = ({
                 value={interestType}
                 onChange={(e) => setInterestType(e.target.value)}
               >
-                <option value="fixed">Fixed</option>
-                <option value="variable">Variable</option>
-                <option value="simple">Simple</option>
-                <option value="compound">Compound</option>
+                <option value="fixed">{t("Fixed")}</option>
+                <option value="variable">{t("Variable")}</option>
+                <option value="simple">{t("Simple")}</option>
+                <option value="compound">{t("Compound")}</option>
               </SelectInput>
             )}
           </Field>
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Due Day (1–31)">
+          <Field label={t("Due Day (1–31)")}>
             {({ id, describedBy }) => (
               <TextInput
                 id={id}
@@ -200,7 +212,7 @@ export const EditLiabilityDialog: React.FC<EditLiabilityDialogProps> = ({
               />
             )}
           </Field>
-          <Field label="Next Due Date">
+          <Field label={t("Next Due Date")}>
             {({ id, describedBy }) => (
               <TextInput
                 id={id}
@@ -213,7 +225,7 @@ export const EditLiabilityDialog: React.FC<EditLiabilityDialogProps> = ({
           </Field>
         </div>
 
-        <Field label="Notes">
+        <Field label={t("Notes")}>
           {({ id, describedBy }) => (
             <TextareaInput
               id={id}
@@ -221,17 +233,17 @@ export const EditLiabilityDialog: React.FC<EditLiabilityDialogProps> = ({
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Optional terms or account notes..."
+              placeholder={t("Optional terms or account notes...")}
             />
           )}
         </Field>
 
         <div className="flex justify-end gap-2.5 pt-3 border-t border-[var(--border-subtle)]">
           <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button type="submit" variant="primary" disabled={mutation.isPending}>
-            {mutation.isPending ? "Saving..." : "Save Changes"}
+            {mutation.isPending ? t("Saving...") : t("Save Changes")}
           </Button>
         </div>
       </form>
@@ -250,8 +262,9 @@ export const AccruedInterestDialog: React.FC<AccruedInterestDialogProps> = ({
   open,
   onOpenChange,
 }) => {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = localDateString();
   const monthStartStr = `${todayStr.slice(0, 7)}-01`;
   const [periodStart, setPeriodStart] = useState(monthStartStr);
   const [periodEnd, setPeriodEnd] = useState(todayStr);
@@ -276,7 +289,7 @@ export const AccruedInterestDialog: React.FC<AccruedInterestDialogProps> = ({
 
   const accrueMutation = useMutation({
     mutationFn: () => {
-      if (!liability) throw new Error("No liability selected");
+      if (!liability) throw new Error(t("No liability selected"));
       return recordAccruedInterest(liability.id, {
         amount: amount.trim() ? amount.trim() : null,
         period_start: periodStart,
@@ -287,13 +300,14 @@ export const AccruedInterestDialog: React.FC<AccruedInterestDialogProps> = ({
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["debt-interest", liability?.id] });
       queryClient.invalidateQueries({ queryKey: ["debts"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-data"] });
+      queryClient.invalidateQueries({ queryKey: ["analytics"] });
       queryClient.invalidateQueries({ queryKey: ["net-worth"] });
       setAmount("");
       setNote("");
     },
     onError: (err: unknown) => {
-      setError(err instanceof Error ? err.message : "Failed to accrue interest");
+      setError(err instanceof Error ? err.message : t("Failed to accrue interest"));
     },
   });
 
@@ -303,8 +317,15 @@ export const AccruedInterestDialog: React.FC<AccruedInterestDialogProps> = ({
     <DialogShell
       open={open}
       onOpenChange={onOpenChange}
-      title={`Accrued Interest — ${liability.name}`}
-      description={`APR: ${liability.interest_rate ? `${liability.interest_rate}%` : "Manual"} · ${liability.currency}`}
+      title={t("Accrued Interest — {name}", { name: liability.name })}
+      description={
+        liability.interest_rate
+          ? t("APR: {rate}% · {currency}", {
+              rate: liability.interest_rate,
+              currency: liability.currency,
+            })
+          : t("APR: Manual · {currency}", { currency: liability.currency })
+      }
       icon={<Percent className="w-4 h-4" />}
       size="lg"
     >
@@ -317,7 +338,7 @@ export const AccruedInterestDialog: React.FC<AccruedInterestDialogProps> = ({
           }}
           className="space-y-3 p-4 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)]"
         >
-          <div className="text-xs font-semibold text-[var(--text)]">Post Interest Accrual</div>
+          <div className="text-xs font-semibold text-[var(--text)]">{t("Post Interest Accrual")}</div>
           {error && (
             <div className="p-2.5 rounded-[var(--radius-md)] bg-[var(--negative-bg)] border border-[var(--negative-border)] text-[var(--negative)] text-xs">
               {error}
@@ -325,7 +346,7 @@ export const AccruedInterestDialog: React.FC<AccruedInterestDialogProps> = ({
           )}
 
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Period Start" required>
+            <Field label={t("Period Start")} required>
               {({ id, describedBy }) => (
                 <TextInput
                   id={id}
@@ -337,7 +358,7 @@ export const AccruedInterestDialog: React.FC<AccruedInterestDialogProps> = ({
                 />
               )}
             </Field>
-            <Field label="Period End" required>
+            <Field label={t("Period End")} required>
               {({ id, describedBy }) => (
                 <TextInput
                   id={id}
@@ -352,7 +373,7 @@ export const AccruedInterestDialog: React.FC<AccruedInterestDialogProps> = ({
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <Field label={`Amount (${liability.currency}) — optional`}>
+            <Field label={t("Amount ({currency}) — optional", { currency: liability.currency })}>
               {({ id, describedBy }) => (
                 <TextInput
                   id={id}
@@ -361,12 +382,12 @@ export const AccruedInterestDialog: React.FC<AccruedInterestDialogProps> = ({
                   inputMode="decimal"
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
-                  placeholder="Blank computes from APR"
+                  placeholder={t("Blank computes from APR")}
                   className="font-mono"
                 />
               )}
             </Field>
-            <Field label="Note">
+            <Field label={t("Note")}>
               {({ id, describedBy }) => (
                 <TextInput
                   id={id}
@@ -374,7 +395,7 @@ export const AccruedInterestDialog: React.FC<AccruedInterestDialogProps> = ({
                   type="text"
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
-                  placeholder="Monthly statement interest"
+                  placeholder={t("Monthly statement interest")}
                 />
               )}
             </Field>
@@ -382,47 +403,55 @@ export const AccruedInterestDialog: React.FC<AccruedInterestDialogProps> = ({
 
           <div className="flex justify-end">
             <Button type="submit" variant="primary" size="sm" disabled={accrueMutation.isPending}>
-              {accrueMutation.isPending ? "Posting..." : "Post Accrued Interest"}
+              {accrueMutation.isPending ? t("Posting...") : t("Post Accrued Interest")}
             </Button>
           </div>
         </form>
 
         <div className="space-y-2">
           <div className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">
-            Accrual History ({history.length})
+            {t("Accrual History ({count})", { count: history.length })}
           </div>
           {historyLoading ? (
             <Skeleton className="h-20" />
           ) : history.length === 0 ? (
             <div className="py-6 text-center text-xs text-[var(--text-muted)] border border-dashed border-[var(--border)] rounded-[var(--radius-md)]">
-              No interest accruals recorded yet for this liability.
+              {t("No interest accruals recorded yet for this liability.")}
             </div>
           ) : (
             <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
-              {history.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex items-center justify-between p-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-raised)] text-xs"
-                >
-                  <div>
-                    <div className="font-medium text-[var(--text)] flex items-center gap-1.5 font-tabular">
-                      <Calendar className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-                      <span>
-                        {item.period_start} → {item.period_end}
-                      </span>
+              {history.map((item) => {
+                const interestTypeLabel = INTEREST_TYPE_LABELS[item.interest_type]
+                  ? t(INTEREST_TYPE_LABELS[item.interest_type])
+                  : item.interest_type;
+                return (
+                  <div
+                    key={item.id}
+                    className="flex items-center justify-between p-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-raised)] text-xs"
+                  >
+                    <div>
+                      <div className="font-medium text-[var(--text)] flex items-center gap-1.5 font-tabular">
+                        <Calendar className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+                        <span>
+                          {item.period_start} → {item.period_end}
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                        {item.rate_used
+                          ? t("{rate}% {type}", {
+                              rate: item.rate_used,
+                              type: interestTypeLabel,
+                            })
+                          : interestTypeLabel}
+                        {item.note ? ` · ${item.note}` : ""}
+                      </div>
                     </div>
-                    <div className="text-[11px] text-[var(--text-muted)] mt-0.5">
-                      {item.rate_used
-                        ? `${item.rate_used}% ${item.interest_type}`
-                        : item.interest_type}
-                      {item.note ? ` · ${item.note}` : ""}
+                    <div className="font-tabular font-semibold text-[var(--text)]">
+                      {item.amount} {liability.currency}
                     </div>
                   </div>
-                  <div className="font-tabular font-semibold text-[var(--text)]">
-                    {item.amount} {liability.currency}
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

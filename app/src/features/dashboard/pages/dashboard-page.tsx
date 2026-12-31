@@ -1,8 +1,7 @@
 import React, { useMemo, useState } from "react";
-import { keepPreviousData, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import {
-  SlidersHorizontal,
   Wallet,
   TrendingUp,
   TrendingDown,
@@ -14,21 +13,27 @@ import {
   ArrowUpRight,
   ArrowDownLeft,
   ArrowDownRight,
-  Minus,
+  Landmark,
+  Smartphone,
+  CreditCard,
+  Banknote,
 } from "lucide-react";
 import {
   fetchDashboard,
-  fetchDashboardLayout,
-  saveDashboardLayout,
-  resetDashboardLayout,
+  DashboardMoneyBucket,
   DashboardResponse,
-  WidgetLayoutItem,
 } from "../api/dashboard-api";
 import { fetchIncomeReport, fetchNetWorthHistory } from "@/features/analytics/api/analytics-api";
-import { DashboardLayoutDialog } from "../components/dashboard-layout-dialog";
-import { formatDualAmount, useCurrency } from "@/lib/currency-context";
 import {
-  Button,
+  convertMajorToUsdAndKhr,
+  formatKhr,
+  formatUsd,
+  parseNumeric,
+  useCurrency,
+} from "@/lib/currency-context";
+import { localDateString } from "@/lib/format";
+import { useI18n } from "@/lib/i18n/i18n-context";
+import {
   Card,
   CardContent,
   CardHeader,
@@ -56,25 +61,50 @@ import {
 } from "@/components/charts";
 import { cn } from "@/lib/utils";
 
-type PeriodKey = "current" | "current_month" | "last_30_days" | "last_90_days" | "ytd";
+type PeriodKey =
+  | "current"
+  | "week"
+  | "current_month"
+  | "last_30_days"
+  | "last_90_days"
+  | "ytd"
+  | "year"
+  | "all";
 type CashFlowViewMode = "forecast" | "trend" | "breakdown";
+type SpendingViewMode = "both" | "donut" | "bars";
 
 const PERIOD_OPTIONS: Array<{ value: PeriodKey; label: string }> = [
   { value: "current", label: "Current" },
+  { value: "week", label: "Week" },
   { value: "current_month", label: "Month" },
   { value: "last_30_days", label: "30D" },
   { value: "last_90_days", label: "90D" },
   { value: "ytd", label: "YTD" },
+  { value: "year", label: "Year" },
+  { value: "all", label: "All" },
 ];
 
+const EMPTY_BUCKET: DashboardMoneyBucket = {
+  usd: "0.00",
+  usd_minor: 0,
+  khr: "0.00",
+  khr_minor: 0,
+  accounts_count: 0,
+};
+
 export const DashboardPage: React.FC = () => {
-  const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const { mode, usdToKhrRate, isProviderMounted } = useCurrency();
-  const [layoutOpen, setLayoutOpen] = useState(false);
+  const { mode, dualPrimary, usdToKhrRate } = useCurrency();
+  const { t } = useI18n();
   const [periodKey, setPeriodKey] = useState<PeriodKey>("current");
   const [cashFlowView, setCashFlowView] = useState<CashFlowViewMode>("forecast");
+  const [spendingView, setSpendingView] = useState<SpendingViewMode>("both");
   const [highlightedCategory, setHighlightedCategory] = useState<string | null>(null);
+
+  const periodOptions = useMemo(
+    () => PERIOD_OPTIONS.map((opt) => ({ value: opt.value, label: t(opt.label) })),
+    [t]
+  );
 
   const selectedPeriod = periodKey === "current" ? undefined : periodKey;
 
@@ -93,19 +123,14 @@ export const DashboardPage: React.FC = () => {
     staleTime: 15_000,
   });
 
-  const { data: layoutData } = useQuery<{ widgets: WidgetLayoutItem[] }>({
-    queryKey: ["dashboard-layout"],
-    queryFn: () => fetchDashboardLayout(),
-  });
-
   const historyRange = useMemo(() => {
     const end = new Date();
     const start = new Date();
     start.setMonth(start.getMonth() - 5);
     start.setDate(1);
     return {
-      start: start.toISOString().slice(0, 10),
-      end: end.toISOString().slice(0, 10),
+      start: localDateString(start),
+      end: localDateString(end),
     };
   }, []);
 
@@ -177,25 +202,19 @@ export const DashboardPage: React.FC = () => {
     };
   }, [netWorthHistory, incomeHistory]);
 
-  const saveMutation = useMutation({
-    mutationFn: saveDashboardLayout,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["dashboard-layout"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard-data"] });
-    },
-  });
-
-  const resetMutation = useMutation({
-    mutationFn: resetDashboardLayout,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["dashboard-layout"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard-data"] });
-    },
-  });
-
+  // Always return BOTH primary and secondary currencies according to the header currency switcher
+  // and Settings → Workspace `dualPrimary` preference.
   const getDualSummary = (amountStr: string | undefined, sourceCurr: string | undefined) => {
     const src = (sourceCurr || dashboard?.currency || "USD").toUpperCase();
-    return formatDualAmount(amountStr || "0.00", src, mode, usdToKhrRate);
+    const numeric = parseNumeric(amountStr || "0.00");
+    const { usd, khr } = convertMajorToUsdAndKhr(numeric, src, usdToKhrRate);
+    const usdFormatted = formatUsd(usd);
+    const khrFormatted = formatKhr(khr);
+    const useKhrPrimary = mode === "KHR" || (mode === "BOTH" && dualPrimary === "KHR");
+    if (useKhrPrimary) {
+      return { primary: khrFormatted, secondary: usdFormatted, usdFormatted, khrFormatted };
+    }
+    return { primary: usdFormatted, secondary: khrFormatted, usdFormatted, khrFormatted };
   };
 
   if (isLoading) {
@@ -221,16 +240,22 @@ export const DashboardPage: React.FC = () => {
   if (!dashboard) {
     return (
       <ErrorState
-        title="Could not load the dashboard"
-        message={error?.message || "The workspace summary could not be retrieved."}
+        title={t("Could not load the dashboard")}
+        message={error?.message || t("The workspace summary could not be retrieved.")}
         onRetry={() => void refetch()}
       />
     );
   }
 
-  const { widget_order } = dashboard;
-
   const renderHeadlineWidget = (key: string) => {
+    const periodInflowStr = dashboard.cash_flow?.table?.[0]?.amount || "0.00";
+    const periodOutflowStr = dashboard.cash_flow?.table?.[1]?.amount || "0.00";
+    const periodNetStr = dashboard.cash_flow?.table?.[2]?.amount || "0.00";
+    const periodInflowDual = getDualSummary(periodInflowStr, dashboard.currency);
+    const periodOutflowDual = getDualSummary(periodOutflowStr, dashboard.currency);
+    const periodNetDual = getDualSummary(periodNetStr, dashboard.currency);
+    const periodNetNum = parseNullableNumber(periodNetStr) ?? 0;
+
     switch (key) {
       case "total_balance": {
         const total = dashboard.converted_total;
@@ -244,47 +269,44 @@ export const DashboardPage: React.FC = () => {
             className="lg:col-span-3 workspace-start"
             accentBar
             tone="accent"
-            label="Account Balances"
+            label={t("Account Balances")}
             icon={<Wallet className="w-4 h-4" />}
             value={
-              total && !total.conversion_unavailable ? (
-                <span>
-                  {total.amount}{" "}
-                  <span className="text-xs font-medium text-[var(--text-muted)]">
-                    {total.currency}
-                  </span>
-                </span>
+              totalDual ? (
+                totalDual.primary
               ) : (
                 <span className="text-sm font-normal text-[var(--text-muted)]">
                   {total?.conversion_unavailable
-                    ? "Add exchange rates to calculate a total."
-                    : "Balance total unavailable."}
+                    ? t("Add exchange rates to calculate a total.")
+                    : t("Balance total unavailable.")}
                 </span>
               )
             }
-            secondaryValue={isProviderMounted && totalDual?.secondary ? totalDual.secondary : undefined}
+            secondaryValue={totalDual ? totalDual.secondary : "—"}
+            delta={
+              <span
+                className={cn(
+                  "font-tabular font-semibold",
+                  periodNetNum >= 0 ? "text-[var(--positive)]" : "text-[var(--negative)]"
+                )}
+              >
+                {periodNetNum >= 0 ? "+" : ""}
+                {periodNetDual.primary}
+              </span>
+            }
             sparkline={
               sparklines.assetValues.length >= 2 ? (
                 <KpiSparkline
                   values={sparklines.assetValues}
                   tone="accent"
-                  ariaLabel="Total assets trajectory"
+                  ariaLabel={t("Total assets trajectory")}
                 />
               ) : undefined
             }
-            footer={
-              dashboard.balances && dashboard.balances.length > 0 ? (
-                <div className="flex flex-wrap gap-1.5 w-full pt-1 border-t border-[var(--border)]">
-                  {dashboard.balances.map((b) => (
-                    <span
-                      key={b.currency}
-                      className="bg-[var(--surface-raised)] border border-[var(--border)] px-2 py-0.5 rounded-[var(--radius-sm)] font-mono text-[11px] text-[var(--text-muted)]"
-                    >
-                      {b.total} {b.currency}
-                    </span>
-                  ))}
-                </div>
-              ) : undefined
+            hint={
+              dashboard.balances && dashboard.balances.length > 0
+                ? dashboard.balances.map((b) => `${b.total} ${b.currency}`).join(" · ")
+                : t("No active accounts")
             }
           />
         );
@@ -292,58 +314,39 @@ export const DashboardPage: React.FC = () => {
 
       case "net_worth": {
         const nw = dashboard.net_worth;
-        const change = nw?.change;
+        const nwDual =
+          nw && !nw.conversion_unavailable ? getDualSummary(nw.amount, nw.currency) : null;
         return (
           <MetricCard
             key="net_worth"
             className="lg:col-span-3"
             accentBar
             tone="positive"
-            label="Net Worth"
+            label={t("Net Worth")}
             icon={<TrendingUp className="w-4 h-4" />}
             value={
-              nw && !nw.conversion_unavailable ? (
-                <span>
-                  {nw.amount}{" "}
-                  <span className="text-xs font-medium text-[var(--text-muted)]">
-                    {nw.currency}
-                  </span>
-                </span>
+              nwDual ? (
+                nwDual.primary
               ) : (
                 <span className="text-sm font-normal text-[var(--text-muted)]">
                   {nw?.conversion_unavailable
-                    ? "Add exchange rates to calculate net worth."
-                    : "Net worth unavailable."}
+                    ? t("Add exchange rates to calculate net worth.")
+                    : t("Net worth unavailable.")}
                 </span>
               )
             }
+            secondaryValue={nwDual ? nwDual.secondary : "—"}
             delta={
-              change ? (
-                <span
-                  className={cn(
-                    "inline-flex items-center gap-0.5 font-tabular font-medium",
-                    change.direction === "up"
-                      ? "text-[var(--positive)]"
-                      : change.direction === "down"
-                      ? "text-[var(--negative)]"
-                      : "text-[var(--text-muted)]"
-                  )}
-                >
-                  {change.direction === "up" ? (
-                    <TrendingUp className="w-3 h-3" />
-                  ) : change.direction === "down" ? (
-                    <TrendingDown className="w-3 h-3" />
-                  ) : (
-                    <Minus className="w-3 h-3" />
-                  )}
-                  {change.amount}
-                </span>
-              ) : undefined
+              <span className="font-tabular font-semibold text-[var(--positive)]">
+                +{periodInflowDual.primary}
+              </span>
             }
             hint={
               nw && !nw.conversion_unavailable
-                ? `Assets ${nw.assets} · Liabilities ${nw.liabilities}`
-                : undefined
+                ? t("Income this period · Assets {assets}", {
+                    assets: nw.assets,
+                  })
+                : t("Income this period")
             }
             sparkline={
               sparklines.netWorthValues.length >= 2 ? (
@@ -355,17 +358,9 @@ export const DashboardPage: React.FC = () => {
                       ? "positive"
                       : "negative"
                   }
-                  ariaLabel="Net worth trajectory"
+                  ariaLabel={t("Net worth trajectory")}
                 />
               ) : undefined
-            }
-            footer={
-              <Link
-                to="/app/analytics"
-                className="text-[11px] text-[var(--accent-text)] hover:underline font-medium shrink-0"
-              >
-                Trends
-              </Link>
             }
           />
         );
@@ -383,31 +378,25 @@ export const DashboardPage: React.FC = () => {
             className="lg:col-span-3"
             accentBar
             tone={isNegative ? "warning" : "info"}
-            label="Safe-to-Spend"
+            label={t("Safe-to-Spend")}
             icon={<ShieldCheck className="w-4 h-4" />}
-            value={
-              isProviderMounted ? (
-                safeDual.primary
-              ) : (
-                <span>
-                  {dashboard.safe_to_spend?.display || "0.00"}{" "}
-                  <span className="text-xs font-medium text-[var(--text-muted)]">
-                    {dashboard.safe_to_spend?.currency || dashboard.currency}
-                  </span>
-                </span>
-              )
+            value={safeDual.primary}
+            secondaryValue={safeDual.secondary}
+            delta={
+              <span className="font-tabular font-semibold text-[var(--negative)]">
+                {periodOutflowDual.primary}
+              </span>
             }
-            secondaryValue={isProviderMounted ? safeDual.secondary : undefined}
             sparkline={
               sparklines.netCashValues.length >= 2 ? (
                 <KpiSparkline
                   values={sparklines.netCashValues}
                   tone={isNegative ? "warning" : "info"}
-                  ariaLabel="Monthly net savings pace"
+                  ariaLabel={t("Monthly net savings pace")}
                 />
               ) : undefined
             }
-            hint="After subtracting upcoming obligations"
+            hint={t("Spent in selected period")}
           />
         );
       }
@@ -418,35 +407,53 @@ export const DashboardPage: React.FC = () => {
           dashboard.daily_allowance?.currency || dashboard.currency
         );
         const isOver = dashboard.daily_allowance?.state === "over_budget";
+        const remainingDays = dashboard.daily_allowance?.remaining_days || 0;
+        const periodDays = Math.max(
+          1,
+          Math.round(
+            (new Date(dashboard.period.end).getTime() -
+              new Date(dashboard.period.start).getTime()) /
+              86_400_000
+          ) + 1
+        );
+        const avgSpentPerDay = Math.abs(parseNullableNumber(periodOutflowStr) ?? 0) / periodDays;
+        const avgDual = getDualSummary(avgSpentPerDay.toFixed(2), dashboard.currency);
         return (
           <MetricCard
             key="daily_allowance"
             className="lg:col-span-3"
             accentBar
             tone={isOver ? "negative" : "default"}
-            label="Daily Allowance"
+            label={t("Daily Allowance")}
             icon={<Calendar className="w-4 h-4" />}
             value={
               <span>
-                {isProviderMounted
-                  ? dailyDual.primary
-                  : dashboard.daily_allowance?.allowance || "0.00"}
-                <span className="text-xs font-normal text-[var(--text-muted)] ml-1">/ day</span>
+                {dailyDual.primary}
+                <span className="text-xs font-normal text-[var(--text-muted)] ml-1">
+                  {t("/ day")}
+                </span>
               </span>
             }
-            secondaryValue={
-              isProviderMounted && dailyDual.secondary ? `${dailyDual.secondary} / day` : undefined
+            secondaryValue={t("{amount} / day", { amount: dailyDual.secondary })}
+            delta={
+              <span className="font-tabular font-medium text-[var(--text-secondary)]">
+                {t("Avg {amount}/d", { amount: avgDual.primary })}
+              </span>
             }
             sparkline={
               sparklines.expenseValues.length >= 2 ? (
                 <KpiSparkline
                   values={sparklines.expenseValues}
                   tone={isOver ? "negative" : "accent"}
-                  ariaLabel="Monthly outflow trend"
+                  ariaLabel={t("Monthly outflow trend")}
                 />
               ) : undefined
             }
-            hint={`${dashboard.daily_allowance?.remaining_days || 0} days left in period`}
+            hint={
+              remainingDays === 1
+                ? t("1 day left in period")
+                : t("{count} days left in period", { count: remainingDays })
+            }
           />
         );
       }
@@ -479,24 +486,24 @@ export const DashboardPage: React.FC = () => {
           : cashFlowView;
 
         const cashFlowModes: Array<{ value: CashFlowViewMode; label: string }> = [
-          { value: "forecast", label: "Cash Flow" },
-          ...(hasTrendSeries ? [{ value: "trend" as const, label: "Asset Trend" }] : []),
-          { value: "breakdown", label: "Breakdown" },
+          { value: "forecast", label: t("Cash Flow") },
+          ...(hasTrendSeries ? [{ value: "trend" as const, label: t("Asset Trend") }] : []),
+          { value: "breakdown", label: t("Breakdown") },
         ];
 
         return (
           <Card key="cash_flow" className="lg:col-span-8">
             <CardHeader>
               <div>
-                <CardTitle>Period Cash Flow</CardTitle>
+                <CardTitle>{t("Period Cash Flow")}</CardTitle>
                 <p className="text-xs text-[var(--text-faint)] mt-0.5 font-mono">
-                  {dashboard.period.start} to {dashboard.period.end}
+                  {t("{start} to {end}", { start: dashboard.period.start, end: dashboard.period.end })}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {hasMultiPeriod && (
                   <SegmentedControl
-                    ariaLabel="Cash flow chart view"
+                    ariaLabel={t("Cash flow chart view")}
                     options={cashFlowModes}
                     value={effectiveView}
                     onChange={setCashFlowView}
@@ -504,7 +511,7 @@ export const DashboardPage: React.FC = () => {
                   />
                 )}
                 <StatusBadge tone={savingsRate >= 0 ? "positive" : "negative"} dot>
-                  Savings Rate: {savingsRate.toFixed(1)}%
+                  {t("Savings Rate: {rate}%", { rate: savingsRate.toFixed(1) })}
                 </StatusBadge>
               </div>
             </CardHeader>
@@ -526,14 +533,14 @@ export const DashboardPage: React.FC = () => {
                   series={[
                     {
                       key: "assets",
-                      label: "Total Assets",
+                      label: t("Total Assets"),
                       color: "var(--chart-1)",
                       areaFill: true,
                       values: sparklines.assetValues,
                     },
                     {
                       key: "net_worth",
-                      label: "Net Worth",
+                      label: t("Net Worth"),
                       color: "var(--positive)",
                       dashed: true,
                       values: sparklines.netWorthValues,
@@ -543,7 +550,7 @@ export const DashboardPage: React.FC = () => {
                   currency={dashboard.currency}
                   currencyMode={mode}
                   usdToKhrRate={usdToKhrRate}
-                  ariaLabel="Dashboard Asset and Net Worth Trend"
+                  ariaLabel={t("Dashboard Asset and Net Worth Trend")}
                 />
               ) : (
                 <>
@@ -551,31 +558,27 @@ export const DashboardPage: React.FC = () => {
                     <div className="p-3.5 rounded-[var(--radius-lg)] bg-[var(--positive-bg)] border border-[var(--positive-border)]">
                       <div className="flex items-center gap-1.5 text-xs text-[var(--positive)] font-medium mb-1.5">
                         <ArrowDownRight className="w-3.5 h-3.5" />
-                        Inflows
+                        {t("Inflows")}
                       </div>
                       <div className="text-base font-bold font-tabular text-[var(--text)]">
-                        {isProviderMounted ? inflowDual.primary : inflowStr}
+                        {inflowDual.primary}
                       </div>
-                      {isProviderMounted && inflowDual.secondary && (
-                        <div className="text-[11px] font-mono text-[var(--text-muted)] mt-0.5">
-                          {inflowDual.secondary}
-                        </div>
-                      )}
+                      <div className="text-[11px] font-mono text-[var(--text-muted)] mt-0.5">
+                        {inflowDual.secondary}
+                      </div>
                     </div>
 
                     <div className="p-3.5 rounded-[var(--radius-lg)] bg-[var(--negative-bg)] border border-[var(--negative-border)]">
                       <div className="flex items-center gap-1.5 text-xs text-[var(--negative)] font-medium mb-1.5">
                         <ArrowUpRight className="w-3.5 h-3.5" />
-                        Outflows
+                        {t("Outflows")}
                       </div>
                       <div className="text-base font-bold font-tabular text-[var(--text)]">
-                        {isProviderMounted ? outflowDual.primary : outflowStr}
+                        {outflowDual.primary}
                       </div>
-                      {isProviderMounted && outflowDual.secondary && (
-                        <div className="text-[11px] font-mono text-[var(--text-muted)] mt-0.5">
-                          {outflowDual.secondary}
-                        </div>
-                      )}
+                      <div className="text-[11px] font-mono text-[var(--text-muted)] mt-0.5">
+                        {outflowDual.secondary}
+                      </div>
                     </div>
 
                     <div className="p-3.5 rounded-[var(--radius-lg)] bg-[var(--surface-raised)] border border-[var(--border)]">
@@ -585,16 +588,14 @@ export const DashboardPage: React.FC = () => {
                         ) : (
                           <TrendingDown className="w-3.5 h-3.5 text-[var(--negative)]" />
                         )}
-                        Net
+                        {t("Net")}
                       </div>
                       <div className="text-base font-bold font-tabular text-[var(--text)]">
-                        {isProviderMounted ? netDual.primary : netStr}
+                        {netDual.primary}
                       </div>
-                      {isProviderMounted && netDual.secondary && (
-                        <div className="text-[11px] font-mono text-[var(--text-muted)] mt-0.5">
-                          {netDual.secondary}
-                        </div>
-                      )}
+                      <div className="text-[11px] font-mono text-[var(--text-muted)] mt-0.5">
+                        {netDual.secondary}
+                      </div>
                     </div>
                   </div>
 
@@ -605,24 +606,24 @@ export const DashboardPage: React.FC = () => {
                     items={[
                       {
                         key: "inflows",
-                        label: "Operating Inflows",
+                        label: t("Operating Inflows"),
                         value: inflowNum,
                         tone: "positive",
-                        formatted: isProviderMounted ? `+${inflowDual.primary}` : `+${inflowStr}`,
+                        formatted: `+${inflowDual.primary}`,
                       },
                       {
                         key: "outflows",
-                        label: "Operating Outflows",
+                        label: t("Operating Outflows"),
                         value: -outflowNum,
                         tone: "negative",
-                        formatted: isProviderMounted ? `-${outflowDual.primary}` : outflowStr,
+                        formatted: `-${outflowDual.primary}`,
                       },
                       {
                         key: "net",
-                        label: "Net Cash Flow",
+                        label: t("Net Cash Flow"),
                         value: netNum,
                         tone: "accent",
-                        formatted: isProviderMounted ? netDual.primary : netStr,
+                        formatted: netDual.primary,
                       },
                     ]}
                   />
@@ -637,19 +638,19 @@ export const DashboardPage: React.FC = () => {
         return (
           <Card key="budget_overview" className="lg:col-span-4">
             <CardHeader>
-              <CardTitle>Budget Health</CardTitle>
+              <CardTitle>{t("Budget Health")}</CardTitle>
               <Link
                 to="/app/budgets"
                 className="text-xs font-medium text-[var(--accent-text)] hover:underline"
               >
-                View all
+                {t("View all")}
               </Link>
             </CardHeader>
             <CardContent>
               {dashboard.budget_overview?.state === "empty" ? (
                 <EmptyState
-                  title="No active budgets"
-                  description="Create monthly category limits to monitor spending pace."
+                  title={t("No active budgets")}
+                  description={t("Create monthly category limits to monitor spending pace.")}
                 />
               ) : (
                 <div className="space-y-4">
@@ -672,10 +673,12 @@ export const DashboardPage: React.FC = () => {
                             : "accent"
                         }
                         showThresholdTicks
-                        label={`${b.name} utilization`}
+                        label={t("{name} utilization", { name: b.name })}
                       />
                       <div className="flex items-center justify-between text-[11px] text-[var(--text-faint)]">
-                        <span className="font-tabular">{b.percent_used.toFixed(0)}% used</span>
+                        <span className="font-tabular">
+                          {t("{percent}% used", { percent: b.percent_used.toFixed(0) })}
+                        </span>
                         <span
                           className={cn(
                             "font-tabular",
@@ -683,8 +686,14 @@ export const DashboardPage: React.FC = () => {
                           )}
                         >
                           {b.is_over_budget
-                            ? `${b.remaining} ${b.currency} over`
-                            : `${b.remaining} ${b.currency} left`}
+                            ? t("{amount} {currency} over", {
+                                amount: b.remaining,
+                                currency: b.currency,
+                              })
+                            : t("{amount} {currency} left", {
+                                amount: b.remaining,
+                                currency: b.currency,
+                              })}
                         </span>
                       </div>
                     </div>
@@ -701,20 +710,22 @@ export const DashboardPage: React.FC = () => {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Clock className="w-4 h-4 text-[var(--text-muted)]" />
-                Recent Transactions
+                {t("Recent Transactions")}
               </CardTitle>
               <Link
                 to="/app/transactions"
                 className="text-xs font-medium text-[var(--accent-text)] hover:underline"
               >
-                See all
+                {t("See all")}
               </Link>
             </CardHeader>
             <CardContent>
               {dashboard.recent_transactions?.state === "empty" ? (
                 <EmptyState
-                  title="No recent transactions"
-                  description="Record an expense or income entry to see recent ledger activity."
+                  title={t("No recent transactions")}
+                  description={t(
+                    "Record an expense or income entry to see recent ledger activity."
+                  )}
                 />
               ) : (
                 <div className="divide-y divide-[var(--border)]">
@@ -759,7 +770,7 @@ export const DashboardPage: React.FC = () => {
                                 }
                                 className="capitalize"
                               >
-                                {tx.status}
+                                {t(tx.status)}
                               </StatusBadge>
                             </div>
                             <div className="text-[11px] text-[var(--text-faint)] mt-0.5 truncate">
@@ -801,20 +812,20 @@ export const DashboardPage: React.FC = () => {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Target className="w-4 h-4 text-[var(--positive)]" />
-                Savings Goals
+                {t("Savings Goals")}
               </CardTitle>
               <Link
                 to="/app/savings"
                 className="text-xs font-medium text-[var(--accent-text)] hover:underline"
               >
-                View all
+                {t("View all")}
               </Link>
             </CardHeader>
             <CardContent>
               {dashboard.savings_progress?.state === "empty" ? (
                 <EmptyState
-                  title="No active savings goals"
-                  description="Create a goal to track reserves and target deadlines."
+                  title={t("No active savings goals")}
+                  description={t("Create a goal to track reserves and target deadlines.")}
                 />
               ) : (
                 <div className="space-y-4">
@@ -830,11 +841,17 @@ export const DashboardPage: React.FC = () => {
                         value={g.progress_percent}
                         max={100}
                         tone="positive"
-                        label={`${g.name} funding progress`}
+                        label={t("{name} funding progress", { name: g.name })}
                       />
                       <div className="flex justify-between text-[11px] text-[var(--text-faint)]">
-                        <span>{g.target_date ? `Target ${g.target_date}` : "No target date"}</span>
-                        <span className="font-tabular">{g.progress_percent}% complete</span>
+                        <span>
+                          {g.target_date
+                            ? t("Target {date}", { date: g.target_date })
+                            : t("No target date")}
+                        </span>
+                        <span className="font-tabular">
+                          {t("{percent}% complete", { percent: g.progress_percent })}
+                        </span>
                       </div>
                     </div>
                   ))}
@@ -860,33 +877,97 @@ export const DashboardPage: React.FC = () => {
             <CardHeader>
               <div className="flex items-center gap-2">
                 <PieChart className="w-4 h-4 text-[var(--accent-text)]" />
-                <CardTitle>Top Spending</CardTitle>
+                <CardTitle>{t("Top Spending")}</CardTitle>
               </div>
-              <Link
-                to="/app/analytics"
-                className="text-xs font-medium text-[var(--accent-text)] hover:underline"
-              >
-                Reports
-              </Link>
+              <div className="flex flex-wrap items-center gap-2">
+                {categories.length > 0 && (
+                  <SegmentedControl
+                    ariaLabel={t("Chart type")}
+                    size="xs"
+                    value={spendingView}
+                    onChange={setSpendingView}
+                    options={[
+                      { value: "both", label: t("Both") },
+                      { value: "donut", label: t("Donut") },
+                      { value: "bars", label: t("Bars") },
+                    ]}
+                  />
+                )}
+                <Link
+                  to="/app/analytics"
+                  className="text-xs font-medium text-[var(--accent-text)] hover:underline"
+                >
+                  {t("Reports")}
+                </Link>
+              </div>
             </CardHeader>
 
             <CardContent>
               {dashboard.spending_by_category?.state === "empty" || categories.length === 0 ? (
                 <EmptyState
-                  title="No categorized expenses this period"
-                  description="Expenses assigned to categories will populate your breakdown here."
+                  title={t("No categorized expenses this period")}
+                  description={t(
+                    "Expenses assigned to categories will populate your breakdown here."
+                  )}
+                />
+              ) : spendingView === "donut" ? (
+                <div className="flex justify-center py-2">
+                  <FinancialDonutChart
+                    items={donutItems}
+                    size={210}
+                    centerTitle={t("Period Total")}
+                    centerValue={
+                      getDualSummary(
+                        dashboard.spending_by_category?.total_spending,
+                        dashboard.currency
+                      ).primary
+                    }
+                    centerSubtext={
+                      getDualSummary(
+                        dashboard.spending_by_category?.total_spending,
+                        dashboard.currency
+                      ).secondary
+                    }
+                    highlightedKey={highlightedCategory}
+                    onHighlightKey={setHighlightedCategory}
+                    ariaLabel={t("Top spending composition chart")}
+                  />
+                </div>
+              ) : spendingView === "bars" ? (
+                <RankedHorizontalBarChart
+                  items={donutItems.map((item) => ({
+                    key: item.key,
+                    label: item.label,
+                    value: item.value,
+                    displayValue: item.displayValue,
+                    percentage: item.percentage,
+                    color: item.color,
+                  }))}
+                  highlightedKey={highlightedCategory}
+                  onHoverItem={setHighlightedCategory}
+                  onSelectItem={() => navigate("/app/transactions")}
                 />
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-[200px_1fr] gap-6 items-center">
                   <div className="flex justify-center">
                     <FinancialDonutChart
                       items={donutItems}
-                      centerTitle="Period Total"
-                      centerValue={dashboard.spending_by_category?.total_spending || "0.00"}
-                      centerSubtext={dashboard.currency}
+                      centerTitle={t("Period Total")}
+                      centerValue={
+                        getDualSummary(
+                          dashboard.spending_by_category?.total_spending,
+                          dashboard.currency
+                        ).primary
+                      }
+                      centerSubtext={
+                        getDualSummary(
+                          dashboard.spending_by_category?.total_spending,
+                          dashboard.currency
+                        ).secondary
+                      }
                       highlightedKey={highlightedCategory}
                       onHighlightKey={setHighlightedCategory}
-                      ariaLabel="Top spending composition chart"
+                      ariaLabel={t("Top spending composition chart")}
                     />
                   </div>
 
@@ -918,36 +999,28 @@ export const DashboardPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Financial Dashboard"
+        title={t("Financial Dashboard")}
         subtitle={
           <span className="inline-flex items-center gap-2">
             <span className="font-mono">{dashboard.period.start} → {dashboard.period.end}</span>
             <span className="text-[var(--text-faint)]">({dashboard.period.timezone})</span>
             {isFetching && isPlaceholderData && (
               <span className="text-[11px] font-medium text-[var(--accent-text)]">
-                Updating…
+                {t("Updating…")}
               </span>
             )}
           </span>
         }
         actions={
-          <>
+          <div className="overflow-x-auto max-w-full">
             <SegmentedControl
-              ariaLabel="Dashboard Period Filter"
-              options={PERIOD_OPTIONS}
+              ariaLabel={t("Dashboard Period Filter")}
+              options={periodOptions}
               value={periodKey}
               onChange={setPeriodKey}
               size="xs"
             />
-            <Button
-              variant="secondary"
-              size="sm"
-              leftIcon={<SlidersHorizontal className="w-3.5 h-3.5" />}
-              onClick={() => setLayoutOpen(true)}
-            >
-              Customize Layout
-            </Button>
-          </>
+          </div>
         }
       />
 
@@ -962,11 +1035,12 @@ export const DashboardPage: React.FC = () => {
             </span>
             <div>
               <h2 id="get-started-title" className="font-display text-base sm:text-lg font-bold">
-                Start with an account
+                {t("Start with an account")}
               </h2>
               <p className="mt-1 text-xs sm:text-sm leading-relaxed text-[var(--text-muted)]">
-                Add a bank account or cash wallet with its starting balance. Then you can record
-                income and expenses.
+                {t(
+                  "Add a bank account or cash wallet with its starting balance. Then you can record income and expenses."
+                )}
               </p>
             </div>
           </div>
@@ -974,52 +1048,149 @@ export const DashboardPage: React.FC = () => {
             to="/app/accounts?action=new"
             className="inline-flex h-9 items-center gap-2 rounded-[var(--radius-md)] bg-[var(--accent)] px-4 text-xs sm:text-sm font-semibold text-[var(--on-accent)] hover:bg-[var(--accent-hover)] transition-colors"
           >
-            Add an account <ArrowUpRight className="size-4" aria-hidden="true" />
+            {t("Add an account")} <ArrowUpRight className="size-4" aria-hidden="true" />
           </Link>
         </section>
       )}
 
-      {/* Primary KPI Row (12-column: 3 + 3 + 3 + 3) */}
-      <MotionStagger className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4">
-        {widget_order
-          .filter((k) =>
-            ["total_balance", "net_worth", "safe_to_spend", "daily_allowance"].includes(k)
-          )
-          .map((k) => (
+      {/* Primary KPI Row (Fixed 12-column: 3 + 3 + 3 + 3) */}
+      <MotionStagger className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-stretch">
+        {(["total_balance", "net_worth", "safe_to_spend", "daily_allowance"] as const).map(
+          (k) => (
             <MotionStaggerItem key={k} className="lg:col-span-3 flex">
-              <div className="w-full [&>*]:h-full">{renderHeadlineWidget(k)}</div>
+              <div className="w-full">{renderHeadlineWidget(k)}</div>
             </MotionStaggerItem>
-          ))}
+          )
+        )}
       </MotionStagger>
 
-      {/* Main Content Grid (12-column composition) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {widget_order
-          .filter((k) =>
-            [
-              "cash_flow",
-              "budget_overview",
-              "recent_transactions",
-              "savings_progress",
-              "spending_by_category",
-            ].includes(k)
-          )
-          .map((k) => renderBodyWidget(k))}
-      </div>
+      {/* Money Location Breakdown: In Bank (Phone App + Physical Card) & Cash Manual — Separate USD & KHR */}
+      {(() => {
+        const mb = dashboard.money_breakdown;
+        const bankPhone = mb?.bank_phone ?? EMPTY_BUCKET;
+        const bankCard = mb?.bank_card ?? EMPTY_BUCKET;
+        const bankTotal = mb?.bank_total ?? EMPTY_BUCKET;
+        const cashManual = mb?.cash_manual ?? EMPTY_BUCKET;
 
-      {layoutData?.widgets && (
-        <DashboardLayoutDialog
-          open={layoutOpen}
-          onOpenChange={setLayoutOpen}
-          currentLayout={layoutData.widgets}
-          onSave={async (w) => {
-            await saveMutation.mutateAsync(w);
-          }}
-          onReset={async () => {
-            await resetMutation.mutateAsync();
-          }}
-        />
-      )}
+        const bucketCards = [
+          {
+            key: "bank_phone",
+            group: t("In Bank"),
+            title: t("Phone App Account"),
+            icon: <Smartphone className="w-4 h-4" />,
+            bucket: bankPhone,
+            toneClass:
+              "bg-[var(--info-bg)] text-[var(--info)] border-[var(--info-border)]",
+          },
+          {
+            key: "bank_card",
+            group: t("In Bank"),
+            title: t("Physical Card (Outside Phone)"),
+            icon: <CreditCard className="w-4 h-4" />,
+            bucket: bankCard,
+            toneClass:
+              "bg-[var(--accent-subtle)] text-[var(--accent-text)] border-[var(--accent-border)]",
+          },
+          {
+            key: "cash_manual",
+            group: t("Cash"),
+            title: t("Cash (Manual)"),
+            icon: <Banknote className="w-4 h-4" />,
+            bucket: cashManual,
+            toneClass:
+              "bg-[var(--positive-bg)] text-[var(--positive)] border-[var(--positive-border)]",
+          },
+        ];
+
+        return (
+          <Card>
+            <CardHeader>
+              <div className="flex items-center gap-2">
+                <Landmark className="w-4 h-4 text-[var(--accent-text)]" />
+                <div>
+                  <CardTitle>{t("Where Your Money Is")}</CardTitle>
+                  <p className="text-[11px] text-[var(--text-muted)] mt-0.5 font-mono">
+                    {t("In Bank Total")}: {formatUsd(parseNumeric(bankTotal.usd))} ·{" "}
+                    {formatKhr(parseNumeric(bankTotal.khr))}
+                  </p>
+                </div>
+              </div>
+              <Link
+                to="/app/accounts"
+                className="text-xs font-medium text-[var(--accent-text)] hover:underline"
+              >
+                {t("Manage accounts")}
+              </Link>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
+                {bucketCards.map((item) => (
+                  <div
+                    key={item.key}
+                    className="flex flex-col gap-3 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface-raised)] p-4"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span
+                          className={cn(
+                            "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-md)] border",
+                            item.toneClass
+                          )}
+                        >
+                          {item.icon}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-faint)]">
+                            {item.group}
+                          </div>
+                          <div className="text-xs sm:text-[13px] font-semibold text-[var(--text)] truncate">
+                            {item.title}
+                          </div>
+                        </div>
+                      </div>
+                      <StatusBadge tone="neutral">
+                        {t("{count} accts", { count: item.bucket.accounts_count })}
+                      </StatusBadge>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5 mt-auto">
+                      <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface)] px-3 py-2">
+                        <div className="text-[10px] font-semibold uppercase text-[var(--text-faint)]">
+                          USD ($)
+                        </div>
+                        <div className="mt-0.5 font-tabular text-sm font-bold text-[var(--text)] truncate">
+                          {formatUsd(parseNumeric(item.bucket.usd))}
+                        </div>
+                      </div>
+                      <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface)] px-3 py-2">
+                        <div className="text-[10px] font-semibold uppercase text-[var(--text-faint)]">
+                          KHR (៛)
+                        </div>
+                        <div className="mt-0.5 font-tabular text-sm font-bold text-[var(--text)] truncate">
+                          {formatKhr(parseNumeric(item.bucket.khr))}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        );
+      })()}
+
+      {/* Main Content Grid (Fixed 12-column composition) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {(
+          [
+            "cash_flow",
+            "budget_overview",
+            "recent_transactions",
+            "savings_progress",
+            "spending_by_category",
+          ] as const
+        ).map((k) => renderBodyWidget(k))}
+      </div>
     </div>
   );
 };

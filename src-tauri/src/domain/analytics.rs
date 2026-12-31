@@ -1536,8 +1536,8 @@ pub fn get_daily_allowance(
     let today = today_in_timezone(&ws.timezone)?;
 
     let pk = match period_kind.unwrap_or("calendar_month") {
-        "calendar_week" | "weekly" => PeriodKind::CalendarWeek,
-        "calendar_year" => PeriodKind::CalendarYear,
+        "week" | "calendar_week" | "weekly" => PeriodKind::CalendarWeek,
+        "year" | "calendar_year" | "yearly" => PeriodKind::CalendarYear,
         _ => PeriodKind::CalendarMonth,
     };
     let range = resolve_period(pk, &ws.timezone, Some(today), None, None, ws.week_start)?;

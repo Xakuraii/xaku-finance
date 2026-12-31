@@ -11,6 +11,7 @@ import {
   TextInput,
   TextareaInput,
 } from "@/components/ui";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 interface CreateGoalDialogProps {
   open: boolean;
@@ -23,6 +24,7 @@ export const CreateGoalDialog: React.FC<CreateGoalDialogProps> = ({
   onOpenChange,
   accounts,
 }) => {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const activeAccounts = accounts.filter((a) => !a.is_archived);
 
@@ -30,7 +32,10 @@ export const CreateGoalDialog: React.FC<CreateGoalDialogProps> = ({
   const [targetAmount, setTargetAmount] = useState("");
   const [currency, setCurrency] = useState("USD");
   const [targetDate, setTargetDate] = useState("");
-  const [strategy, setStrategy] = useState<"linked_account" | "earmark">("linked_account");
+  const [strategy, setStrategy] = useState<"linked_account" | "earmark">("earmark");
+  const [savingMethod, setSavingMethod] = useState<"piggy_bank" | "earmark" | "bank_savings">("earmark");
+  const [bankFeePercent, setBankFeePercent] = useState("");
+  const [fundingMode, setFundingMode] = useState<"from_system" | "direct_opening">("from_system");
   const [linkedAccountId, setLinkedAccountId] = useState(activeAccounts[0]?.id || "");
   const [notes, setNotes] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -43,7 +48,7 @@ export const CreateGoalDialog: React.FC<CreateGoalDialogProps> = ({
       resetForm();
     },
     onError: (err: unknown) => {
-      const msg = err instanceof Error ? err.message : "Failed to create savings goal.";
+      const msg = err instanceof Error ? err.message : t("Failed to create savings goal.");
       setErrorMessage(msg);
     },
   });
@@ -61,22 +66,31 @@ export const CreateGoalDialog: React.FC<CreateGoalDialogProps> = ({
     setErrorMessage(null);
 
     if (!name.trim()) {
-      setErrorMessage("Goal name is required.");
+      setErrorMessage(t("Goal name is required."));
       return;
     }
     const amt = parseFloat(targetAmount);
     if (isNaN(amt) || amt <= 0) {
-      setErrorMessage("Target amount must be a positive number.");
+      setErrorMessage(t("Target amount must be a positive number."));
       return;
     }
+
+    const effectiveStrategy =
+      savingMethod === "bank_savings" ? "linked_account" : strategy;
 
     mutation.mutate({
       name: name.trim(),
       target_amount: targetAmount,
       currency,
       target_date: targetDate || null,
-      strategy,
-      linked_account_id: strategy === "linked_account" ? linkedAccountId : null,
+      strategy: effectiveStrategy,
+      saving_method: savingMethod,
+      bank_fee_percent:
+        savingMethod === "bank_savings" && bankFeePercent.trim()
+          ? bankFeePercent.trim()
+          : null,
+      funding_mode: fundingMode,
+      linked_account_id: effectiveStrategy === "linked_account" ? linkedAccountId : null,
       notes: notes.trim() || null,
     });
   };
@@ -85,8 +99,10 @@ export const CreateGoalDialog: React.FC<CreateGoalDialogProps> = ({
     <DialogShell
       open={open}
       onOpenChange={onOpenChange}
-      title="Create Savings Goal"
-      description="Separate dedicated funds or earmark existing account cash toward a target."
+      title={t("Create Savings Goal")}
+      description={t(
+        "Separate dedicated funds or earmark existing account cash toward a target."
+      )}
       icon={<Target className="w-4 h-4" />}
       size="md"
     >
@@ -98,7 +114,7 @@ export const CreateGoalDialog: React.FC<CreateGoalDialogProps> = ({
           </div>
         )}
 
-        <Field label="Goal Name" required>
+        <Field label={t("Goal Name")} required>
           {({ id, describedBy, invalid }) => (
             <TextInput
               id={id}
@@ -107,14 +123,14 @@ export const CreateGoalDialog: React.FC<CreateGoalDialogProps> = ({
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Emergency Fund, Japan Trip"
+              placeholder={t("e.g. Emergency Fund, Japan Trip")}
               required
             />
           )}
         </Field>
 
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Target Amount" required>
+          <Field label={t("Target Amount")} required>
             {({ id, describedBy, invalid }) => (
               <TextInput
                 id={id}
@@ -130,7 +146,7 @@ export const CreateGoalDialog: React.FC<CreateGoalDialogProps> = ({
               />
             )}
           </Field>
-          <Field label="Currency">
+          <Field label={t("Currency")}>
             {({ id, describedBy }) => (
               <SelectInput
                 id={id}
@@ -146,22 +162,61 @@ export const CreateGoalDialog: React.FC<CreateGoalDialogProps> = ({
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Funding Strategy">
+          <Field label={t("Saving Method")}>
             {({ id, describedBy }) => (
               <SelectInput
                 id={id}
                 aria-describedby={describedBy}
-                value={strategy}
-                onChange={(e) =>
-                  setStrategy(e.target.value as "linked_account" | "earmark")
-                }
+                value={savingMethod}
+                onChange={(e) => {
+                  const val = e.target.value as "piggy_bank" | "earmark" | "bank_savings";
+                  setSavingMethod(val);
+                  if (val === "bank_savings") setStrategy("linked_account");
+                  else setStrategy("earmark");
+                }}
               >
-                <option value="linked_account">Dedicated Account</option>
-                <option value="earmark">Reserved Earmark</option>
+                <option value="earmark">{t("Goal Promise (stays in bank/cash)")}</option>
+                <option value="piggy_bank">{t("Piggy Bank (cash set aside)")}</option>
+                <option value="bank_savings">{t("Bank Savings (bank account / fee %)")}</option>
               </SelectInput>
             )}
           </Field>
-          <Field label="Target Date">
+          <Field label={t("Funding Source")}>
+            {({ id, describedBy }) => (
+              <SelectInput
+                id={id}
+                aria-describedby={describedBy}
+                value={fundingMode}
+                onChange={(e) =>
+                  setFundingMode(e.target.value as "from_system" | "direct_opening")
+                }
+              >
+                <option value="from_system">{t("From money in app")}</option>
+                <option value="direct_opening">{t("Already saved (direct start)")}</option>
+              </SelectInput>
+            )}
+          </Field>
+        </div>
+
+        {savingMethod === "bank_savings" && (
+          <Field label={t("Bank Fee / Policy % (Optional)")}>
+            {({ id, describedBy }) => (
+              <TextInput
+                id={id}
+                aria-describedby={describedBy}
+                type="number"
+                step="0.01"
+                value={bankFeePercent}
+                onChange={(e) => setBankFeePercent(e.target.value)}
+                placeholder="e.g. 1.5"
+                className="font-mono"
+              />
+            )}
+          </Field>
+        )}
+
+        <div className="grid grid-cols-2 gap-3">
+          <Field label={t("Target Date")}>
             {({ id, describedBy }) => (
               <TextInput
                 id={id}
@@ -175,7 +230,7 @@ export const CreateGoalDialog: React.FC<CreateGoalDialogProps> = ({
         </div>
 
         {strategy === "linked_account" && (
-          <Field label="Backing Account">
+          <Field label={t("Backing Account")}>
             {({ id, describedBy }) => (
               <SelectInput
                 id={id}
@@ -193,14 +248,14 @@ export const CreateGoalDialog: React.FC<CreateGoalDialogProps> = ({
           </Field>
         )}
 
-        <Field label="Notes (Optional)">
+        <Field label={t("Notes (Optional)")}>
           {({ id, describedBy }) => (
             <TextareaInput
               id={id}
               aria-describedby={describedBy}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="What is this goal for?"
+              placeholder={t("What is this goal for?")}
               rows={2}
             />
           )}
@@ -208,10 +263,10 @@ export const CreateGoalDialog: React.FC<CreateGoalDialogProps> = ({
 
         <div className="flex justify-end gap-2.5 pt-3 border-t border-[var(--border-subtle)]">
           <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button type="submit" variant="primary" disabled={mutation.isPending}>
-            {mutation.isPending ? "Creating..." : "Create Goal"}
+            {mutation.isPending ? t("Creating...") : t("Create Goal")}
           </Button>
         </div>
       </form>

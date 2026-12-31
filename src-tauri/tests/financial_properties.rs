@@ -74,6 +74,8 @@ proptest! {
             let acc_a = create_account(conn, CreateAccountInput {
                 name: "Account A".into(),
                 account_type: "checking".into(),
+            storage_group: None,
+            custom_group_label: None,
                 currency: "USD".into(),
                 nature: None,
                 description: None,
@@ -87,6 +89,8 @@ proptest! {
             let acc_b = create_account(conn, CreateAccountInput {
                 name: "Account B".into(),
                 account_type: "checking".into(),
+            storage_group: None,
+            custom_group_label: None,
                 currency: "USD".into(),
                 nature: None,
                 description: None,

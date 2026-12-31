@@ -13,6 +13,8 @@ import {
   TextareaInput,
   TextInput,
 } from "@/components/ui";
+import { localDateString } from "@/lib/format";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 interface TransferDialogProps {
   open: boolean;
@@ -25,6 +27,7 @@ export const TransferDialog: React.FC<TransferDialogProps> = ({
   onOpenChange,
   accounts,
 }) => {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const spendableAccounts = accounts.filter((a) => !a.is_archived);
 
@@ -39,9 +42,7 @@ export const TransferDialog: React.FC<TransferDialogProps> = ({
   const [customDestAmount, setCustomDestAmount] = useState<string | null>(null);
   const [referenceRate, setReferenceRate] = useState<string>("");
   const [transferFee, setTransferFee] = useState<string>("0.00");
-  const [occurredOn, setOccurredOn] = useState<string>(
-    new Date().toISOString().split("T")[0]
-  );
+  const [occurredOn, setOccurredOn] = useState<string>(() => localDateString());
   const [notes, setNotes] = useState<string>("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -85,7 +86,7 @@ export const TransferDialog: React.FC<TransferDialogProps> = ({
       const msg =
         err instanceof Error
           ? err.message
-          : "Failed to execute transfer. Please check input parameters.";
+          : t("Failed to execute transfer. Please check input parameters.");
       setErrorMessage(msg);
     },
   });
@@ -95,19 +96,19 @@ export const TransferDialog: React.FC<TransferDialogProps> = ({
     setErrorMessage(null);
 
     if (!sourceAccountId || !destAccountId) {
-      setErrorMessage("Please select both source and destination accounts.");
+      setErrorMessage(t("Please select both source and destination accounts."));
       return;
     }
     if (sourceAccountId === destAccountId) {
-      setErrorMessage("Source and destination accounts must be different.");
+      setErrorMessage(t("Source and destination accounts must be different."));
       return;
     }
     if (!amount || parseFloat(amount) <= 0) {
-      setErrorMessage("Transfer amount must be greater than zero.");
+      setErrorMessage(t("Transfer amount must be greater than zero."));
       return;
     }
     if (isCrossCurrency && (!rate || parseFloat(rate) <= 0)) {
-      setErrorMessage("Please provide a valid exchange rate for cross-currency transfer.");
+      setErrorMessage(t("Please provide a valid exchange rate for cross-currency transfer."));
       return;
     }
 
@@ -128,14 +129,14 @@ export const TransferDialog: React.FC<TransferDialogProps> = ({
     <DialogShell
       open={open}
       onOpenChange={onOpenChange}
-      title="Internal Account Transfer"
-      description="Move funds between accounts without distorting income or expense reports."
+      title={t("Internal Account Transfer")}
+      description={t("Move funds between accounts without distorting income or expense reports.")}
       icon={<ArrowRightLeft className="w-4 h-4" />}
       size="lg"
       footer={
         <>
           <Button variant="ghost" size="sm" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button
             type="submit"
@@ -144,7 +145,7 @@ export const TransferDialog: React.FC<TransferDialogProps> = ({
             size="sm"
             loading={mutation.isPending}
           >
-            {mutation.isPending ? "Transferring..." : "Execute Transfer"}
+            {mutation.isPending ? t("Transferring...") : t("Execute Transfer")}
           </Button>
         </>
       }
@@ -153,7 +154,7 @@ export const TransferDialog: React.FC<TransferDialogProps> = ({
         {errorMessage && <ErrorState message={errorMessage} />}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Field label="From Account">
+          <Field label={t("From Account")}>
             {({ id }) => (
               <SelectInput
                 id={id}
@@ -170,7 +171,7 @@ export const TransferDialog: React.FC<TransferDialogProps> = ({
             )}
           </Field>
 
-          <Field label="To Account">
+          <Field label={t("To Account")}>
             {({ id }) => (
               <SelectInput
                 id={id}
@@ -188,7 +189,7 @@ export const TransferDialog: React.FC<TransferDialogProps> = ({
           </Field>
         </div>
 
-        <Field label={`Transfer Amount (${sourceAccount?.currency || "USD"})`}>
+        <Field label={t("Transfer Amount ({currency})", { currency: sourceAccount?.currency || "USD" })}>
           {({ id }) => (
             <TextInput
               id={id}
@@ -210,13 +211,19 @@ export const TransferDialog: React.FC<TransferDialogProps> = ({
             <div className="flex items-center gap-2 text-xs font-semibold text-[var(--accent-text)]">
               <RefreshCw className="w-3.5 h-3.5" />
               <span>
-                Currency Conversion ({sourceAccount?.currency} → {destAccount?.currency})
+                {t("Currency Conversion ({from} → {to})", {
+                  from: sourceAccount?.currency ?? "",
+                  to: destAccount?.currency ?? "",
+                })}
               </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Field
-                label={`Exchange Rate (1 ${sourceAccount?.currency} = ? ${destAccount?.currency})`}
+                label={t("Exchange Rate (1 {from} = ? {to})", {
+                  from: sourceAccount?.currency ?? "",
+                  to: destAccount?.currency ?? "",
+                })}
               >
                 {({ id }) => (
                   <TextInput
@@ -235,7 +242,7 @@ export const TransferDialog: React.FC<TransferDialogProps> = ({
                 )}
               </Field>
 
-              <Field label={`Receiving Amount (${destAccount?.currency})`}>
+              <Field label={t("Receiving Amount ({currency})", { currency: destAccount?.currency ?? "" })}>
                 {({ id }) => (
                   <TextInput
                     id={id}
@@ -252,9 +259,9 @@ export const TransferDialog: React.FC<TransferDialogProps> = ({
             </div>
 
             <Field
-              label="Market Reference Rate"
+              label={t("Market Reference Rate")}
               optional
-              hint="Difference between market reference and exchange rate is recorded as an explicit conversion fee."
+              hint={t("Difference between market reference and exchange rate is recorded as an explicit conversion fee.")}
             >
               {({ id, describedBy }) => (
                 <TextInput
@@ -274,7 +281,7 @@ export const TransferDialog: React.FC<TransferDialogProps> = ({
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Field label={`Bank Transfer Fee (${sourceAccount?.currency || "USD"})`}>
+          <Field label={t("Bank Transfer Fee ({currency})", { currency: sourceAccount?.currency || "USD" })}>
             {({ id }) => (
               <TextInput
                 id={id}
@@ -288,7 +295,7 @@ export const TransferDialog: React.FC<TransferDialogProps> = ({
             )}
           </Field>
 
-          <Field label="Transfer Date">
+          <Field label={t("Transfer Date")}>
             {({ id }) => (
               <TextInput
                 id={id}
@@ -302,13 +309,13 @@ export const TransferDialog: React.FC<TransferDialogProps> = ({
           </Field>
         </div>
 
-        <Field label="Notes" optional>
+        <Field label={t("Notes")} optional>
           {({ id }) => (
             <TextareaInput
               id={id}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Reason or reference for transfer"
+              placeholder={t("Reason or reference for transfer")}
               rows={2}
             />
           )}

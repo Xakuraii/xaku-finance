@@ -201,11 +201,30 @@ pub struct DashboardPeriod {
 }
 
 #[derive(Debug, Clone, Serialize)]
+pub struct DashboardMoneyBucket {
+    pub usd: String,
+    pub usd_minor: i64,
+    pub khr: String,
+    pub khr_minor: i64,
+    pub accounts_count: usize,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct DashboardMoneyBreakdown {
+    pub bank_phone: DashboardMoneyBucket,
+    pub bank_card: DashboardMoneyBucket,
+    pub bank_total: DashboardMoneyBucket,
+    pub cash_manual: DashboardMoneyBucket,
+    pub other: DashboardMoneyBucket,
+}
+
+#[derive(Debug, Clone, Serialize)]
 pub struct DashboardResponse {
     pub period: DashboardPeriod,
     pub widget_order: Vec<String>,
     pub currency: String,
     pub balances: Vec<DashboardBalanceItem>,
+    pub money_breakdown: DashboardMoneyBreakdown,
     pub converted_total: DashboardConvertedTotal,
     pub net_worth: DashboardNetWorthSummary,
     pub safe_to_spend: DashboardSafeToSpend,
@@ -361,7 +380,7 @@ pub fn get_dashboard(
                 .ok_or_else(|| AppError::Internal("Invalid year start".to_string()))?,
             end: today,
         },
-        "calendar_week" | "weekly" => resolve_period(
+        "week" | "calendar_week" | "weekly" => resolve_period(
             PeriodKind::CalendarWeek,
             &ws.timezone,
             Some(today),
@@ -369,7 +388,7 @@ pub fn get_dashboard(
             custom_end,
             ws.week_start,
         )?,
-        "calendar_year" | "yearly" => resolve_period(
+        "year" | "calendar_year" | "yearly" => resolve_period(
             PeriodKind::CalendarYear,
             &ws.timezone,
             Some(today),
@@ -377,6 +396,22 @@ pub fn get_dashboard(
             custom_end,
             ws.week_start,
         )?,
+        "all" | "all_time" => {
+            let earliest: Option<String> = conn
+                .query_row(
+                    "SELECT MIN(occurred_on) FROM txn_transaction WHERE is_archived = 0;",
+                    [],
+                    |r| r.get(0),
+                )
+                .optional()?
+                .flatten();
+            let start = earliest
+                .as_deref()
+                .and_then(|s| NaiveDate::parse_from_str(s, "%Y-%m-%d").ok())
+                .filter(|d| *d <= today)
+                .unwrap_or_else(|| NaiveDate::from_ymd_opt(today.year(), 1, 1).unwrap_or(today));
+            DateRange { start, end: today }
+        }
         "custom" => resolve_period(
             PeriodKind::Custom,
             &ws.timezone,
@@ -404,9 +439,24 @@ pub fn get_dashboard(
         .map(|w| w.key)
         .collect();
 
-    // 1. Account balances grouped by currency + FX-converted total.
+    // 1. Account balances grouped by currency + storage bucket (Bank Phone/Card vs Cash Manual) + FX-converted total.
     let accounts = list_accounts(conn, false)?;
+    let usd_mu = get_currency_minor_unit(conn, "USD").unwrap_or(2);
+    let khr_mu = get_currency_minor_unit(conn, "KHR").unwrap_or(2);
     let mut by_curr: BTreeMap<String, i64> = BTreeMap::new();
+    let mut bank_phone_usd: i64 = 0;
+    let mut bank_phone_khr: i64 = 0;
+    let mut bank_phone_cnt: usize = 0;
+    let mut bank_card_usd: i64 = 0;
+    let mut bank_card_khr: i64 = 0;
+    let mut bank_card_cnt: usize = 0;
+    let mut cash_usd: i64 = 0;
+    let mut cash_khr: i64 = 0;
+    let mut cash_cnt: usize = 0;
+    let mut other_usd: i64 = 0;
+    let mut other_khr: i64 = 0;
+    let mut other_cnt: usize = 0;
+
     for a in &accounts {
         let signed = if a.nature == "liability" {
             -(a.balance_minor.max(0))
@@ -414,7 +464,62 @@ pub fn get_dashboard(
             a.balance_minor
         };
         *by_curr.entry(a.currency.clone()).or_insert(0) += signed;
+
+        match a.storage_group.as_str() {
+            "bank_phone" => {
+                bank_phone_cnt += 1;
+                if a.currency == "USD" {
+                    bank_phone_usd = bank_phone_usd.saturating_add(signed);
+                } else if a.currency == "KHR" {
+                    bank_phone_khr = bank_phone_khr.saturating_add(signed);
+                }
+            }
+            "bank_card" => {
+                bank_card_cnt += 1;
+                if a.currency == "USD" {
+                    bank_card_usd = bank_card_usd.saturating_add(signed);
+                } else if a.currency == "KHR" {
+                    bank_card_khr = bank_card_khr.saturating_add(signed);
+                }
+            }
+            "cash_manual" => {
+                cash_cnt += 1;
+                if a.currency == "USD" {
+                    cash_usd = cash_usd.saturating_add(signed);
+                } else if a.currency == "KHR" {
+                    cash_khr = cash_khr.saturating_add(signed);
+                }
+            }
+            _ => {
+                other_cnt += 1;
+                if a.currency == "USD" {
+                    other_usd = other_usd.saturating_add(signed);
+                } else if a.currency == "KHR" {
+                    other_khr = other_khr.saturating_add(signed);
+                }
+            }
+        }
     }
+
+    let make_bucket = |u: i64, k: i64, cnt: usize| DashboardMoneyBucket {
+        usd: format_money(u, usd_mu),
+        usd_minor: u,
+        khr: format_money(k, khr_mu),
+        khr_minor: k,
+        accounts_count: cnt,
+    };
+
+    let money_breakdown = DashboardMoneyBreakdown {
+        bank_phone: make_bucket(bank_phone_usd, bank_phone_khr, bank_phone_cnt),
+        bank_card: make_bucket(bank_card_usd, bank_card_khr, bank_card_cnt),
+        bank_total: make_bucket(
+            bank_phone_usd.saturating_add(bank_card_usd),
+            bank_phone_khr.saturating_add(bank_card_khr),
+            bank_phone_cnt + bank_card_cnt,
+        ),
+        cash_manual: make_bucket(cash_usd, cash_khr, cash_cnt),
+        other: make_bucket(other_usd, other_khr, other_cnt),
+    };
 
     let mut balances = Vec::new();
     let mut converted_total_minor: i64 = 0;
@@ -715,6 +820,7 @@ pub fn get_dashboard(
         widget_order,
         currency: target_currency,
         balances,
+        money_breakdown,
         converted_total,
         net_worth,
         safe_to_spend,

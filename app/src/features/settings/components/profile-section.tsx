@@ -9,16 +9,19 @@ import {
   CardHeader,
   CardTitle,
   Field,
+  SegmentedControl,
   SelectInput,
   Skeleton,
   TextInput,
 } from "@/components/ui";
+import { Language, useI18n } from "@/lib/i18n/i18n-context";
 
 interface ProfileSectionProps {
   onFeedback: (msg: { type: "success" | "error"; message: string }) => void;
 }
 
 export const ProfileSection: React.FC<ProfileSectionProps> = ({ onFeedback }) => {
+  const { language, setLanguage, t } = useI18n();
   const queryClient = useQueryClient();
   const [displayName, setDisplayName] = useState("");
   const [timezone, setTimezone] = useState("Asia/Phnom_Penh");
@@ -49,12 +52,12 @@ export const ProfileSection: React.FC<ProfileSectionProps> = ({ onFeedback }) =>
       queryClient.setQueryData(["settings", "me"], updated);
       queryClient.invalidateQueries({ queryKey: ["settings", "workspace"] });
       setDirty(false);
-      onFeedback({ type: "success", message: "Local profile preferences saved." });
+      onFeedback({ type: "success", message: t("Local profile preferences saved.") });
     },
     onError: (err: unknown) => {
       onFeedback({
         type: "error",
-        message: err instanceof Error ? err.message : "Failed to save profile.",
+        message: err instanceof Error ? err.message : t("Failed to save profile."),
       });
     },
   });
@@ -70,15 +73,15 @@ export const ProfileSection: React.FC<ProfileSectionProps> = ({ onFeedback }) =>
           <div>
             <CardTitle className="flex items-center gap-2 text-base">
               <User className="w-4 h-4 text-[var(--accent-text)]" />
-              Local Profile
+              {t("Local Profile")}
             </CardTitle>
             <p className="text-xs text-[var(--text-muted)] mt-1">
-              Stored strictly inside your encrypted local SQLite vault. No cloud identity or email address is collected.
+              {t("Stored strictly inside your encrypted local SQLite vault. No cloud identity or email address is collected.")}
             </p>
           </div>
           {dirty && (
             <span className="text-[11px] font-medium text-[var(--warning)]">
-              Unsaved changes
+              {t("Unsaved changes")}
             </span>
           )}
         </div>
@@ -92,7 +95,7 @@ export const ProfileSection: React.FC<ProfileSectionProps> = ({ onFeedback }) =>
           }}
           className="space-y-4 max-w-xl"
         >
-          <Field label="Display Name" required>
+          <Field label={t("Display Name")} required>
             {({ id, describedBy }) => (
               <TextInput
                 id={id}
@@ -109,8 +112,26 @@ export const ProfileSection: React.FC<ProfileSectionProps> = ({ onFeedback }) =>
             )}
           </Field>
 
+          <Field
+            label={t("Language")}
+            hint={t("Switch interface text immediately between English and Khmer.")}
+          >
+            {() => (
+              <SegmentedControl<Language>
+                ariaLabel={t("Language")}
+                value={language}
+                onChange={setLanguage}
+                layoutId="settings-language-selector"
+                options={[
+                  { value: "en", label: "English" },
+                  { value: "km", label: "ខ្មែរ" },
+                ]}
+              />
+            )}
+          </Field>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Field label="Timezone">
+            <Field label={t("Timezone")}>
               {({ id, describedBy }) => (
                 <SelectInput
                   id={id}
@@ -131,7 +152,7 @@ export const ProfileSection: React.FC<ProfileSectionProps> = ({ onFeedback }) =>
               )}
             </Field>
 
-            <Field label="Number Formatting Locale">
+            <Field label={t("Number Formatting Locale")}>
               {({ id, describedBy }) => (
                 <SelectInput
                   id={id}
@@ -142,9 +163,9 @@ export const ProfileSection: React.FC<ProfileSectionProps> = ({ onFeedback }) =>
                     setDirty(true);
                   }}
                 >
-                  <option value="en-US">English (1,234.56)</option>
-                  <option value="km-KH">Khmer (km-KH)</option>
-                  <option value="en-GB">English UK (en-GB)</option>
+                  <option value="en-US">{t("English (1,234.56)")}</option>
+                  <option value="km-KH">{t("Khmer (km-KH)")}</option>
+                  <option value="en-GB">{t("English UK (en-GB)")}</option>
                 </SelectInput>
               )}
             </Field>
@@ -158,7 +179,7 @@ export const ProfileSection: React.FC<ProfileSectionProps> = ({ onFeedback }) =>
               loading={mutation.isPending}
               leftIcon={<Save className="w-4 h-4" />}
             >
-              {mutation.isPending ? "Saving..." : "Save Profile"}
+              {mutation.isPending ? t("Saving...") : t("Save Profile")}
             </Button>
           </div>
         </form>

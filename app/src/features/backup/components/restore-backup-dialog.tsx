@@ -20,6 +20,7 @@ import {
   verifyBackup,
 } from "../api/backup-api";
 import { Button, DialogShell, Field, TextInput } from "@/components/ui";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 interface RestoreBackupDialogProps {
   open: boolean;
@@ -32,6 +33,7 @@ export const RestoreBackupDialog: React.FC<RestoreBackupDialogProps> = ({
   onOpenChange,
   initialFilePath = null,
 }) => {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { refreshAppInfo } = useWorkspace();
@@ -60,7 +62,7 @@ export const RestoreBackupDialog: React.FC<RestoreBackupDialogProps> = ({
     setErrorMessage(null);
     if (!isTauriRuntime()) {
       setErrorMessage(
-        "Backup verification and restore requires the desktop application runtime."
+        t("Backup verification and restore requires the desktop application runtime.")
       );
       return;
     }
@@ -68,21 +70,21 @@ export const RestoreBackupDialog: React.FC<RestoreBackupDialogProps> = ({
     try {
       const selected = await openFileDialog({
         multiple: false,
-        title: "Select Encrypted XakuFinance Backup (.zip)",
-        filters: [{ name: "XakuFinance Backup Archive", extensions: ["zip"] }],
+        title: t("Select Encrypted XakuFinance Backup (.zip)"),
+        filters: [{ name: t("XakuFinance Backup Archive"), extensions: ["zip"] }],
       });
       if (!selected || typeof selected !== "string") return;
       setFilePath(selected);
       setVerification(null);
     } catch (err: unknown) {
-      setErrorMessage(err instanceof Error ? err.message : "Failed to select backup archive.");
+      setErrorMessage(err instanceof Error ? err.message : t("Failed to select backup archive."));
     }
   };
 
   const handleVerify = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!filePath) {
-      setErrorMessage("Please select a .zip backup archive first.");
+      setErrorMessage(t("Please select a .zip backup archive first."));
       return;
     }
     setErrorMessage(null);
@@ -95,7 +97,7 @@ export const RestoreBackupDialog: React.FC<RestoreBackupDialogProps> = ({
       setErrorMessage(
         err instanceof Error
           ? err.message
-          : "Backup verification failed. Check the archive and passphrase."
+          : t("Backup verification failed. Check the archive and passphrase.")
       );
     } finally {
       setIsVerifying(false);
@@ -114,7 +116,7 @@ export const RestoreBackupDialog: React.FC<RestoreBackupDialogProps> = ({
       setErrorMessage(
         err instanceof Error
           ? err.message
-          : "Restore aborted safely. Your existing vault remains intact."
+          : t("Restore aborted safely. Your existing vault remains intact.")
       );
     } finally {
       setIsRestoring(false);
@@ -135,8 +137,8 @@ export const RestoreBackupDialog: React.FC<RestoreBackupDialogProps> = ({
         onOpenChange(val);
         if (!val) resetState();
       }}
-      title="Restore from Encrypted Backup"
-      description="Verifies SHA-256 checksum, decryption key, and double-entry ledger before swapping"
+      title={t("Restore from Encrypted Backup")}
+      description={t("Verifies SHA-256 checksum, decryption key, and double-entry ledger before swapping")}
       icon={<ArchiveRestore className="w-4 h-4" />}
       size="lg"
     >
@@ -152,7 +154,7 @@ export const RestoreBackupDialog: React.FC<RestoreBackupDialogProps> = ({
           <form onSubmit={handleVerify} className="space-y-4">
             <div className="space-y-1.5">
               <div className="text-xs font-medium text-[var(--text-muted)]">
-                Backup Archive (.zip)
+                {t("Backup Archive (.zip)")}
               </div>
               <button
                 type="button"
@@ -160,14 +162,14 @@ export const RestoreBackupDialog: React.FC<RestoreBackupDialogProps> = ({
                 className="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)] hover:border-[var(--accent-border)] text-xs text-[var(--text)] cursor-pointer transition-colors"
               >
                 <span className="truncate font-mono">
-                  {filePath || "Browse for xakufinance_backup_*.zip"}
+                  {filePath || t("Browse for xakufinance_backup_*.zip")}
                 </span>
                 <FolderOpen className="w-4 h-4 text-[var(--accent-text)] shrink-0" />
               </button>
             </div>
 
             <Field
-              label="Backup Passphrase (required for portable backups)"
+              label={t("Backup Passphrase (required for portable backups)")}
               htmlFor="restore-passphrase"
             >
               {({ id, describedBy }) => (
@@ -182,7 +184,7 @@ export const RestoreBackupDialog: React.FC<RestoreBackupDialogProps> = ({
                       setPassphrase(e.target.value);
                       setVerification(null);
                     }}
-                    placeholder="Leave empty only for same-device automatic backups"
+                    placeholder={t("Leave empty only for same-device automatic backups")}
                     className="pl-8"
                   />
                 </div>
@@ -197,7 +199,7 @@ export const RestoreBackupDialog: React.FC<RestoreBackupDialogProps> = ({
                 disabled={!filePath || isVerifying}
                 loading={isVerifying}
               >
-                {isVerifying ? "Verifying Archive..." : "1. Verify Backup"}
+                {isVerifying ? t("Verifying Archive...") : t("1. Verify Backup")}
               </Button>
             </div>
 
@@ -206,26 +208,32 @@ export const RestoreBackupDialog: React.FC<RestoreBackupDialogProps> = ({
                 <div className="flex items-center gap-2 font-semibold text-[var(--text)]">
                   <CheckCircle2 className="w-4 h-4 text-[var(--positive)]" />
                   <span>
-                    Verified {verification.manifest.is_portable ? "Portable" : "Local"}{" "}
-                    {verification.manifest.backup_type} Backup (v
-                    {verification.manifest.app_version})
+                    {verification.manifest.is_portable
+                      ? t("Verified Portable {type} Backup (v{version})", {
+                          type: verification.manifest.backup_type,
+                          version: verification.manifest.app_version,
+                        })
+                      : t("Verified Local {type} Backup (v{version})", {
+                          type: verification.manifest.backup_type,
+                          version: verification.manifest.app_version,
+                        })}
                   </span>
                 </div>
                 <div className="grid grid-cols-3 gap-2">
                   <div className="p-2 rounded-[var(--radius-sm)] bg-[var(--surface)] border border-[var(--border)]">
-                    <div className="text-[10px] text-[var(--text-faint)]">Accounts</div>
+                    <div className="text-[10px] text-[var(--text-faint)]">{t("Accounts")}</div>
                     <div className="font-mono font-bold font-tabular text-[var(--text)]">
                       {verification.manifest.record_counts.accounts ?? 0}
                     </div>
                   </div>
                   <div className="p-2 rounded-[var(--radius-sm)] bg-[var(--surface)] border border-[var(--border)]">
-                    <div className="text-[10px] text-[var(--text-faint)]">Transactions</div>
+                    <div className="text-[10px] text-[var(--text-faint)]">{t("Transactions")}</div>
                     <div className="font-mono font-bold font-tabular text-[var(--text)]">
                       {verification.manifest.record_counts.transactions ?? 0}
                     </div>
                   </div>
                   <div className="p-2 rounded-[var(--radius-sm)] bg-[var(--surface)] border border-[var(--border)]">
-                    <div className="text-[10px] text-[var(--text-faint)]">Entries Checked</div>
+                    <div className="text-[10px] text-[var(--text-faint)]">{t("Entries Checked")}</div>
                     <div className="font-mono font-bold font-tabular text-[var(--text)]">
                       {verification.checked_entries}
                     </div>
@@ -234,8 +242,7 @@ export const RestoreBackupDialog: React.FC<RestoreBackupDialogProps> = ({
                 <div className="text-[11px] text-[var(--text-muted)] flex items-center gap-1.5">
                   <ShieldCheck className="w-3.5 h-3.5 text-[var(--positive)] shrink-0" />
                   <span>
-                    A pre-restore safety backup will be created automatically before replacing your
-                    local database.
+                    {t("A pre-restore safety backup will be created automatically before replacing your local database.")}
                   </span>
                 </div>
                 <Button
@@ -247,7 +254,7 @@ export const RestoreBackupDialog: React.FC<RestoreBackupDialogProps> = ({
                   onClick={() => void handleRestore()}
                   rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
                 >
-                  {isRestoring ? "Restoring Vault..." : "2. Restore Verified Vault"}
+                  {isRestoring ? t("Restoring Vault...") : t("2. Restore Verified Vault")}
                 </Button>
               </div>
             )}
@@ -260,18 +267,20 @@ export const RestoreBackupDialog: React.FC<RestoreBackupDialogProps> = ({
               <CheckCircle2 className="w-5 h-5 text-[var(--positive)] shrink-0 mt-0.5" />
               <div className="text-xs space-y-1">
                 <div className="font-bold text-[var(--text)] text-sm">
-                  Vault Restored Successfully
+                  {t("Vault Restored Successfully")}
                 </div>
                 <div className="text-[var(--text-muted)]">
-                  Schema v{restoreReport.schema_version} · {restoreReport.checked_entries} ledger
-                  entries verified balanced.
+                  {t("Schema v{version} · {entries} ledger entries verified balanced.", {
+                    version: restoreReport.schema_version,
+                    entries: restoreReport.checked_entries,
+                  })}
                 </div>
               </div>
             </div>
 
             {restoreReport.pre_restore_backup_path && (
               <div className="p-2.5 rounded-[var(--radius-md)] bg-[var(--surface-raised)] border border-[var(--border)] text-[11px] text-[var(--text-muted)] break-all">
-                Pre-restore safety backup:{" "}
+                {t("Pre-restore safety backup:")}{" "}
                 <span className="font-mono text-[var(--text)]">
                   {restoreReport.pre_restore_backup_path}
                 </span>
@@ -285,7 +294,7 @@ export const RestoreBackupDialog: React.FC<RestoreBackupDialogProps> = ({
               className="w-full"
               onClick={() => void handleFinish()}
             >
-              Open Restored Workspace
+              {t("Open Restored Workspace")}
             </Button>
           </div>
         )}

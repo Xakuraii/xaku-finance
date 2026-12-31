@@ -21,7 +21,7 @@ use crate::errors::{AppError, AppResult};
 
 const BACKUP_FORMAT_V1: &str = "xakufinance-backup-v1";
 const BACKUP_SETTINGS_KEY: &str = "backup_settings";
-const SUPPORTED_SCHEMA_VERSION: i64 = 2;
+const SUPPORTED_SCHEMA_VERSION: i64 = 5;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct KdfMetadata {
@@ -373,12 +373,7 @@ pub fn create_backup(
         let key_hex = derive_portable_key_hex(pass, &kdf)?;
         (true, Some(kdf), key_hex)
     } else {
-        if backup_type == "manual" {
-            return Err(AppError::validation_field(
-                "passphrase",
-                "A passphrase of at least 8 characters is required for portable manual backups",
-            ));
-        }
+        // Without a passphrase, seal the backup with the local OS keystore key (same-device recovery).
         (false, None, db.key_hex().to_string())
     };
 

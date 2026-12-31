@@ -17,6 +17,8 @@ import {
   SelectInput,
   TextInput,
 } from "@/components/ui";
+import { localDateString } from "@/lib/format";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 interface CreateBudgetDialogProps {
   open: boolean;
@@ -33,6 +35,7 @@ export const CreateBudgetDialog: React.FC<CreateBudgetDialogProps> = ({
   defaultCurrency = "USD",
   editingBudget = null,
 }) => {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const expenseCategories = categories.filter((c) => c.kind === "expense");
   const isEditing = Boolean(editingBudget);
@@ -42,14 +45,18 @@ export const CreateBudgetDialog: React.FC<CreateBudgetDialogProps> = ({
   const [currency, setCurrency] = useState(defaultCurrency);
   const [amount, setAmount] = useState("");
   const [periodType, setPeriodType] = useState<"monthly" | "weekly" | "custom">("monthly");
+  const [displayPeriodKind, setDisplayPeriodKind] = useState<
+    "daily" | "weekly" | "monthly" | "yearly" | "custom"
+  >("monthly");
+  const [isRecurring, setIsRecurring] = useState(true);
   const [customPeriodId, setCustomPeriodId] = useState("");
   const [showNewPeriod, setShowNewPeriod] = useState(false);
   const [newPeriodName, setNewPeriodName] = useState("");
-  const [newPeriodStart, setNewPeriodStart] = useState(() => new Date().toISOString().slice(0, 10));
+  const [newPeriodStart, setNewPeriodStart] = useState(() => localDateString());
   const [newPeriodEnd, setNewPeriodEnd] = useState(() => {
     const d = new Date();
     d.setDate(d.getDate() + 30);
-    return d.toISOString().slice(0, 10);
+    return localDateString(d);
   });
 
   const [rolloverEnabled, setRolloverEnabled] = useState(false);
@@ -77,6 +84,8 @@ export const CreateBudgetDialog: React.FC<CreateBudgetDialogProps> = ({
       setCurrency(editingBudget.currency);
       setAmount(editingBudget.base_amount);
       setPeriodType(editingBudget.period_type);
+      setDisplayPeriodKind(editingBudget.display_period_kind || editingBudget.period_type);
+      setIsRecurring(editingBudget.is_recurring ?? editingBudget.period_type !== "custom");
       setRolloverEnabled(editingBudget.rollover_enabled);
       setRolloverCap(editingBudget.rollover_cap || "");
       setIsFlexible(editingBudget.is_flexible);
@@ -86,6 +95,8 @@ export const CreateBudgetDialog: React.FC<CreateBudgetDialogProps> = ({
       setAmount("");
       setCurrency(defaultCurrency);
       setPeriodType("monthly");
+      setDisplayPeriodKind("monthly");
+      setIsRecurring(true);
       setCustomPeriodId("");
       setShowNewPeriod(false);
       setRolloverEnabled(false);
@@ -123,7 +134,7 @@ export const CreateBudgetDialog: React.FC<CreateBudgetDialogProps> = ({
       setErrorMessage(null);
     },
     onError: (err: unknown) => {
-      setErrorMessage(err instanceof Error ? err.message : "Failed to create custom period.");
+      setErrorMessage(err instanceof Error ? err.message : t("Failed to create custom period."));
     },
   });
 
@@ -136,15 +147,23 @@ export const CreateBudgetDialog: React.FC<CreateBudgetDialogProps> = ({
           rollover_enabled: rolloverEnabled,
           rollover_cap: rolloverEnabled && rolloverCap.trim() ? rolloverCap.trim() : null,
           is_flexible: isFlexible,
+          is_recurring: isRecurring,
+          display_period_kind: displayPeriodKind,
         });
       }
+      const effectivePeriodType =
+        displayPeriodKind === "daily" || displayPeriodKind === "yearly"
+          ? "custom"
+          : displayPeriodKind;
       return createBudget({
         name: name.trim(),
         category_id: categoryId,
         amount: amount.trim(),
         currency,
-        period_type: periodType,
-        custom_period_id: periodType === "custom" ? customPeriodId || null : null,
+        period_type: effectivePeriodType,
+        display_period_kind: displayPeriodKind,
+        is_recurring: isRecurring,
+        custom_period_id: effectivePeriodType === "custom" ? customPeriodId || null : null,
         rollover_enabled: rolloverEnabled,
         rollover_cap: rolloverEnabled && rolloverCap.trim() ? rolloverCap.trim() : null,
         is_flexible: isFlexible,
@@ -157,7 +176,7 @@ export const CreateBudgetDialog: React.FC<CreateBudgetDialogProps> = ({
       onOpenChange(false);
     },
     onError: (err: unknown) => {
-      setErrorMessage(err instanceof Error ? err.message : "Failed to save budget.");
+      setErrorMessage(err instanceof Error ? err.message : t("Failed to save budget."));
     },
   });
 
@@ -166,19 +185,19 @@ export const CreateBudgetDialog: React.FC<CreateBudgetDialogProps> = ({
     setErrorMessage(null);
 
     if (!name.trim()) {
-      setErrorMessage("Please enter a budget name.");
+      setErrorMessage(t("Please enter a budget name."));
       return;
     }
     if (!isEditing && !categoryId) {
-      setErrorMessage("Please select an expense category.");
+      setErrorMessage(t("Please select an expense category."));
       return;
     }
     if (!amount || parseFloat(amount) <= 0) {
-      setErrorMessage("Please enter a positive budget amount.");
+      setErrorMessage(t("Please enter a positive budget amount."));
       return;
     }
     if (!isEditing && periodType === "custom" && !customPeriodId) {
-      setErrorMessage("Please select or create a custom financial period.");
+      setErrorMessage(t("Please select or create a custom financial period."));
       return;
     }
 
@@ -189,11 +208,11 @@ export const CreateBudgetDialog: React.FC<CreateBudgetDialogProps> = ({
     <DialogShell
       open={open}
       onOpenChange={onOpenChange}
-      title={isEditing ? "Edit Budget" : "Create New Budget"}
+      title={isEditing ? t("Edit Budget") : t("Create New Budget")}
       description={
         isEditing
-          ? "Update envelope allocation, rollover rules, or Safe-to-Spend inclusion."
-          : "Allocate a spending envelope for an expense category."
+          ? t("Update envelope allocation, rollover rules, or Safe-to-Spend inclusion.")
+          : t("Allocate a spending envelope for an expense category.")
       }
       icon={isEditing ? <Pencil className="w-4 h-4" /> : <PlusCircle className="w-4 h-4" />}
       size="md"
@@ -205,14 +224,14 @@ export const CreateBudgetDialog: React.FC<CreateBudgetDialogProps> = ({
           </div>
         )}
 
-        <Field label="Budget Name" required>
+        <Field label={t("Budget Name")} required>
           {({ id, describedBy, invalid }) => (
             <TextInput
               id={id}
               aria-describedby={describedBy}
               invalid={invalid}
               type="text"
-              placeholder="e.g. Monthly Groceries"
+              placeholder={t("e.g. Monthly Groceries")}
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
@@ -223,7 +242,7 @@ export const CreateBudgetDialog: React.FC<CreateBudgetDialogProps> = ({
         {!isEditing && (
           <div className="grid grid-cols-3 gap-3">
             <div className="col-span-2">
-              <Field label="Expense Category" required>
+              <Field label={t("Expense Category")} required>
                 {({ id, describedBy, invalid }) => (
                   <SelectInput
                     id={id}
@@ -243,7 +262,7 @@ export const CreateBudgetDialog: React.FC<CreateBudgetDialogProps> = ({
               </Field>
             </div>
 
-            <Field label="Currency">
+            <Field label={t("Currency")}>
               {({ id, describedBy }) => (
                 <SelectInput
                   id={id}
@@ -270,7 +289,7 @@ export const CreateBudgetDialog: React.FC<CreateBudgetDialogProps> = ({
         )}
 
         <div className="grid grid-cols-2 gap-3">
-          <Field label={`Budget Amount (${currency})`} required>
+          <Field label={t("Budget Amount ({currency})", { currency })} required>
             {({ id, describedBy, invalid }) => (
               <TextInput
                 id={id}
@@ -288,36 +307,58 @@ export const CreateBudgetDialog: React.FC<CreateBudgetDialogProps> = ({
           </Field>
 
           {!isEditing && (
-            <Field label="Period Type">
+            <Field label={t("Period Type")}>
               {({ id, describedBy }) => (
                 <SelectInput
                   id={id}
                   aria-describedby={describedBy}
-                  value={periodType}
-                  onChange={(e) =>
-                    setPeriodType(e.target.value as "monthly" | "weekly" | "custom")
-                  }
+                  value={displayPeriodKind}
+                  onChange={(e) => {
+                    const kind = e.target.value as
+                      | "daily"
+                      | "weekly"
+                      | "monthly"
+                      | "yearly"
+                      | "custom";
+                    setDisplayPeriodKind(kind);
+                    setPeriodType(
+                      kind === "daily" || kind === "yearly" ? "custom" : kind
+                    );
+                    if (kind === "custom") setIsRecurring(false);
+                    else setIsRecurring(true);
+                  }}
                 >
-                  <option value="monthly">Monthly</option>
-                  <option value="weekly">Weekly</option>
-                  <option value="custom">Custom Period</option>
+                  <option value="daily">{t("Daily")}</option>
+                  <option value="weekly">{t("Weekly")}</option>
+                  <option value="monthly">{t("Monthly")}</option>
+                  <option value="yearly">{t("Yearly")}</option>
+                  <option value="custom">{t("Custom Period")}</option>
                 </SelectInput>
               )}
             </Field>
           )}
         </div>
 
+        <CheckboxField
+          checked={isRecurring}
+          onChange={(e) => setIsRecurring(e.target.checked)}
+          label={t("Reuse automatically every period")}
+          description={t(
+            "When enabled, this spending limit repeats automatically when the current period ends. Turn off for a one-time budget."
+          )}
+        />
+
         {!isEditing && periodType === "custom" && (
           <div className="p-3 rounded-[var(--radius-md)] bg-[var(--surface-raised)] border border-[var(--border)] space-y-2.5 text-xs">
             <div className="flex items-center justify-between">
-              <span className="font-medium text-[var(--text)]">Select Custom Period</span>
+              <span className="font-medium text-[var(--text)]">{t("Select Custom Period")}</span>
               <button
                 type="button"
                 onClick={() => setShowNewPeriod((v) => !v)}
                 className="inline-flex items-center gap-1 text-[var(--accent-text)] hover:underline cursor-pointer"
               >
                 <CalendarPlus className="w-3.5 h-3.5" />
-                {showNewPeriod ? "Cancel" : "New Period"}
+                {showNewPeriod ? t("Cancel") : t("New Period")}
               </button>
             </div>
 
@@ -326,7 +367,7 @@ export const CreateBudgetDialog: React.FC<CreateBudgetDialogProps> = ({
                 value={customPeriodId}
                 onChange={(e) => setCustomPeriodId(e.target.value)}
               >
-                <option value="">Select period...</option>
+                <option value="">{t("Select period...")}</option>
                 {periods.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name} ({p.start_date} → {p.end_date})
@@ -337,7 +378,7 @@ export const CreateBudgetDialog: React.FC<CreateBudgetDialogProps> = ({
               <div className="space-y-2">
                 <TextInput
                   type="text"
-                  placeholder="e.g. Q4 Sprint"
+                  placeholder={t("e.g. Q4 Sprint")}
                   value={newPeriodName}
                   onChange={(e) => setNewPeriodName(e.target.value)}
                 />
@@ -361,7 +402,7 @@ export const CreateBudgetDialog: React.FC<CreateBudgetDialogProps> = ({
                   disabled={createPeriodMutation.isPending || !newPeriodName.trim()}
                   onClick={() => createPeriodMutation.mutate()}
                 >
-                  {createPeriodMutation.isPending ? "Saving..." : "Save Custom Period"}
+                  {createPeriodMutation.isPending ? t("Saving...") : t("Save Custom Period")}
                 </Button>
               </div>
             )}
@@ -375,7 +416,7 @@ export const CreateBudgetDialog: React.FC<CreateBudgetDialogProps> = ({
             label={
               <span className="inline-flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-[var(--accent-text)]" />
-                Enable Positive Rollover
+                {t("Enable Positive Rollover")}
               </span>
             }
           />
@@ -383,18 +424,18 @@ export const CreateBudgetDialog: React.FC<CreateBudgetDialogProps> = ({
           <CheckboxField
             checked={isFlexible}
             onChange={(e) => setIsFlexible(e.target.checked)}
-            label="Flexible Budget (funds Safe-to-Spend & Daily Allowance)"
+            label={t("Flexible Budget (funds Safe-to-Spend & Daily Allowance)")}
           />
 
           {rolloverEnabled && (
-            <Field label="Rollover Cap (Optional max limit)">
+            <Field label={t("Rollover Cap (Optional max limit)")}>
               {({ id, describedBy }) => (
                 <TextInput
                   id={id}
                   aria-describedby={describedBy}
                   type="text"
                   inputMode="decimal"
-                  placeholder="e.g. 50.00"
+                  placeholder={t("e.g. 50.00")}
                   value={rolloverCap}
                   onChange={(e) => setRolloverCap(e.target.value)}
                   className="font-mono"
@@ -406,16 +447,16 @@ export const CreateBudgetDialog: React.FC<CreateBudgetDialogProps> = ({
 
         <div className="pt-4 flex justify-end gap-2.5 border-t border-[var(--border-subtle)]">
           <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button type="submit" variant="primary" disabled={saveMutation.isPending}>
             {saveMutation.isPending
               ? isEditing
-                ? "Saving..."
-                : "Creating..."
+                ? t("Saving...")
+                : t("Creating...")
               : isEditing
-              ? "Save Budget"
-              : "Create Budget"}
+              ? t("Save Budget")
+              : t("Create Budget")}
           </Button>
         </div>
       </form>

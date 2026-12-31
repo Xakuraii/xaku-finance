@@ -4,6 +4,7 @@ import { Sparkles, Info, ChevronDown, ChevronUp, Clock } from "lucide-react";
 import { fetchSafeToSpend } from "../api/analytics-api";
 import { SafeToSpendResponse } from "../types";
 import { formatDualAmount, useCurrency } from "@/lib/currency-context";
+import { useI18n } from "@/lib/i18n/i18n-context";
 import { Card, CardContent, CardHeader, CardTitle, ErrorState, SegmentedControl, Skeleton, StatusBadge } from "@/components/ui";
 import { WaterfallChart, parseNullableNumber } from "@/components/charts";
 import { cn } from "@/lib/utils";
@@ -25,6 +26,7 @@ export const SafeToSpendCard: React.FC<SafeToSpendCardProps> = ({
   initialData,
   currency,
 }) => {
+  const { t } = useI18n();
   const { mode, usdToKhrRate, isProviderMounted } = useCurrency();
   const [horizonKey, setHorizonKey] = useState<HorizonKey>("period_end");
   const [showDetails, setShowDetails] = useState(false);
@@ -55,8 +57,8 @@ export const SafeToSpendCard: React.FC<SafeToSpendCardProps> = ({
   if (isError || !data) {
     return (
       <ErrorState
-        title="Failed to load Safe-to-Spend"
-        message="Unable to calculate spendable cash for the selected horizon."
+        title={t("Failed to load Safe-to-Spend")}
+        message={t("Unable to calculate spendable cash for the selected horizon.")}
         onRetry={() => void refetch()}
       />
     );
@@ -84,16 +86,16 @@ export const SafeToSpendCard: React.FC<SafeToSpendCardProps> = ({
             <Sparkles className="w-4 h-4" />
           </span>
           <div>
-            <CardTitle className="text-base">Safe-to-Spend</CardTitle>
+            <CardTitle className="text-base">{t("Safe-to-Spend")}</CardTitle>
             <p className="text-xs text-[var(--text-muted)] mt-0.5">
-              Liquid cash available after upcoming bills, savings earmarks, and pending outflows
+              {t("Liquid cash available after upcoming bills, savings earmarks, and pending outflows")}
             </p>
           </div>
         </div>
 
         <SegmentedControl
-          ariaLabel="Safe-to-Spend horizon"
-          options={HORIZON_OPTIONS}
+          ariaLabel={t("Safe-to-Spend horizon")}
+          options={HORIZON_OPTIONS.map((opt) => ({ ...opt, label: t(opt.label) }))}
           value={horizonKey}
           onChange={setHorizonKey}
           size="xs"
@@ -119,7 +121,7 @@ export const SafeToSpendCard: React.FC<SafeToSpendCardProps> = ({
             )}
             {data.is_negative && (
               <StatusBadge tone="negative">
-                Raw: {data.raw} {data.currency} (Overcommitted)
+                {t("Raw: {amount} {currency} (Overcommitted)", { amount: data.raw, currency: data.currency })}
               </StatusBadge>
             )}
           </div>
@@ -131,9 +133,9 @@ export const SafeToSpendCard: React.FC<SafeToSpendCardProps> = ({
           <div className="flex items-center gap-1.5 mt-2 text-xs text-[var(--text-muted)]">
             <Clock className="w-3.5 h-3.5 text-[var(--accent-text)]" />
             <span>
-              Horizon: {data.horizon.label} (
+              {t("Horizon:")} {data.horizon.label} (
               <span className="font-mono">
-                {data.horizon.start} to {data.horizon.end}
+                {data.horizon.start} {t("to")} {data.horizon.end}
               </span>
               )
             </span>
@@ -144,90 +146,92 @@ export const SafeToSpendCard: React.FC<SafeToSpendCardProps> = ({
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <div className="rounded-[var(--radius-md)] border border-[var(--positive-border)] bg-[var(--positive-bg)] p-3">
             <div className="text-[10px] font-semibold text-[var(--positive)] uppercase tracking-wider">
-              Spendable Cash
+              {t("Spendable Cash")}
             </div>
             <div className="font-tabular text-base font-bold text-[var(--text)] mt-1">
               {comp.spendable_balance}
             </div>
             <div className="text-[10px] text-[var(--text-muted)] mt-0.5">
-              {accounts.length} account{accounts.length === 1 ? "" : "s"}
+              {accounts.length === 1
+                ? t("1 account")
+                : t("{count} accounts", { count: accounts.length })}
             </div>
           </div>
 
           <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)] p-3">
             <div className="text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-wider">
-              Pending Outflows
+              {t("Pending Outflows")}
             </div>
             <div className="font-tabular text-base font-bold text-[var(--text)] mt-1">
               {comp.pending_outflows}
             </div>
-            <div className="text-[10px] text-[var(--text-faint)] mt-0.5">Not yet posted</div>
+            <div className="text-[10px] text-[var(--text-faint)] mt-0.5">{t("Not yet posted")}</div>
           </div>
 
           <div className="rounded-[var(--radius-md)] border border-[var(--warning-border)] bg-[var(--warning-bg)] p-3">
             <div className="text-[10px] font-semibold text-[var(--warning)] uppercase tracking-wider">
-              Reserved Bills
+              {t("Reserved Bills")}
             </div>
             <div className="font-tabular text-base font-bold text-[var(--text)] mt-1">
               {comp.reserved_bills}
             </div>
-            <div className="text-[10px] text-[var(--text-muted)] mt-0.5">Due in horizon</div>
+            <div className="text-[10px] text-[var(--text-muted)] mt-0.5">{t("Due in horizon")}</div>
           </div>
 
           <div className="rounded-[var(--radius-md)] border border-[var(--info-border)] bg-[var(--info-bg)] p-3">
             <div className="text-[10px] font-semibold text-[var(--info)] uppercase tracking-wider">
-              Planned Savings
+              {t("Planned Savings")}
             </div>
             <div className="font-tabular text-base font-bold text-[var(--text)] mt-1">
               {comp.planned_savings}
             </div>
-            <div className="text-[10px] text-[var(--text-muted)] mt-0.5">Earmarks &amp; goals</div>
+            <div className="text-[10px] text-[var(--text-muted)] mt-0.5">{t("Earmarks & goals")}</div>
           </div>
         </div>
 
         {/* Waterfall Visualization */}
         <div className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface-raised)]/50 p-4">
           <div className="text-xs font-medium text-[var(--text-muted)] mb-2">
-            Calculation Waterfall ({data.currency})
+            {t("Calculation Waterfall ({currency})", { currency: data.currency })}
           </div>
           <WaterfallChart
             currency={data.currency}
             currencyMode={mode}
             usdToKhrRate={usdToKhrRate}
             height={196}
-            ariaLabel="Safe-to-Spend waterfall chart"
+            ariaLabel={t("Safe-to-Spend waterfall chart")}
             steps={[
               {
                 key: "cash",
-                label: "Cash",
+                label: t("Cash"),
                 value: spendableNum,
                 kind: "start",
                 color: "var(--positive)",
               },
               {
                 key: "pending",
-                label: "Pending",
+                label: t("Pending"),
                 value: pendingNum,
                 kind: "delta",
                 color: "var(--chart-8)",
               },
               {
                 key: "bills",
-                label: "Bills",
+                label: t("Bills"),
                 value: billsNum,
                 kind: "delta",
                 color: "var(--warning)",
               },
               {
                 key: "savings",
-                label: "Savings",
+                label: t("Savings"),
                 value: savingsNum,
                 kind: "delta",
                 color: "var(--info)",
               },
               {
                 key: "safe",
-                label: "Available",
+                label: t("Available"),
                 value: safeNum,
                 kind: "total",
                 color: safeNum < 0 ? "var(--negative)" : "var(--accent)",
@@ -245,7 +249,7 @@ export const SafeToSpendCard: React.FC<SafeToSpendCardProps> = ({
         >
           <span className="flex items-center gap-2">
             <Info className="w-4 h-4 text-[var(--accent-text)]" />
-            How this is calculated &amp; Account inclusion
+            {t("How this is calculated & Account inclusion")}
           </span>
           {showDetails ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
         </button>
@@ -262,7 +266,7 @@ export const SafeToSpendCard: React.FC<SafeToSpendCardProps> = ({
 
             <div>
               <h4 className="font-semibold text-[var(--positive)] uppercase tracking-wider text-[11px] mb-2">
-                Included Accounts ({accounts.length})
+                {t("Included Accounts ({count})", { count: accounts.length })}
               </h4>
               <div className="space-y-1">
                 {accounts.map((acc) => (
@@ -282,7 +286,7 @@ export const SafeToSpendCard: React.FC<SafeToSpendCardProps> = ({
             {excluded.length > 0 && (
               <div>
                 <h4 className="font-semibold text-[var(--text-muted)] uppercase tracking-wider text-[11px] mb-2">
-                  Excluded Accounts ({excluded.length})
+                  {t("Excluded Accounts ({count})", { count: excluded.length })}
                 </h4>
                 <div className="space-y-1">
                   {excluded.map((acc) => (

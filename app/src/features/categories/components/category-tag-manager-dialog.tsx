@@ -34,6 +34,7 @@ import {
   StatusBadge,
   TextInput,
 } from "@/components/ui";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 interface CategoryTagManagerDialogProps {
   open: boolean;
@@ -57,6 +58,7 @@ export const CategoryTagManagerDialog: React.FC<CategoryTagManagerDialogProps> =
   onOpenChange,
   initialTab = "categories",
 }) => {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<"categories" | "tags">(initialTab);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -115,7 +117,7 @@ export const CategoryTagManagerDialog: React.FC<CategoryTagManagerDialogProps> =
     },
     onError: (err: unknown) => {
       setErrorMsg(
-        err instanceof IpcError || err instanceof Error ? err.message : "Failed to add category."
+        err instanceof IpcError || err instanceof Error ? err.message : t("Failed to add category.")
       );
     },
   });
@@ -129,7 +131,7 @@ export const CategoryTagManagerDialog: React.FC<CategoryTagManagerDialogProps> =
     },
     onError: (err: unknown) => {
       setErrorMsg(
-        err instanceof IpcError || err instanceof Error ? err.message : "Failed to update category."
+        err instanceof IpcError || err instanceof Error ? err.message : t("Failed to update category.")
       );
     },
   });
@@ -143,7 +145,7 @@ export const CategoryTagManagerDialog: React.FC<CategoryTagManagerDialogProps> =
     },
     onError: (err: unknown) => {
       setErrorMsg(
-        err instanceof IpcError || err instanceof Error ? err.message : "Failed to archive category."
+        err instanceof IpcError || err instanceof Error ? err.message : t("Failed to archive category.")
       );
     },
   });
@@ -157,7 +159,7 @@ export const CategoryTagManagerDialog: React.FC<CategoryTagManagerDialogProps> =
     },
     onError: (err: unknown) => {
       setErrorMsg(
-        err instanceof IpcError || err instanceof Error ? err.message : "Failed to add tag."
+        err instanceof IpcError || err instanceof Error ? err.message : t("Failed to add tag.")
       );
     },
   });
@@ -171,7 +173,7 @@ export const CategoryTagManagerDialog: React.FC<CategoryTagManagerDialogProps> =
     },
     onError: (err: unknown) => {
       setErrorMsg(
-        err instanceof IpcError || err instanceof Error ? err.message : "Failed to update tag."
+        err instanceof IpcError || err instanceof Error ? err.message : t("Failed to update tag.")
       );
     },
   });
@@ -184,7 +186,7 @@ export const CategoryTagManagerDialog: React.FC<CategoryTagManagerDialogProps> =
     },
     onError: (err: unknown) => {
       setErrorMsg(
-        err instanceof IpcError || err instanceof Error ? err.message : "Cannot delete tag."
+        err instanceof IpcError || err instanceof Error ? err.message : t("Cannot delete tag.")
       );
     },
   });
@@ -193,22 +195,22 @@ export const CategoryTagManagerDialog: React.FC<CategoryTagManagerDialogProps> =
     <DialogShell
       open={open}
       onOpenChange={onOpenChange}
-      title="Categories & Tags"
-      description="Customize expense/income categories and analytical transaction tags."
+      title={t("Categories & Tags")}
+      description={t("Customize expense/income categories and analytical transaction tags.")}
       icon={tab === "categories" ? <FolderTree className="w-4 h-4" /> : <Tag className="w-4 h-4" />}
       size="xl"
     >
       <div className="space-y-4">
         <SegmentedControl
-          ariaLabel="Taxonomy manager section"
+          ariaLabel={t("Taxonomy manager section")}
           value={tab}
           onChange={(next) => {
             setTab(next);
             setErrorMsg(null);
           }}
           options={[
-            { value: "categories", label: `Categories (${flatCategories.length})` },
-            { value: "tags", label: `Tags (${tags.length})` },
+            { value: "categories", label: t("Categories ({count})", { count: flatCategories.length }) },
+            { value: "tags", label: t("Tags ({count})", { count: tags.length }) },
           ]}
           size="xs"
         />
@@ -228,7 +230,7 @@ export const CategoryTagManagerDialog: React.FC<CategoryTagManagerDialogProps> =
               <TextInput
                 compact
                 type="text"
-                placeholder="New category name..."
+                placeholder={t("New category name...")}
                 value={catName}
                 onChange={(e) => setCatName(e.target.value)}
                 required
@@ -243,8 +245,8 @@ export const CategoryTagManagerDialog: React.FC<CategoryTagManagerDialogProps> =
                 }}
                 className="bg-[var(--surface)]"
               >
-                <option value="expense">Expense</option>
-                <option value="income">Income</option>
+                <option value="expense">{t("Expense")}</option>
+                <option value="income">{t("Income")}</option>
               </SelectInput>
               <SelectInput
                 compact
@@ -252,10 +254,10 @@ export const CategoryTagManagerDialog: React.FC<CategoryTagManagerDialogProps> =
                 onChange={(e) => setCatParentId(e.target.value)}
                 className="sm:col-span-2 bg-[var(--surface)]"
               >
-                <option value="">Top-level category</option>
+                <option value="">{t("Top-level category")}</option>
                 {topParents.map((p) => (
                   <option key={p.id} value={p.id}>
-                    Under {p.name}
+                    {t("Under {name}", { name: p.name })}
                   </option>
                 ))}
               </SelectInput>
@@ -265,7 +267,7 @@ export const CategoryTagManagerDialog: React.FC<CategoryTagManagerDialogProps> =
                   value={catColor}
                   onChange={(e) => setCatColor(e.target.value)}
                   className="w-8 h-8 rounded-[var(--radius-sm)] cursor-pointer border border-[var(--border)] bg-transparent p-0.5 shrink-0"
-                  aria-label="Category color"
+                  aria-label={t("Category color")}
                 />
                 <Button
                   type="submit"
@@ -275,7 +277,7 @@ export const CategoryTagManagerDialog: React.FC<CategoryTagManagerDialogProps> =
                   leftIcon={<Plus className="w-3.5 h-3.5" />}
                   className="flex-1"
                 >
-                  Add
+                  {t("Add")}
                 </Button>
               </div>
             </form>
@@ -309,7 +311,7 @@ export const CategoryTagManagerDialog: React.FC<CategoryTagManagerDialogProps> =
                               updateCatMutation.mutate({ id: c.id, name: editCatName.trim() })
                             }
                             className="p-1 text-[var(--positive)] hover:bg-[var(--surface-raised)] rounded cursor-pointer"
-                            title="Save"
+                            title={t("Save")}
                           >
                             <Check className="w-3.5 h-3.5" />
                           </button>
@@ -317,7 +319,7 @@ export const CategoryTagManagerDialog: React.FC<CategoryTagManagerDialogProps> =
                             type="button"
                             onClick={() => setEditingCat(null)}
                             className="p-1 text-[var(--text-muted)] hover:text-[var(--text)] rounded cursor-pointer"
-                            title="Cancel"
+                            title={t("Cancel")}
                           >
                             <X className="w-3.5 h-3.5" />
                           </button>
@@ -328,9 +330,9 @@ export const CategoryTagManagerDialog: React.FC<CategoryTagManagerDialogProps> =
                             {c.parent_id ? `↳ ${c.name}` : c.name}
                           </span>
                           <StatusBadge tone={c.kind === "income" ? "positive" : "neutral"}>
-                            {c.kind}
+                            {c.kind === "income" ? t("income") : t("expense")}
                           </StatusBadge>
-                          {c.is_system && <StatusBadge tone="neutral">Built-in</StatusBadge>}
+                          {c.is_system && <StatusBadge tone="neutral">{t("Built-in")}</StatusBadge>}
                         </div>
                       )}
                     </div>
@@ -344,8 +346,8 @@ export const CategoryTagManagerDialog: React.FC<CategoryTagManagerDialogProps> =
                             setEditCatName(c.name);
                           }}
                           className="p-1.5 rounded-[var(--radius-sm)] text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-raised)] cursor-pointer"
-                          title="Rename category"
-                          aria-label={`Rename ${c.name}`}
+                          title={t("Rename category")}
+                          aria-label={t("Rename {name}", { name: c.name })}
                         >
                           <Pencil className="w-3.5 h-3.5" />
                         </button>
@@ -361,11 +363,11 @@ export const CategoryTagManagerDialog: React.FC<CategoryTagManagerDialogProps> =
                                 }))
                               }
                               className="max-w-[125px]"
-                              title="Reassign existing transactions to..."
+                              title={t("Reassign existing transactions to...")}
                             >
-                              {sameKindOthers.map((t) => (
-                                <option key={t.id} value={t.id}>
-                                  → {t.name}
+                              {sameKindOthers.map((otherCat) => (
+                                <option key={otherCat.id} value={otherCat.id}>
+                                  → {otherCat.name}
                                 </option>
                               ))}
                             </SelectInput>
@@ -378,8 +380,8 @@ export const CategoryTagManagerDialog: React.FC<CategoryTagManagerDialogProps> =
                                 })
                               }
                               className="p-1.5 rounded-[var(--radius-sm)] text-[var(--text-muted)] hover:text-[var(--negative)] hover:bg-[var(--surface-raised)] cursor-pointer"
-                              title="Archive & reassign transactions"
-                              aria-label={`Archive ${c.name}`}
+                              title={t("Archive & reassign transactions")}
+                              aria-label={t("Archive {name}", { name: c.name })}
                             >
                               <Archive className="w-3.5 h-3.5" />
                             </button>
@@ -405,7 +407,7 @@ export const CategoryTagManagerDialog: React.FC<CategoryTagManagerDialogProps> =
               <TextInput
                 compact
                 type="text"
-                placeholder="New tag label (e.g. Work Travel, Tax Deductible)..."
+                placeholder={t("New tag label (e.g. Work Travel, Tax Deductible)...")}
                 value={tagName}
                 onChange={(e) => setTagName(e.target.value)}
                 required
@@ -416,7 +418,7 @@ export const CategoryTagManagerDialog: React.FC<CategoryTagManagerDialogProps> =
                 value={tagColor}
                 onChange={(e) => setTagColor(e.target.value)}
                 className="w-8 h-8 rounded-[var(--radius-sm)] cursor-pointer border border-[var(--border)] bg-transparent p-0.5 shrink-0"
-                aria-label="Tag color"
+                aria-label={t("Tag color")}
               />
               <Button
                 type="submit"
@@ -425,29 +427,29 @@ export const CategoryTagManagerDialog: React.FC<CategoryTagManagerDialogProps> =
                 disabled={createTagMutation.isPending || !tagName.trim()}
                 leftIcon={<Plus className="w-3.5 h-3.5" />}
               >
-                Create Tag
+                {t("Create Tag")}
               </Button>
             </form>
 
             {tags.length === 0 ? (
               <EmptyState
-                title="No custom tags created yet"
-                description="Add a tag above or enter comma-separated tags while recording transactions."
+                title={t("No custom tags created yet")}
+                description={t("Add a tag above or enter comma-separated tags while recording transactions.")}
                 dashed
               />
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {tags.map((t) => {
-                  const isEditing = editingTag?.id === t.id;
+                {tags.map((tag) => {
+                  const isEditing = editingTag?.id === tag.id;
                   return (
                     <div
-                      key={t.id}
+                      key={tag.id}
                       className="flex items-center justify-between gap-2 px-3 py-2 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)]"
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         <span
                           className="w-2.5 h-2.5 rounded-full shrink-0"
-                          style={{ backgroundColor: t.color || "#F0B90B" }}
+                          style={{ backgroundColor: tag.color || "#F0B90B" }}
                         />
                         {isEditing ? (
                           <div className="flex items-center gap-1">
@@ -460,7 +462,7 @@ export const CategoryTagManagerDialog: React.FC<CategoryTagManagerDialogProps> =
                             <button
                               type="button"
                               onClick={() =>
-                                updateTagMutation.mutate({ id: t.id, name: editTagName.trim() })
+                                updateTagMutation.mutate({ id: tag.id, name: editTagName.trim() })
                               }
                               className="p-1 text-[var(--positive)] cursor-pointer"
                             >
@@ -476,7 +478,7 @@ export const CategoryTagManagerDialog: React.FC<CategoryTagManagerDialogProps> =
                           </div>
                         ) : (
                           <span className="text-xs font-medium text-[var(--text)] truncate">
-                            #{t.name}
+                            #{tag.name}
                           </span>
                         )}
                       </div>
@@ -485,20 +487,20 @@ export const CategoryTagManagerDialog: React.FC<CategoryTagManagerDialogProps> =
                           <button
                             type="button"
                             onClick={() => {
-                              setEditingTag(t);
-                              setEditTagName(t.name);
+                              setEditingTag(tag);
+                              setEditTagName(tag.name);
                             }}
                             className="p-1.5 rounded text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-raised)] cursor-pointer"
-                            title="Rename tag"
+                            title={t("Rename tag")}
                           >
                             <Pencil className="w-3.5 h-3.5" />
                           </button>
-                          {!t.is_system && (
+                          {!tag.is_system && (
                             <button
                               type="button"
-                              onClick={() => deleteTagMutation.mutate(t.id)}
+                              onClick={() => deleteTagMutation.mutate(tag.id)}
                               className="p-1.5 rounded text-[var(--text-muted)] hover:text-[var(--negative)] hover:bg-[var(--surface-raised)] cursor-pointer"
-                              title="Delete unused tag"
+                              title={t("Delete unused tag")}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>

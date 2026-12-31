@@ -23,6 +23,8 @@ fn seed_dataset(conn: &mut Connection, count: usize) {
         CreateAccountInput {
             name: "Bench USD Checking".to_string(),
             account_type: "checking".to_string(),
+            storage_group: None,
+            custom_group_label: None,
             currency: "USD".to_string(),
             nature: None,
             description: None,

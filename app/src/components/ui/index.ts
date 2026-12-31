@@ -11,3 +11,4 @@ export * from "./state-views";
 export * from "./filter-bar";
 export * from "./animated-theme-toggler";
 export * from "./motion-primitives";
+export * from "./language-switcher";

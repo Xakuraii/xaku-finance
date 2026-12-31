@@ -14,6 +14,7 @@ import {
 import { fetchNetWorth } from "../api/analytics-api";
 import { NetWorthResponse } from "../types";
 import { formatDualAmount, useCurrency } from "@/lib/currency-context";
+import { useI18n } from "@/lib/i18n/i18n-context";
 import { Card, CardContent, CardHeader, CardTitle, ErrorState, Skeleton, StatusBadge } from "@/components/ui";
 import { StackedComparisonBar, parseNullableNumber } from "@/components/charts";
 import { cn } from "@/lib/utils";
@@ -29,6 +30,7 @@ export const NetWorthCard: React.FC<NetWorthCardProps> = ({
   asOf,
   currency,
 }) => {
+  const { t } = useI18n();
   const { mode, usdToKhrRate, isProviderMounted } = useCurrency();
   const [showBreakdown, setShowBreakdown] = useState(false);
 
@@ -54,8 +56,8 @@ export const NetWorthCard: React.FC<NetWorthCardProps> = ({
   if (isError || !data) {
     return (
       <ErrorState
-        title="Failed to load net worth"
-        message="Unable to calculate net worth snapshot from the ledger."
+        title={t("Failed to load net worth")}
+        message={t("Unable to calculate net worth snapshot from the ledger.")}
         onRetry={() => void refetch()}
       />
     );
@@ -83,9 +85,9 @@ export const NetWorthCard: React.FC<NetWorthCardProps> = ({
             <Landmark className="w-4 h-4" />
           </span>
           <div>
-            <CardTitle className="text-base">Net Worth</CardTitle>
+            <CardTitle className="text-base">{t("Net Worth")}</CardTitle>
             <p className="text-xs text-[var(--text-muted)] mt-0.5">
-              Double-entry ledger balance as of {data.as_of}
+              {t("Double-entry ledger balance as of {date}", { date: data.as_of })}
             </p>
           </div>
         </div>
@@ -93,7 +95,7 @@ export const NetWorthCard: React.FC<NetWorthCardProps> = ({
         <div className="flex flex-wrap items-center gap-2">
           {data.conversion_unavailable && (
             <StatusBadge tone="warning" icon={<ShieldAlert className="w-3.5 h-3.5" />}>
-              FX Rate Missing
+              {t("FX Rate Missing")}
             </StatusBadge>
           )}
           <StatusBadge tone="neutral" icon={<Calendar className="w-3.5 h-3.5" />}>
@@ -145,7 +147,7 @@ export const NetWorthCard: React.FC<NetWorthCardProps> = ({
                   0.00 {data.currency}
                 </span>
               )}
-              <span className="text-[var(--text-faint)]">since {change.since}</span>
+              <span className="text-[var(--text-faint)]">{t("since {date}", { date: change.since })}</span>
             </div>
           )}
         </div>
@@ -154,7 +156,7 @@ export const NetWorthCard: React.FC<NetWorthCardProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="rounded-[var(--radius-lg)] border border-[var(--positive-border)] bg-[var(--positive-bg)] p-4">
             <div className="text-[11px] font-semibold text-[var(--positive)] uppercase tracking-wider mb-1">
-              Total Assets
+              {t("Total Assets")}
             </div>
             <div className="font-tabular text-xl font-bold text-[var(--text)]">
               {isProviderMounted ? (
@@ -174,13 +176,15 @@ export const NetWorthCard: React.FC<NetWorthCardProps> = ({
               </div>
             )}
             <div className="text-[11px] text-[var(--text-muted)] mt-1">
-              {assetItems.length} active asset account{assetItems.length === 1 ? "" : "s"}
+              {assetItems.length === 1
+                ? t("1 active asset account")
+                : t("{count} active asset accounts", { count: assetItems.length })}
             </div>
           </div>
 
           <div className="rounded-[var(--radius-lg)] border border-[var(--negative-border)] bg-[var(--negative-bg)] p-4">
             <div className="text-[11px] font-semibold text-[var(--negative)] uppercase tracking-wider mb-1">
-              Total Liabilities
+              {t("Total Liabilities")}
             </div>
             <div className="font-tabular text-xl font-bold text-[var(--text)]">
               {isProviderMounted ? (
@@ -200,26 +204,28 @@ export const NetWorthCard: React.FC<NetWorthCardProps> = ({
               </div>
             )}
             <div className="text-[11px] text-[var(--text-muted)] mt-1">
-              {liabilityItems.length} active obligation{liabilityItems.length === 1 ? "" : "s"}
+              {liabilityItems.length === 1
+                ? t("1 active obligation")
+                : t("{count} active obligations", { count: liabilityItems.length })}
             </div>
           </div>
         </div>
 
         {(assetsVal > 0 || liabilitiesVal > 0) && (
           <StackedComparisonBar
-            ariaLabel="Assets vs Liabilities proportion"
+            ariaLabel={t("Assets vs Liabilities proportion")}
             showLegend={false}
             segments={[
               {
                 key: "assets",
-                label: "Assets",
+                label: t("Assets"),
                 value: assetsVal,
                 displayValue: `${data.assets} ${data.currency}`,
                 color: "var(--positive)",
               },
               {
                 key: "liabilities",
-                label: "Liabilities",
+                label: t("Liabilities"),
                 value: liabilitiesVal,
                 displayValue: `${data.liabilities} ${data.currency}`,
                 color: "var(--negative)",
@@ -237,7 +243,7 @@ export const NetWorthCard: React.FC<NetWorthCardProps> = ({
         >
           <span className="flex items-center gap-2">
             <Layers className="w-4 h-4 text-[var(--accent-text)]" />
-            View Asset &amp; Liability Breakdown ({assetItems.length + liabilityItems.length})
+            {t("View Asset & Liability Breakdown ({count})", { count: assetItems.length + liabilityItems.length })}
           </span>
           {showBreakdown ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
         </button>
@@ -246,10 +252,10 @@ export const NetWorthCard: React.FC<NetWorthCardProps> = ({
           <div className="space-y-4 pt-2 border-t border-[var(--border)]">
             <div>
               <h3 className="text-[11px] font-semibold text-[var(--positive)] uppercase tracking-wider mb-2">
-                Assets
+                {t("Assets")}
               </h3>
               {assetItems.length === 0 ? (
-                <p className="text-xs text-[var(--text-muted)]">No asset accounts recorded.</p>
+                <p className="text-xs text-[var(--text-muted)]">{t("No asset accounts recorded.")}</p>
               ) : (
                 <div className="space-y-1.5">
                   {assetItems.map((item, idx) => (
@@ -261,7 +267,7 @@ export const NetWorthCard: React.FC<NetWorthCardProps> = ({
                         <div className="font-medium text-[var(--text)]">{item.name}</div>
                         {item.currency !== data.currency && (
                           <div className="text-[10px] font-mono text-[var(--text-muted)]">
-                            Native: {item.native_amount} {item.currency}
+                            {t("Native:")} {item.native_amount} {item.currency}
                           </div>
                         )}
                       </div>
@@ -276,10 +282,10 @@ export const NetWorthCard: React.FC<NetWorthCardProps> = ({
 
             <div>
               <h3 className="text-[11px] font-semibold text-[var(--negative)] uppercase tracking-wider mb-2">
-                Liabilities
+                {t("Liabilities")}
               </h3>
               {liabilityItems.length === 0 ? (
-                <p className="text-xs text-[var(--text-muted)]">No liabilities recorded.</p>
+                <p className="text-xs text-[var(--text-muted)]">{t("No liabilities recorded.")}</p>
               ) : (
                 <div className="space-y-1.5">
                   {liabilityItems.map((item, idx) => (
@@ -291,7 +297,7 @@ export const NetWorthCard: React.FC<NetWorthCardProps> = ({
                         <div className="font-medium text-[var(--text)]">{item.name}</div>
                         {item.currency !== data.currency && (
                           <div className="text-[10px] font-mono text-[var(--text-muted)]">
-                            Native: {item.native_amount} {item.currency}
+                            {t("Native:")} {item.native_amount} {item.currency}
                           </div>
                         )}
                       </div>
@@ -305,8 +311,8 @@ export const NetWorthCard: React.FC<NetWorthCardProps> = ({
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--text-faint)] pt-2 border-t border-[var(--border-subtle)]">
-              <span>Rate policy: {data.rate_policy} · FX effect: {data.fx_effect} {data.currency}</span>
-              <span className="font-mono">Ledger seq #{data.ledger_seq}</span>
+              <span>{t("Rate policy:")} {data.rate_policy} · {t("FX effect:")} {data.fx_effect} {data.currency}</span>
+              <span className="font-mono">{t("Ledger seq #{seq}", { seq: data.ledger_seq })}</span>
             </div>
           </div>
         )}

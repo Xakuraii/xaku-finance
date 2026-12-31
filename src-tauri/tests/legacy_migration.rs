@@ -106,6 +106,8 @@ fn migration_over_existing_workspace_creates_recovery_backup() {
             CreateAccountInput {
                 name: "Existing Checking".to_string(),
                 account_type: "checking".to_string(),
+                storage_group: None,
+                custom_group_label: None,
                 currency: "USD".to_string(),
                 nature: None,
                 description: None,

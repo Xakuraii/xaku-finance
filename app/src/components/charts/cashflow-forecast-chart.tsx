@@ -4,6 +4,7 @@ import { CurrencyDisplayMode } from "@/lib/currency-context";
 import { cn } from "@/lib/utils";
 import { UI_EASE_OUT } from "@/components/ui/motion-primitives";
 import { formatChartValue, formatCompactAxis, useChartWidth } from "./chart-theme";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 export type CashFlowMetricKey = "income" | "expense" | "net";
 
@@ -65,15 +66,18 @@ export const CashFlowForecastChart: React.FC<CashFlowForecastChartProps> = ({
   usdToKhrRate = 4100,
   height = 240,
   defaultMetric = "income",
-  ariaLabel = "Cash flow forecast column chart",
+  ariaLabel,
   className,
 }) => {
+  const { t } = useI18n();
+  const effectiveAriaLabel = ariaLabel ?? t("Cash flow forecast column chart");
   const containerRef = useRef<HTMLDivElement>(null);
   const svgWidth = useChartWidth(containerRef, 640);
   const gradId = useId().replace(/:/g, "");
   const tabId = useId();
   const reduced = useReducedMotion();
   const [metric, setMetric] = useState<CashFlowMetricKey>(defaultMetric);
+  const [chartType, setChartType] = useState<"bar" | "line" | "area">("bar");
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   const meta = METRIC_META[metric];
@@ -106,7 +110,7 @@ export const CashFlowForecastChart: React.FC<CashFlowForecastChartProps> = ({
     };
   }, [seriesValues]);
 
-  const PAD_L = 58;
+  const PAD_L = currencyMode === "KHR" || currency === "KHR" ? 76 : 58;
   const PAD_R = 16;
   const PAD_T = 36;
   const PAD_B = 28;
@@ -147,7 +151,9 @@ export const CashFlowForecastChart: React.FC<CashFlowForecastChartProps> = ({
       ref={containerRef}
       tabIndex={0}
       role="application"
-      aria-label={`${ariaLabel}. Switch metric tabs or use arrow keys to inspect bars.`}
+      aria-label={t("{label}. Switch metric tabs or use arrow keys to inspect bars.", {
+        label: effectiveAriaLabel,
+      })}
       onKeyDown={handleKeyDown}
       onMouseLeave={() => setHoveredIdx(null)}
       className={cn(
@@ -187,7 +193,7 @@ export const CashFlowForecastChart: React.FC<CashFlowForecastChartProps> = ({
                 />
               )}
               <span className="block text-[11px] font-medium text-[var(--text-muted)]">
-                {tab.label}
+                {t(tab.label)}
               </span>
               <span
                 className={cn(
@@ -203,21 +209,62 @@ export const CashFlowForecastChart: React.FC<CashFlowForecastChartProps> = ({
         })}
       </div>
 
-      {/* Hover status pill */}
-      {activeItem && (
+      {/* Fixed-height inspector readout strip (always visible to prevent layout shift) */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div
           role="status"
           aria-live="polite"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--chart-tooltip-border)] bg-[var(--chart-tooltip-bg)] px-3 py-1.5 text-xs text-[var(--chart-tooltip-text)] shadow-[var(--shadow-sm)]"
+          className={cn(
+            "flex-1 min-w-[200px] min-h-[34px] flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border px-3 py-1.5 text-xs transition-colors",
+            activeItem
+              ? "border-[var(--accent-border)] bg-[var(--surface-raised)] text-[var(--text)] shadow-[var(--shadow-sm)]"
+              : "border-[var(--border)] bg-[var(--surface-sunken)] text-[var(--text-muted)]"
+          )}
         >
-          <span className="font-mono font-semibold">{activeItem.label}</span>
-          <span className="font-tabular font-semibold">
-            {meta.label}:{" "}
-            {activeItem.value > 0 && metric === "net" ? "+" : ""}
-            {formatChartValue(activeItem.value, currency, currencyMode, usdToKhrRate)}
-          </span>
+          {activeItem ? (
+            <>
+              <span className="font-mono font-semibold">{activeItem.label}</span>
+              <span className="font-tabular font-semibold">
+                {t(meta.label)}:{" "}
+                {activeItem.value > 0 && metric === "net" ? "+" : ""}
+                {formatChartValue(activeItem.value, currency, currencyMode, usdToKhrRate)}
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="truncate">{t("Hover or use arrow keys to inspect a period")}</span>
+              <span className="font-mono text-[11px] opacity-75 shrink-0">
+                {seriesValues.length > 0
+                  ? `${seriesValues[0].label} → ${seriesValues[seriesValues.length - 1].label}`
+                  : "—"}
+              </span>
+            </>
+          )}
         </div>
-      )}
+
+        <div
+          role="group"
+          aria-label={t("Chart type")}
+          className="inline-flex items-center rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] p-0.5 shrink-0"
+        >
+          {(["bar", "line", "area"] as const).map((typeKey) => (
+            <button
+              key={typeKey}
+              type="button"
+              aria-pressed={chartType === typeKey}
+              onClick={() => setChartType(typeKey)}
+              className={cn(
+                "px-2.5 py-1 rounded-[var(--radius-sm)] text-[11px] font-medium transition-colors cursor-pointer",
+                chartType === typeKey
+                  ? "bg-[var(--accent)] text-[var(--on-accent)] font-semibold"
+                  : "text-[var(--text-muted)] hover:text-[var(--text)]"
+              )}
+            >
+              {t(typeKey === "bar" ? "Bars" : typeKey === "line" ? "Line" : "Area")}
+            </button>
+          ))}
+        </div>
+      </div>
 
       {/* Animated Column SVG */}
       <svg
@@ -226,7 +273,10 @@ export const CashFlowForecastChart: React.FC<CashFlowForecastChartProps> = ({
         viewBox={`0 0 ${svgWidth} ${height}`}
         className="overflow-visible select-none"
         role="img"
-        aria-label={`${ariaLabel} (${meta.label})`}
+        aria-label={t("{label} ({metric})", {
+          label: effectiveAriaLabel,
+          metric: t(meta.label),
+        })}
       >
         <defs>
           <linearGradient id={`cf-pos-${gradId}`} x1="0" y1="0" x2="0" y2="1">
@@ -257,7 +307,7 @@ export const CashFlowForecastChart: React.FC<CashFlowForecastChartProps> = ({
               fontSize="10.5"
               fontFamily="var(--font-mono)"
             >
-              {formatCompactAxis(tick.val, currency)}
+              {formatCompactAxis(tick.val, currency, currencyMode, usdToKhrRate)}
             </text>
           </g>
         ))}
@@ -271,6 +321,35 @@ export const CashFlowForecastChart: React.FC<CashFlowForecastChartProps> = ({
           strokeWidth="1.25"
         />
 
+        {(chartType === "line" || chartType === "area") && seriesValues.length > 0 && (() => {
+          const pts = seriesValues.map((item, i) => ({
+            x: PAD_L + colW * i + colW / 2,
+            y: toY(item.value),
+          }));
+          const lineD = pts
+            .map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`)
+            .join(" ");
+          const areaD = `${lineD} L${pts[pts.length - 1].x.toFixed(1)},${zeroY.toFixed(1)} L${pts[0].x.toFixed(1)},${zeroY.toFixed(1)} Z`;
+          return (
+            <g>
+              {chartType === "area" && (
+                <path d={areaD} fill={`url(#cf-pos-${gradId})`} opacity="0.55" />
+              )}
+              <motion.path
+                d={lineD}
+                fill="none"
+                stroke={meta.color}
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                initial={reduced ? false : { pathLength: 0 }}
+                animate={{ pathLength: 1 }}
+                transition={reduced ? { duration: 0 } : { duration: 0.45, ease: UI_EASE_OUT }}
+              />
+            </g>
+          );
+        })()}
+
         {seriesValues.map((item, i) => {
           const cx = PAD_L + colW * i + colW / 2;
           const x = cx - barW / 2;
@@ -280,12 +359,13 @@ export const CashFlowForecastChart: React.FC<CashFlowForecastChartProps> = ({
           const barH = Math.max(Math.abs(item.value) > 0 ? 3 : 0, Math.abs(barBottom - barTop));
           const isHov = hoveredIdx === i;
           const sharePct = Math.round((Math.abs(item.value) / maxAbs) * 100);
-          const pillW = Math.min(colW - 6, 52);
+          const pillW = Math.min(colW - 6, 56);
           const pillY = Math.max(2, (isNeg ? barBottom : barTop) - 29);
+          const pointY = toY(item.value);
 
           return (
             <g
-              key={`${metric}-${item.label}`}
+              key={`${metric}-${chartType}-${item.label}`}
               className="cursor-pointer"
               onMouseEnter={() => setHoveredIdx(i)}
             >
@@ -299,7 +379,7 @@ export const CashFlowForecastChart: React.FC<CashFlowForecastChartProps> = ({
                 opacity="0.55"
               />
 
-              {barH > 0 && (
+              {chartType === "bar" && barH > 0 && (
                 <motion.rect
                   x={x}
                   y={barTop}
@@ -313,7 +393,7 @@ export const CashFlowForecastChart: React.FC<CashFlowForecastChartProps> = ({
                       ? { scaleY: 1, opacity: 1 }
                       : reduced
                       ? { scaleY: 1, opacity: 0.9 }
-                      : { scaleY: 1, opacity: [0.82, 0.98, 0.82] }
+                      : { scaleY: 1, opacity: [0.88, 0.98, 0.88] }
                   }
                   transition={
                     reduced
@@ -323,7 +403,7 @@ export const CashFlowForecastChart: React.FC<CashFlowForecastChartProps> = ({
                           opacity: isHov
                             ? { duration: 0.15 }
                             : {
-                                duration: 2.8,
+                                duration: 3.2,
                                 delay: 0.45 + i * 0.18,
                                 repeat: Infinity,
                                 ease: "easeInOut",
@@ -331,6 +411,17 @@ export const CashFlowForecastChart: React.FC<CashFlowForecastChartProps> = ({
                         }
                   }
                   style={{ transformOrigin: `${cx}px ${zeroY}px` }}
+                />
+              )}
+
+              {(chartType === "line" || chartType === "area") && (
+                <circle
+                  cx={cx}
+                  cy={pointY}
+                  r={isHov ? 5.5 : 3.5}
+                  fill="var(--surface)"
+                  stroke={isNeg ? "var(--negative)" : meta.color}
+                  strokeWidth="2.5"
                 />
               )}
 
@@ -373,7 +464,7 @@ export const CashFlowForecastChart: React.FC<CashFlowForecastChartProps> = ({
                     fontSize="8.5"
                     fontFamily="var(--font-mono)"
                   >
-                    {formatCompactAxis(item.value, currency)}
+                    {formatCompactAxis(item.value, currency, currencyMode, usdToKhrRate)}
                   </text>
                 </motion.g>
               )}

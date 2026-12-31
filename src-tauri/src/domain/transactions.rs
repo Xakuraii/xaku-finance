@@ -75,6 +75,7 @@ pub struct PaginatedTransactions {
 pub struct TransactionFilters {
     pub account_id: Option<String>,
     pub category_id: Option<String>,
+    pub transaction_type: Option<String>,
     pub status: Option<String>,
     pub necessity: Option<String>,
     pub from: Option<String>,
@@ -274,6 +275,14 @@ pub fn list_transactions(
             clauses.push(format!(
                 "(t.category_id = ?{idx} OR EXISTS(SELECT 1 FROM txn_transaction_split s WHERE s.transaction_id = t.id AND s.category_id = ?{idx}))"
             ));
+        }
+    }
+
+    if let Some(ref tx_type) = filters.transaction_type {
+        let tt = tx_type.trim();
+        if !tt.is_empty() {
+            bind_vals.push(Value::from(tt.to_string()));
+            clauses.push(format!("t.transaction_type = ?{}", bind_vals.len()));
         }
     }
 

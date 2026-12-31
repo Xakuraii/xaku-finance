@@ -1,8 +1,11 @@
 import { ipcInvoke } from "@/lib/ipc/client";
 
+export type DebtDirection = "borrow" | "lend";
+
 export interface Liability {
   id: string;
   name: string;
+  direction: DebtDirection;
   liability_type: string;
   currency: string;
   minor_unit?: number;
@@ -20,6 +23,7 @@ export interface Liability {
   next_due_date: string | null;
   linked_account_id: string | null;
   linked_account_name: string | null;
+  funding_mode?: "from_system" | "direct_opening";
   ledger_account_id: string;
   status: "active" | "paid_off" | "archived";
   is_archived: boolean;
@@ -30,6 +34,7 @@ export interface Liability {
 
 export interface CreateLiabilityPayload {
   name: string;
+  direction?: DebtDirection;
   original_principal: string;
   currency: string;
   liability_type?: string;
@@ -39,6 +44,7 @@ export interface CreateLiabilityPayload {
   due_day?: number | null;
   next_due_date?: string | null;
   linked_account_id?: string | null;
+  funding_mode?: "from_system" | "direct_opening";
   initial_disbursement_account_id?: string | null;
   disbursement_date?: string | null;
   notes?: string | null;
@@ -94,12 +100,14 @@ export interface RecordAccruedInterestPayload {
 
 export interface UpdateLiabilityPayload {
   name?: string;
+  direction?: DebtDirection;
   interest_rate?: string | null;
   interest_type?: string;
   lender?: string | null;
   due_day?: number | null;
   next_due_date?: string | null;
   status?: string;
+  funding_mode?: "from_system" | "direct_opening";
   notes?: string | null;
 }
 

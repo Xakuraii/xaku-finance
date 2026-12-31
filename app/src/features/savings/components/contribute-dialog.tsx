@@ -16,6 +16,7 @@ import {
   SelectInput,
   TextInput,
 } from "@/components/ui";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 interface ContributeDialogProps {
   goal: SavingsGoal | null;
@@ -30,6 +31,7 @@ export const ContributeDialog: React.FC<ContributeDialogProps> = ({
   onOpenChange,
   accounts,
 }) => {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const eligibleAccounts = accounts.filter(
     (a) => !a.is_archived && a.currency === goal?.currency
@@ -37,6 +39,7 @@ export const ContributeDialog: React.FC<ContributeDialogProps> = ({
 
   const [kind, setKind] = useState<"earmark" | "withdrawal" | "adjustment">("earmark");
   const [amount, setAmount] = useState("");
+  const [lossAmount, setLossAmount] = useState("");
   const [accountId, setAccountId] = useState(
     goal?.linked_account_id || eligibleAccounts[0]?.id || ""
   );
@@ -52,6 +55,7 @@ export const ContributeDialog: React.FC<ContributeDialogProps> = ({
     setAccountId(defaultAcc);
     setKind("earmark");
     setAmount("");
+    setLossAmount("");
     setNote("");
     setErrorMessage(null);
   }, [open, goal?.id, goal, accounts]);
@@ -64,10 +68,12 @@ export const ContributeDialog: React.FC<ContributeDialogProps> = ({
       queryClient.invalidateQueries({ queryKey: ["savings-projection", goal?.id] });
       queryClient.invalidateQueries({ queryKey: ["savings-contributions", goal?.id] });
       queryClient.invalidateQueries({ queryKey: ["accounts"] });
+      queryClient.invalidateQueries({ queryKey: ["transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-data"] });
       onOpenChange(false);
     },
     onError: (err: unknown) => {
-      const msg = err instanceof Error ? err.message : "Failed to record contribution.";
+      const msg = err instanceof Error ? err.message : t("Failed to record contribution.");
       setErrorMessage(msg);
     },
   });
@@ -80,7 +86,7 @@ export const ContributeDialog: React.FC<ContributeDialogProps> = ({
 
     const amt = parseFloat(amount);
     if (isNaN(amt) || amt <= 0) {
-      setErrorMessage("Please enter a positive amount.");
+      setErrorMessage(t("Please enter a positive amount."));
       return;
     }
 
@@ -91,6 +97,8 @@ export const ContributeDialog: React.FC<ContributeDialogProps> = ({
         amount,
         account_id: accountId,
         note: note.trim() || null,
+        loss_amount:
+          kind === "withdrawal" && lossAmount.trim() ? lossAmount.trim() : null,
       },
     });
   };
@@ -99,7 +107,11 @@ export const ContributeDialog: React.FC<ContributeDialogProps> = ({
     <DialogShell
       open={open}
       onOpenChange={onOpenChange}
-      title="Contribute to Goal"
+      title={
+        goal.saving_method === "piggy_bank" && kind === "withdrawal"
+          ? t("Break Piggy Bank / Withdraw")
+          : t("Contribute to Goal")
+      }
       description={goal.name}
       icon={<PlusCircle className="w-4 h-4" />}
       size="md"
@@ -116,7 +128,9 @@ export const ContributeDialog: React.FC<ContributeDialogProps> = ({
           <div className="p-3 rounded-[var(--radius-md)] bg-[var(--accent-soft)] border border-[var(--accent-border)] text-[var(--accent-text)] text-xs flex items-start gap-2">
             <Info className="w-4 h-4 shrink-0 mt-0.5" />
             <span>
-              An earmark reserves existing funds for this goal without moving cash between accounts. Net worth and account balances remain unchanged.
+              {t(
+                "An earmark reserves existing funds for this goal without moving cash between accounts. Net worth and account balances remain unchanged."
+              )}
             </span>
           </div>
         )}
@@ -126,15 +140,21 @@ export const ContributeDialog: React.FC<ContributeDialogProps> = ({
             value={kind}
             onChange={(val) => setKind(val as "earmark" | "withdrawal" | "adjustment")}
             options={[
-              { value: "earmark", label: "Earmark" },
-              { value: "withdrawal", label: "Withdrawal" },
-              { value: "adjustment", label: "Adjustment" },
+              { value: "earmark", label: t("Earmark") },
+              {
+                value: "withdrawal",
+                label:
+                  goal.saving_method === "piggy_bank"
+                    ? t("Break / Withdraw")
+                    : t("Withdrawal"),
+              },
+              { value: "adjustment", label: t("Adjustment") },
             ]}
             className="w-full"
-            ariaLabel="Contribution kind"
+            ariaLabel={t("Contribution kind")}
           />
 
-          <Field label="Source Account">
+          <Field label={t("Source Account")}>
             {({ id, describedBy }) => (
               <SelectInput
                 id={id}
@@ -152,15 +172,17 @@ export const ContributeDialog: React.FC<ContributeDialogProps> = ({
           </Field>
 
           <Field
-            label="Amount"
+            label={t("Amount")}
             hint={
               kind === "earmark" && goal.linked_account_id === accountId
-                ? `Max capacity: ${formatMoney(
-                    goal.unallocated_capacity,
-                    goal.currency,
-                    "en-US",
-                    goal.minor_unit ?? 2
-                  )}`
+                ? t("Max capacity: {amount}", {
+                    amount: formatMoney(
+                      goal.unallocated_capacity,
+                      goal.currency,
+                      "en-US",
+                      goal.minor_unit ?? 2
+                    ),
+                  })
                 : undefined
             }
             required
@@ -186,7 +208,43 @@ export const ContributeDialog: React.FC<ContributeDialogProps> = ({
             )}
           </Field>
 
-          <Field label="Note (Optional)">
+          {kind === "withdrawal" && (
+            <Field
+              label={
+                goal.saving_method === "bank_savings"
+                  ? t("Bank Fee / Penalty (Optional)")
+                  : t("Lost / Damaged Cash (Optional)")
+              }
+              hint={
+                goal.saving_method === "bank_savings" && goal.bank_fee_percent
+                  ? t("Leave blank to auto-apply {pct}% policy fee. Net received = amount − fee.", {
+                      pct: goal.bank_fee_percent,
+                    })
+                  : t("If cash was lost or damaged, enter it here. Recorded as a real expense so balances stay exact.")
+              }
+            >
+              {({ id, describedBy }) => (
+                <div className="relative">
+                  <TextInput
+                    id={id}
+                    aria-describedby={describedBy}
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={lossAmount}
+                    onChange={(e) => setLossAmount(e.target.value)}
+                    placeholder="0.00"
+                    className="font-mono pr-14"
+                  />
+                  <span className="absolute right-3 top-2.5 text-xs text-[var(--text-muted)]">
+                    {goal.currency}
+                  </span>
+                </div>
+              )}
+            </Field>
+          )}
+
+          <Field label={t("Note (Optional)")}>
             {({ id, describedBy }) => (
               <TextInput
                 id={id}
@@ -194,17 +252,17 @@ export const ContributeDialog: React.FC<ContributeDialogProps> = ({
                 type="text"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder="Reason or description"
+                placeholder={t("Reason or description")}
               />
             )}
           </Field>
 
           <div className="flex justify-end gap-2.5 pt-3 border-t border-[var(--border-subtle)]">
             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button type="submit" variant="primary" disabled={mutation.isPending}>
-              {mutation.isPending ? "Recording..." : "Record"}
+              {mutation.isPending ? t("Recording...") : t("Record")}
             </Button>
           </div>
         </form>

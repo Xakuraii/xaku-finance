@@ -1,5 +1,6 @@
 import React from "react";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 export type ProgressTone = "accent" | "positive" | "warning" | "negative" | "info";
 
@@ -38,6 +39,7 @@ export const ProgressIndicator: React.FC<ProgressIndicatorProps> = ({
   className,
   barTestId,
 }) => {
+  const { t } = useI18n();
   const safeMax = max > 0 ? max : 100;
   const pct = Number.isFinite(value) ? (value / safeMax) * 100 : 0;
   const clamped = Math.max(0, Math.min(100, pct));
@@ -47,7 +49,7 @@ export const ProgressIndicator: React.FC<ProgressIndicatorProps> = ({
     <div className={cn("relative w-full", className)}>
       <div
         role="progressbar"
-        aria-label={label || "Progress"}
+        aria-label={label || t("Progress")}
         aria-valuemin={0}
         aria-valuemax={safeMax}
         aria-valuenow={Math.round(Math.max(0, value) * 10) / 10}
@@ -67,7 +69,7 @@ export const ProgressIndicator: React.FC<ProgressIndicatorProps> = ({
         {showThresholdTicks && (
           <span
             aria-hidden="true"
-            title="80% warning threshold"
+            title={t("80% warning threshold")}
             className="absolute inset-y-0 left-[80%] w-px bg-[var(--border-strong)] opacity-75"
           />
         )}

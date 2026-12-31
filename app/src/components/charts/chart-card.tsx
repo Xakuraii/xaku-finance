@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { BarChart3, Table as TableIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 export interface ChartLegendItem {
   key: string;
@@ -43,14 +44,15 @@ export const ChartCard: React.FC<ChartCardProps> = ({
   error = null,
   onRetry,
   isEmpty = false,
-  emptyTitle = "No data for this period",
-  emptyDescription = "Adjust the selected period or record transactions to populate this chart.",
+  emptyTitle,
+  emptyDescription,
   emptyAction,
   tableView,
   defaultView = "chart",
   className,
   children,
 }) => {
+  const { t } = useI18n();
   const [viewMode, setViewMode] = useState<"chart" | "table">(defaultView);
 
   return (
@@ -81,12 +83,12 @@ export const ChartCard: React.FC<ChartCardProps> = ({
           {tableView && (
             <div
               role="group"
-              aria-label="Visualization mode"
+              aria-label={t("Visualization mode")}
               className="inline-flex items-center rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)] p-0.5"
             >
               <button
                 type="button"
-                aria-label="View trend chart"
+                aria-label={t("View trend chart")}
                 aria-pressed={viewMode === "chart"}
                 onClick={() => setViewMode("chart")}
                 className={cn(
@@ -100,7 +102,7 @@ export const ChartCard: React.FC<ChartCardProps> = ({
               </button>
               <button
                 type="button"
-                aria-label="View accessible data table"
+                aria-label={t("View accessible data table")}
                 aria-pressed={viewMode === "table"}
                 onClick={() => setViewMode("table")}
                 className={cn(
@@ -182,8 +184,11 @@ export const ChartCard: React.FC<ChartCardProps> = ({
           <ErrorState message={error} onRetry={onRetry} />
         ) : isEmpty ? (
           <EmptyState
-            title={emptyTitle}
-            description={emptyDescription}
+            title={emptyTitle ?? t("No data for this period")}
+            description={
+              emptyDescription ??
+              t("Adjust the selected period or record transactions to populate this chart.")
+            }
             action={emptyAction}
             dashed
           />

@@ -3,6 +3,7 @@ import { AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
 import { DialogShell } from "./dialog-shell";
+import { useI18n } from "@/lib/i18n/i18n-context";
 
 export interface EmptyStateProps {
   icon?: React.ReactNode;
@@ -57,12 +58,14 @@ export interface ErrorStateProps {
 }
 
 export const ErrorState: React.FC<ErrorStateProps> = ({
-  title = "Unable to load data",
+  title,
   message,
   onRetry,
-  retryLabel = "Try again",
+  retryLabel,
   className,
-}) => (
+}) => {
+  const { t } = useI18n();
+  return (
   <div
     role="alert"
     className={cn(
@@ -73,17 +76,18 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
     <div className="flex items-start gap-2.5 min-w-0">
       <AlertCircle className="h-4 w-4 text-[var(--negative)] shrink-0 mt-0.5" aria-hidden="true" />
       <div className="min-w-0">
-        <p className="font-semibold text-[var(--negative)]">{title}</p>
+        <p className="font-semibold text-[var(--negative)]">{title ?? t("Unable to load data")}</p>
         <p className="text-[var(--text-secondary)] mt-0.5 break-words">{message}</p>
       </div>
     </div>
     {onRetry && (
       <Button variant="secondary" size="xs" onClick={onRetry}>
-        {retryLabel}
+        {retryLabel ?? t("Try again")}
       </Button>
     )}
   </div>
-);
+  );
+};
 
 export const Skeleton: React.FC<{ className?: string }> = ({ className }) => (
   <div
@@ -97,7 +101,7 @@ export interface ConfirmDialogProps {
   onOpenChange: (open: boolean) => void;
   title: string;
   description: string;
-  consequence?: string;
+  consequence?: React.ReactNode;
   confirmLabel?: string;
   cancelLabel?: string;
   tone?: "danger" | "primary";
@@ -111,12 +115,14 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   title,
   description,
   consequence,
-  confirmLabel = "Confirm",
-  cancelLabel = "Cancel",
+  confirmLabel,
+  cancelLabel,
   tone = "danger",
   loading = false,
   onConfirm,
-}) => (
+}) => {
+  const { t } = useI18n();
+  return (
   <DialogShell
     open={open}
     onOpenChange={onOpenChange}
@@ -126,7 +132,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
     footer={
       <>
         <Button variant="ghost" size="sm" onClick={() => onOpenChange(false)} disabled={loading}>
-          {cancelLabel}
+          {cancelLabel ?? t("Cancel")}
         </Button>
         <Button
           variant={tone === "danger" ? "danger" : "primary"}
@@ -134,7 +140,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
           loading={loading}
           onClick={onConfirm}
         >
-          {confirmLabel}
+          {confirmLabel ?? t("Confirm")}
         </Button>
       </>
     }
@@ -145,4 +151,5 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       </div>
     )}
   </DialogShell>
-);
+  );
+};

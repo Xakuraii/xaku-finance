@@ -15,6 +15,8 @@ pub struct AccountRecord {
     pub id: String,
     pub name: String,
     pub account_type: String,
+    pub storage_group: String,
+    pub custom_group_label: Option<String>,
     pub currency: String,
     pub nature: String,
     pub description: Option<String>,
@@ -36,6 +38,8 @@ pub struct AccountRecord {
 pub struct CreateAccountInput {
     pub name: String,
     pub account_type: String,
+    pub storage_group: Option<String>,
+    pub custom_group_label: Option<String>,
     pub currency: String,
     pub nature: Option<String>,
     pub description: Option<String>,
@@ -50,6 +54,8 @@ pub struct CreateAccountInput {
 #[derive(Debug, Clone, Deserialize)]
 pub struct UpdateAccountInput {
     pub name: Option<String>,
+    pub storage_group: Option<String>,
+    pub custom_group_label: Option<Option<String>>,
     pub description: Option<String>,
     pub is_spendable: Option<bool>,
     pub allows_negative_balance: Option<bool>,
@@ -80,6 +86,25 @@ fn validate_account_type(account_type: &str) -> AppResult<()> {
     }
 }
 
+fn validate_storage_group(storage_group: &str) -> AppResult<()> {
+    match storage_group {
+        "bank_phone" | "bank_card" | "cash_manual" | "other" => Ok(()),
+        _ => Err(AppError::validation_field(
+            "storage_group",
+            format!("Unsupported storage group '{storage_group}'"),
+        )),
+    }
+}
+
+pub fn infer_storage_group(account_type: &str) -> &'static str {
+    match account_type {
+        "checking" | "savings" | "ewallet" => "bank_phone",
+        "credit_card" => "bank_card",
+        "cash" => "cash_manual",
+        _ => "other",
+    }
+}
+
 fn default_nature_for_type(account_type: &str) -> &'static str {
     if account_type == "credit_card" {
         "liability"
@@ -106,7 +131,9 @@ pub fn list_accounts(conn: &Connection, include_archived: bool) -> AppResult<Vec
                 SELECT SUM(p.amount_minor)
                 FROM posting p
                 WHERE p.ledger_account_id = la.id
-            ), 0) AS raw_balance_minor
+            ), 0) AS raw_balance_minor,
+            a.storage_group,
+            a.custom_group_label
         FROM account a
         JOIN ref_currency c ON c.code = a.currency_code
         LEFT JOIN ledger_account la ON la.owner_type = 'account' AND la.owner_id = a.id
@@ -125,7 +152,9 @@ pub fn list_accounts(conn: &Connection, include_archived: bool) -> AppResult<Vec
                 JOIN journal_entry je ON je.id = p.journal_entry_id
                 WHERE p.ledger_account_id = la.id
                   AND je.status IN ('posted', 'reversed')
-            ), 0) AS raw_balance_minor
+            ), 0) AS raw_balance_minor,
+            a.storage_group,
+            a.custom_group_label
         FROM account a
         JOIN ref_currency c ON c.code = a.currency_code
         LEFT JOIN ledger_account la ON la.owner_type = 'account' AND la.owner_id = a.id
@@ -138,10 +167,21 @@ pub fn list_accounts(conn: &Connection, include_archived: bool) -> AppResult<Vec
         .query_map(params![i64::from(include_archived)], |r| {
             let minor_unit = u8::try_from(r.get::<_, i64>(15)?).unwrap_or(2);
             let balance_minor: i64 = r.get(16)?;
+            let account_type: String = r.get(2)?;
+            let raw_group: Option<String> = r.get(17)?;
+            let storage_group = raw_group
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or_else(|| infer_storage_group(&account_type).to_string());
+            let custom_group_label: Option<String> = r
+                .get::<_, Option<String>>(18)?
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty());
             Ok(AccountRecord {
                 id: r.get(0)?,
                 name: r.get(1)?,
-                account_type: r.get(2)?,
+                account_type,
+                storage_group,
+                custom_group_label,
                 currency: r.get(3)?,
                 nature: r.get(4)?,
                 description: r.get(5)?,
@@ -181,7 +221,9 @@ pub fn get_account(conn: &Connection, account_id: &str) -> AppResult<AccountReco
                 SELECT SUM(p.amount_minor)
                 FROM posting p
                 WHERE p.ledger_account_id = la.id
-            ), 0) AS raw_balance_minor
+            ), 0) AS raw_balance_minor,
+            a.storage_group,
+            a.custom_group_label
         FROM account a
         JOIN ref_currency c ON c.code = a.currency_code
         LEFT JOIN ledger_account la ON la.owner_type = 'account' AND la.owner_id = a.id
@@ -199,7 +241,9 @@ pub fn get_account(conn: &Connection, account_id: &str) -> AppResult<AccountReco
                 JOIN journal_entry je ON je.id = p.journal_entry_id
                 WHERE p.ledger_account_id = la.id
                   AND je.status IN ('posted', 'reversed')
-            ), 0) AS raw_balance_minor
+            ), 0) AS raw_balance_minor,
+            a.storage_group,
+            a.custom_group_label
         FROM account a
         JOIN ref_currency c ON c.code = a.currency_code
         LEFT JOIN ledger_account la ON la.owner_type = 'account' AND la.owner_id = a.id
@@ -209,10 +253,21 @@ pub fn get_account(conn: &Connection, account_id: &str) -> AppResult<AccountReco
     conn.query_row(sql, params![account_id], |r| {
         let minor_unit = u8::try_from(r.get::<_, i64>(15)?).unwrap_or(2);
         let balance_minor: i64 = r.get(16)?;
+        let account_type: String = r.get(2)?;
+        let raw_group: Option<String> = r.get(17)?;
+        let storage_group = raw_group
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| infer_storage_group(&account_type).to_string());
+        let custom_group_label: Option<String> = r
+            .get::<_, Option<String>>(18)?
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty());
         Ok(AccountRecord {
             id: r.get(0)?,
             name: r.get(1)?,
-            account_type: r.get(2)?,
+            account_type,
+            storage_group,
+            custom_group_label,
             currency: r.get(3)?,
             nature: r.get(4)?,
             description: r.get(5)?,
@@ -246,6 +301,14 @@ pub fn create_account(
         ));
     }
     validate_account_type(&input.account_type)?;
+    let storage_group = input
+        .storage_group
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(|s| s.to_string())
+        .unwrap_or_else(|| infer_storage_group(&input.account_type).to_string());
+    validate_storage_group(&storage_group)?;
     let currency = input.currency.trim().to_ascii_uppercase();
     let minor_unit = get_currency_minor_unit(conn, &currency)?;
 
@@ -338,16 +401,25 @@ pub fn create_account(
         )));
     }
 
+    let custom_group_label = input
+        .custom_group_label
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(|s| s.to_string());
+
     tx.execute(
         "INSERT INTO account (
-            id, name, account_type, currency_code, nature, description,
+            id, name, account_type, storage_group, custom_group_label, currency_code, nature, description,
             is_spendable, allows_negative_balance, display_order, opened_on,
             is_archived, archived_at, archive_reason, created_at, updated_at
-         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 0, NULL, NULL, ?11, ?11);",
+         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, 0, NULL, NULL, ?13, ?13);",
         params![
             account_id,
             name,
             input.account_type,
+            storage_group,
+            custom_group_label,
             currency,
             nature,
             input.description,
@@ -409,6 +481,26 @@ pub fn update_account(
         .allows_negative_balance
         .unwrap_or(existing.allows_negative_balance);
     let new_order = input.display_order.unwrap_or(existing.display_order);
+    let new_group = match input.storage_group {
+        Some(ref g) => {
+            let trimmed = g.trim();
+            validate_storage_group(trimmed)?;
+            trimmed.to_string()
+        }
+        None => existing.storage_group.clone(),
+    };
+    let new_custom_group_label = match input.custom_group_label {
+        Some(Some(s)) => {
+            let trimmed = s.trim();
+            if trimmed.is_empty() {
+                None
+            } else {
+                Some(trimmed.to_string())
+            }
+        }
+        Some(None) => None,
+        None => existing.custom_group_label.clone(),
+    };
     let new_desc = match input.description {
         Some(d) => Some(d),
         None => existing.description,
@@ -431,11 +523,13 @@ pub fn update_account(
 
     tx.execute(
         "UPDATE account
-         SET name = ?1, description = ?2, is_spendable = ?3,
-             allows_negative_balance = ?4, display_order = ?5, updated_at = ?6
-         WHERE id = ?7;",
+         SET name = ?1, storage_group = ?2, custom_group_label = ?3, description = ?4, is_spendable = ?5,
+             allows_negative_balance = ?6, display_order = ?7, updated_at = ?8
+         WHERE id = ?9;",
         params![
             new_name,
+            new_group,
+            new_custom_group_label,
             new_desc,
             i64::from(new_spendable),
             i64::from(new_neg),

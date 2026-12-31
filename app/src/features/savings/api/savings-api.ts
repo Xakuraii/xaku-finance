@@ -20,6 +20,11 @@ export interface SavingsGoal {
   linked_account_id: string | null;
   linked_account_name: string | null;
   strategy: "linked_account" | "earmark";
+  saving_method?: "piggy_bank" | "earmark" | "bank_savings";
+  bank_fee_percent?: string | null;
+  funding_mode?: "from_system" | "direct_opening";
+  lost_amount_minor?: number;
+  lost_amount?: string;
   status: "active" | "achieved" | "paused" | "archived";
   notes: string | null;
   is_archived: boolean;
@@ -42,6 +47,9 @@ export interface CreateSavingsGoalPayload {
   target_date?: string | null;
   linked_account_id?: string | null;
   strategy?: "linked_account" | "earmark";
+  saving_method?: "piggy_bank" | "earmark" | "bank_savings";
+  bank_fee_percent?: string | null;
+  funding_mode?: "from_system" | "direct_opening";
   notes?: string | null;
 }
 
@@ -68,6 +76,7 @@ export interface RecordContributionPayload {
   transfer_transaction_id?: string | null;
   occurred_on?: string | null;
   note?: string | null;
+  loss_amount?: string | null;
 }
 
 export interface GoalProjection {

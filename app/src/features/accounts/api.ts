@@ -6,6 +6,7 @@ interface RustAccountRecord {
   id: string;
   name: string;
   account_type: Account["account_type"];
+  storage_group?: Account["storage_group"];
   currency: string;
   nature: Account["nature"];
   description?: string | null;
@@ -24,10 +25,21 @@ interface RustAccountRecord {
 }
 
 function mapAccount(r: RustAccountRecord): Account {
+  const inferredGroup: Account["storage_group"] =
+    r.account_type === "cash"
+      ? "cash_manual"
+      : r.account_type === "credit_card"
+      ? "bank_card"
+      : r.account_type === "checking" ||
+        r.account_type === "savings" ||
+        r.account_type === "ewallet"
+      ? "bank_phone"
+      : "other";
   return {
     id: r.id,
     name: r.name,
     account_type: r.account_type,
+    storage_group: r.storage_group ?? inferredGroup,
     currency: r.currency,
     minor_unit: r.minor_unit ?? 2,
     nature: r.nature,
@@ -66,6 +78,7 @@ export async function updateAccount(
   id: string,
   data: {
     name?: string;
+    storage_group?: Account["storage_group"];
     description?: string;
     is_spendable?: boolean;
     allows_negative_balance?: boolean;

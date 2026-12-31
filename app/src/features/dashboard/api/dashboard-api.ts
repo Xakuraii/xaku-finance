@@ -12,6 +12,22 @@ export interface DashboardBalanceItem {
   total_minor?: number;
 }
 
+export interface DashboardMoneyBucket {
+  usd: string;
+  usd_minor: number;
+  khr: string;
+  khr_minor: number;
+  accounts_count: number;
+}
+
+export interface DashboardMoneyBreakdown {
+  bank_phone: DashboardMoneyBucket;
+  bank_card: DashboardMoneyBucket;
+  bank_total: DashboardMoneyBucket;
+  cash_manual: DashboardMoneyBucket;
+  other: DashboardMoneyBucket;
+}
+
 export interface DashboardConvertedTotal {
   amount: string;
   currency: string;
@@ -29,6 +45,7 @@ export interface DashboardResponse {
   widget_order: string[];
   currency: string;
   balances?: DashboardBalanceItem[];
+  money_breakdown?: DashboardMoneyBreakdown;
   converted_total?: DashboardConvertedTotal;
   net_worth?: {
     amount: string;

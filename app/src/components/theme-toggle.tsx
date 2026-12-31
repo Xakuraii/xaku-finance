@@ -1,6 +1,7 @@
 import React from "react";
 import { Sun, Moon, Laptop } from "lucide-react";
 import { ThemeMode, useTheme } from "@/lib/theme-context";
+import { useI18n } from "@/lib/i18n/i18n-context";
 import { cn } from "@/lib/utils";
 
 export type { ThemeMode };
@@ -27,6 +28,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
   className = "",
 }) => {
   const { theme: contextTheme, setTheme } = useTheme();
+  const { t } = useI18n();
   const selected = value ?? contextTheme;
 
   const handleSelect = (nextMode: ThemeMode, button: HTMLButtonElement) => {
@@ -37,7 +39,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
   return (
     <div
       role="radiogroup"
-      aria-label="Theme selection"
+      aria-label={t("Theme selection")}
       className={cn(
         "inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] p-1",
         className
@@ -60,7 +62,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
             )}
           >
             <Icon className="h-3.5 w-3.5" />
-            <span>{label}</span>
+            <span>{t(label)}</span>
           </button>
         );
       })}
