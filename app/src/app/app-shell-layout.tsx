@@ -23,6 +23,7 @@ import {
   Pencil,
   Lock,
   AlertTriangle,
+  BookOpen,
 } from "lucide-react";
 import {
   isPermissionGranted,
@@ -147,6 +148,7 @@ const NAV_GROUPS: NavGroup[] = [
 ];
 
 const EXTRA_ROUTES: Array<{ to: string; label: string; section: string }> = [
+  { to: "/app/documentation", label: "Documentation", section: "Workspace" },
   { to: "/app/settings", label: "Settings", section: "Workspace" },
 ];
 
@@ -334,6 +336,15 @@ export const AppShellLayout: React.FC = () => {
           };
         })
       ),
+      {
+        id: "nav-documentation",
+        title: t("Documentation"),
+        subtitle: t("Step-by-step guide for every tab"),
+        keywords: `docs documentation help guide tutorial how to ${t("Documentation")}`,
+        icon: <BookOpen className="w-4 h-4" />,
+        group: t("Navigate"),
+        action: () => navigate("/app/documentation"),
+      },
       {
         id: "nav-settings",
         title: t("Settings & Backup"),
@@ -600,6 +611,38 @@ export const AppShellLayout: React.FC = () => {
           <UploadCloud className="w-4 h-4 text-[var(--accent-text)] shrink-0" />
           {!collapsed && <span className="truncate">{t("Import statement")}</span>}
         </button>
+
+        <NavLink
+          to="/app/documentation"
+          onClick={() => setMobileSidebarOpen(false)}
+          className={({ isActive }) => `w-full ${navLinkClass(isActive, collapsed)}`}
+          aria-label={collapsed ? t("Documentation") : undefined}
+          title={collapsed ? t("Documentation") : undefined}
+        >
+          {({ isActive }) => (
+            <>
+              {isActive && !collapsed && (
+                <motion.span
+                  layoutId={isMobile ? "mobile-nav-indicator" : "desktop-nav-indicator"}
+                  aria-hidden="true"
+                  transition={
+                    reduced
+                      ? { duration: 0 }
+                      : { type: "spring", stiffness: 520, damping: 38 }
+                  }
+                  className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] rounded-r bg-[var(--accent)]"
+                />
+              )}
+              <BookOpen
+                className={cn(
+                  "w-4 h-4 shrink-0",
+                  isActive ? "text-[var(--accent-text)]" : "text-[var(--text-muted)]"
+                )}
+              />
+              {!collapsed && <span className="truncate">{t("Documentation")}</span>}
+            </>
+          )}
+        </NavLink>
 
         <NavLink
           to="/app/settings"

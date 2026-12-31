@@ -86,6 +86,11 @@ const AnalyticsPage = lazy(() =>
 const SettingsPage = lazy(() =>
   import("@/features/settings/pages/settings-page").then((m) => ({ default: m.SettingsPage }))
 );
+const DocumentationPage = lazy(() =>
+  import("@/features/docs/pages/documentation-page").then((m) => ({
+    default: m.DocumentationPage,
+  }))
+);
 
 const PageLoader: React.FC = () => {
   const { t } = useI18n();
@@ -214,6 +219,10 @@ export const router = createBrowserRouter([
         path: "settings",
         element: withSuspense(<SettingsPage />),
       },
+      {
+        path: "documentation",
+        element: withSuspense(<DocumentationPage />),
+      },
     ],
   },
   {
@@ -251,6 +260,10 @@ export const router = createBrowserRouter([
   {
     path: "/analytics",
     element: <Navigate to="/app/analytics" replace />,
+  },
+  {
+    path: "/documentation",
+    element: <Navigate to="/app/documentation" replace />,
   },
   {
     path: "*",
