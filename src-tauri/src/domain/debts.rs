@@ -37,6 +37,7 @@ pub struct LiabilityRecord {
     pub next_due_date: Option<String>,
     pub linked_account_id: Option<String>,
     pub linked_account_name: Option<String>,
+    pub funding_mode: String,
     pub ledger_account_id: String,
     pub status: String,
     pub is_archived: bool,
@@ -58,6 +59,7 @@ pub struct CreateLiabilityInput {
     pub due_day: Option<i64>,
     pub next_due_date: Option<String>,
     pub linked_account_id: Option<String>,
+    pub funding_mode: Option<String>,
     pub initial_disbursement_account_id: Option<String>,
     pub disbursement_date: Option<String>,
     pub notes: Option<String>,
@@ -73,6 +75,7 @@ pub struct UpdateLiabilityInput {
     pub due_day: Option<Option<i64>>,
     pub next_due_date: Option<Option<String>>,
     pub status: Option<String>,
+    pub funding_mode: Option<String>,
     pub notes: Option<Option<String>>,
 }
 
@@ -154,6 +157,7 @@ struct RawLiability {
     next_due_date: Option<String>,
     linked_account_id: Option<String>,
     linked_account_name: Option<String>,
+    funding_mode: String,
     ledger_account_id: String,
     status: String,
     is_archived: bool,
@@ -167,7 +171,7 @@ fn load_raw_liability(conn: &Connection, liability_id: &str) -> AppResult<RawLia
         "SELECT l.id, l.name, l.liability_type, l.currency_code, l.original_principal_minor,
                 l.interest_rate, l.interest_type, l.lender, l.due_day, l.next_due_date,
                 l.linked_account_id, a.name, l.ledger_account_id, l.status, l.is_archived,
-                l.notes, l.created_at, l.updated_at, l.direction
+                l.notes, l.created_at, l.updated_at, l.direction, l.funding_mode
          FROM liability l
          LEFT JOIN account a ON a.id = l.linked_account_id
          WHERE l.id = ?1;",
@@ -177,6 +181,10 @@ fn load_raw_liability(conn: &Connection, liability_id: &str) -> AppResult<RawLia
             let direction = raw_dir
                 .filter(|s| !s.trim().is_empty())
                 .unwrap_or_else(|| "borrow".to_string());
+            let funding_mode = r
+                .get::<_, Option<String>>(19)?
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or_else(|| "from_system".to_string());
             Ok(RawLiability {
                 id: r.get(0)?,
                 name: r.get(1)?,
@@ -191,6 +199,7 @@ fn load_raw_liability(conn: &Connection, liability_id: &str) -> AppResult<RawLia
                 next_due_date: r.get(9)?,
                 linked_account_id: r.get(10)?,
                 linked_account_name: r.get(11)?,
+                funding_mode,
                 ledger_account_id: r.get(12)?,
                 status: r.get(13)?,
                 is_archived: r.get::<_, i64>(14)? != 0,
@@ -252,6 +261,7 @@ fn assemble_liability(conn: &Connection, raw: RawLiability) -> AppResult<Liabili
         next_due_date: raw.next_due_date,
         linked_account_id: raw.linked_account_id,
         linked_account_name: raw.linked_account_name,
+        funding_mode: raw.funding_mode,
         ledger_account_id: raw.ledger_account_id,
         status: raw.status,
         is_archived: raw.is_archived,
@@ -356,7 +366,7 @@ pub fn list_liabilities(
         "SELECT l.id, l.name, l.liability_type, l.currency_code, l.original_principal_minor,
                 l.interest_rate, l.interest_type, l.lender, l.due_day, l.next_due_date,
                 l.linked_account_id, a.name, l.ledger_account_id, l.status, l.is_archived,
-                l.notes, l.created_at, l.updated_at, l.direction
+                l.notes, l.created_at, l.updated_at, l.direction, l.funding_mode
          FROM liability l
          LEFT JOIN account a ON a.id = l.linked_account_id
          ORDER BY l.is_archived ASC, l.status ASC, l.name ASC;"
@@ -364,7 +374,7 @@ pub fn list_liabilities(
         "SELECT l.id, l.name, l.liability_type, l.currency_code, l.original_principal_minor,
                 l.interest_rate, l.interest_type, l.lender, l.due_day, l.next_due_date,
                 l.linked_account_id, a.name, l.ledger_account_id, l.status, l.is_archived,
-                l.notes, l.created_at, l.updated_at, l.direction
+                l.notes, l.created_at, l.updated_at, l.direction, l.funding_mode
          FROM liability l
          LEFT JOIN account a ON a.id = l.linked_account_id
          WHERE l.is_archived = 0
@@ -377,6 +387,10 @@ pub fn list_liabilities(
             let direction = raw_dir
                 .filter(|s| !s.trim().is_empty())
                 .unwrap_or_else(|| "borrow".to_string());
+            let funding_mode = r
+                .get::<_, Option<String>>(19)?
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or_else(|| "from_system".to_string());
             Ok(RawLiability {
                 id: r.get(0)?,
                 name: r.get(1)?,
@@ -391,6 +405,7 @@ pub fn list_liabilities(
                 next_due_date: r.get(9)?,
                 linked_account_id: r.get(10)?,
                 linked_account_name: r.get(11)?,
+                funding_mode,
                 ledger_account_id: r.get(12)?,
                 status: r.get(13)?,
                 is_archived: r.get::<_, i64>(14)? != 0,
@@ -554,13 +569,33 @@ pub fn create_liability(
         ],
     )?;
 
+    let funding_mode = input
+        .funding_mode
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(|s| s.to_string())
+        .unwrap_or_else(|| {
+            if disb_acct_info.is_some() {
+                "from_system".to_string()
+            } else {
+                "direct_opening".to_string()
+            }
+        });
+    if !matches!(funding_mode.as_str(), "from_system" | "direct_opening") {
+        return Err(AppError::validation_field(
+            "funding_mode",
+            "funding_mode must be 'from_system' or 'direct_opening'",
+        ));
+    }
+
     tx.execute(
         "INSERT INTO liability (
             id, name, direction, liability_type, currency_code, original_principal_minor,
             interest_rate, interest_type, lender, due_day, next_due_date,
-            linked_account_id, ledger_account_id, status, is_archived, notes,
+            linked_account_id, funding_mode, ledger_account_id, status, is_archived, notes,
             created_at, updated_at
-         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, 'active', 0, ?14, ?15, ?15);",
+         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, 'active', 0, ?15, ?16, ?16);",
         params![
             id,
             name,
@@ -574,6 +609,7 @@ pub fn create_liability(
             input.due_day,
             next_due_date,
             input.linked_account_id,
+            funding_mode,
             ledger_acct_id,
             input.notes,
             now
@@ -749,14 +785,27 @@ pub fn update_liability(
         }
         None => existing.status.clone(),
     };
+    let funding_mode = match input.funding_mode {
+        Some(ref m) => {
+            let trimmed = m.trim();
+            if !matches!(trimmed, "from_system" | "direct_opening") {
+                return Err(AppError::validation_field(
+                    "funding_mode",
+                    "funding_mode must be 'from_system' or 'direct_opening'",
+                ));
+            }
+            trimmed.to_string()
+        }
+        None => existing.funding_mode.clone(),
+    };
     let notes = input.notes.unwrap_or(existing.notes.clone());
 
     let now = Utc::now().to_rfc3339();
     conn.execute(
         "UPDATE liability
          SET name = ?1, direction = ?2, interest_rate = ?3, interest_type = ?4, lender = ?5,
-             due_day = ?6, next_due_date = ?7, status = ?8, notes = ?9, updated_at = ?10
-         WHERE id = ?11;",
+             due_day = ?6, next_due_date = ?7, status = ?8, funding_mode = ?9, notes = ?10, updated_at = ?11
+         WHERE id = ?12;",
         params![
             name,
             direction,
@@ -766,6 +815,7 @@ pub fn update_liability(
             due_day,
             next_due_date,
             status,
+            funding_mode,
             notes,
             now,
             liability_id

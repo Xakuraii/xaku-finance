@@ -16,6 +16,7 @@ pub struct AccountRecord {
     pub name: String,
     pub account_type: String,
     pub storage_group: String,
+    pub custom_group_label: Option<String>,
     pub currency: String,
     pub nature: String,
     pub description: Option<String>,
@@ -38,6 +39,7 @@ pub struct CreateAccountInput {
     pub name: String,
     pub account_type: String,
     pub storage_group: Option<String>,
+    pub custom_group_label: Option<String>,
     pub currency: String,
     pub nature: Option<String>,
     pub description: Option<String>,
@@ -53,6 +55,7 @@ pub struct CreateAccountInput {
 pub struct UpdateAccountInput {
     pub name: Option<String>,
     pub storage_group: Option<String>,
+    pub custom_group_label: Option<Option<String>>,
     pub description: Option<String>,
     pub is_spendable: Option<bool>,
     pub allows_negative_balance: Option<bool>,
@@ -129,7 +132,8 @@ pub fn list_accounts(conn: &Connection, include_archived: bool) -> AppResult<Vec
                 FROM posting p
                 WHERE p.ledger_account_id = la.id
             ), 0) AS raw_balance_minor,
-            a.storage_group
+            a.storage_group,
+            a.custom_group_label
         FROM account a
         JOIN ref_currency c ON c.code = a.currency_code
         LEFT JOIN ledger_account la ON la.owner_type = 'account' AND la.owner_id = a.id
@@ -149,7 +153,8 @@ pub fn list_accounts(conn: &Connection, include_archived: bool) -> AppResult<Vec
                 WHERE p.ledger_account_id = la.id
                   AND je.status IN ('posted', 'reversed')
             ), 0) AS raw_balance_minor,
-            a.storage_group
+            a.storage_group,
+            a.custom_group_label
         FROM account a
         JOIN ref_currency c ON c.code = a.currency_code
         LEFT JOIN ledger_account la ON la.owner_type = 'account' AND la.owner_id = a.id
@@ -167,11 +172,16 @@ pub fn list_accounts(conn: &Connection, include_archived: bool) -> AppResult<Vec
             let storage_group = raw_group
                 .filter(|s| !s.trim().is_empty())
                 .unwrap_or_else(|| infer_storage_group(&account_type).to_string());
+            let custom_group_label: Option<String> = r
+                .get::<_, Option<String>>(18)?
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty());
             Ok(AccountRecord {
                 id: r.get(0)?,
                 name: r.get(1)?,
                 account_type,
                 storage_group,
+                custom_group_label,
                 currency: r.get(3)?,
                 nature: r.get(4)?,
                 description: r.get(5)?,
@@ -212,7 +222,8 @@ pub fn get_account(conn: &Connection, account_id: &str) -> AppResult<AccountReco
                 FROM posting p
                 WHERE p.ledger_account_id = la.id
             ), 0) AS raw_balance_minor,
-            a.storage_group
+            a.storage_group,
+            a.custom_group_label
         FROM account a
         JOIN ref_currency c ON c.code = a.currency_code
         LEFT JOIN ledger_account la ON la.owner_type = 'account' AND la.owner_id = a.id
@@ -231,7 +242,8 @@ pub fn get_account(conn: &Connection, account_id: &str) -> AppResult<AccountReco
                 WHERE p.ledger_account_id = la.id
                   AND je.status IN ('posted', 'reversed')
             ), 0) AS raw_balance_minor,
-            a.storage_group
+            a.storage_group,
+            a.custom_group_label
         FROM account a
         JOIN ref_currency c ON c.code = a.currency_code
         LEFT JOIN ledger_account la ON la.owner_type = 'account' AND la.owner_id = a.id
@@ -246,11 +258,16 @@ pub fn get_account(conn: &Connection, account_id: &str) -> AppResult<AccountReco
         let storage_group = raw_group
             .filter(|s| !s.trim().is_empty())
             .unwrap_or_else(|| infer_storage_group(&account_type).to_string());
+        let custom_group_label: Option<String> = r
+            .get::<_, Option<String>>(18)?
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty());
         Ok(AccountRecord {
             id: r.get(0)?,
             name: r.get(1)?,
             account_type,
             storage_group,
+            custom_group_label,
             currency: r.get(3)?,
             nature: r.get(4)?,
             description: r.get(5)?,
@@ -384,17 +401,25 @@ pub fn create_account(
         )));
     }
 
+    let custom_group_label = input
+        .custom_group_label
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(|s| s.to_string());
+
     tx.execute(
         "INSERT INTO account (
-            id, name, account_type, storage_group, currency_code, nature, description,
+            id, name, account_type, storage_group, custom_group_label, currency_code, nature, description,
             is_spendable, allows_negative_balance, display_order, opened_on,
             is_archived, archived_at, archive_reason, created_at, updated_at
-         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, 0, NULL, NULL, ?12, ?12);",
+         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, 0, NULL, NULL, ?13, ?13);",
         params![
             account_id,
             name,
             input.account_type,
             storage_group,
+            custom_group_label,
             currency,
             nature,
             input.description,
@@ -464,6 +489,18 @@ pub fn update_account(
         }
         None => existing.storage_group.clone(),
     };
+    let new_custom_group_label = match input.custom_group_label {
+        Some(Some(s)) => {
+            let trimmed = s.trim();
+            if trimmed.is_empty() {
+                None
+            } else {
+                Some(trimmed.to_string())
+            }
+        }
+        Some(None) => None,
+        None => existing.custom_group_label.clone(),
+    };
     let new_desc = match input.description {
         Some(d) => Some(d),
         None => existing.description,
@@ -486,12 +523,13 @@ pub fn update_account(
 
     tx.execute(
         "UPDATE account
-         SET name = ?1, storage_group = ?2, description = ?3, is_spendable = ?4,
-             allows_negative_balance = ?5, display_order = ?6, updated_at = ?7
-         WHERE id = ?8;",
+         SET name = ?1, storage_group = ?2, custom_group_label = ?3, description = ?4, is_spendable = ?5,
+             allows_negative_balance = ?6, display_order = ?7, updated_at = ?8
+         WHERE id = ?9;",
         params![
             new_name,
             new_group,
+            new_custom_group_label,
             new_desc,
             i64::from(new_spendable),
             i64::from(new_neg),

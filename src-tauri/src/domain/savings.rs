@@ -8,7 +8,10 @@ use rust_decimal::{Decimal, RoundingStrategy};
 use serde::{Deserialize, Serialize};
 
 use crate::domain::currency::get_currency_minor_unit;
-use crate::domain::ledger::postings_balance;
+use crate::domain::ledger::{
+    get_or_create_account_ledger_account, get_or_create_category_ledger_account, post_entry,
+    postings_balance, EntrySpec, PostingSpec,
+};
 use crate::domain::money::{format_money, parse_money};
 use crate::domain::settings::{get_workspace_context, today_in_timezone};
 use crate::errors::{AppError, AppResult};
@@ -35,6 +38,11 @@ pub struct SavingsGoalRecord {
     pub linked_account_id: Option<String>,
     pub linked_account_name: Option<String>,
     pub strategy: String,
+    pub saving_method: String,
+    pub bank_fee_percent: Option<String>,
+    pub funding_mode: String,
+    pub lost_amount_minor: i64,
+    pub lost_amount: String,
     pub status: String,
     pub notes: Option<String>,
     pub is_archived: bool,
@@ -58,6 +66,9 @@ pub struct CreateSavingsGoalInput {
     pub target_date: Option<String>,
     pub linked_account_id: Option<String>,
     pub strategy: Option<String>,
+    pub saving_method: Option<String>,
+    pub bank_fee_percent: Option<String>,
+    pub funding_mode: Option<String>,
     pub notes: Option<String>,
 }
 
@@ -68,6 +79,10 @@ pub struct UpdateSavingsGoalInput {
     pub target_date: Option<Option<String>>,
     pub linked_account_id: Option<Option<String>>,
     pub strategy: Option<String>,
+    pub saving_method: Option<String>,
+    pub bank_fee_percent: Option<Option<String>>,
+    pub funding_mode: Option<String>,
+    pub lost_amount: Option<String>,
     pub status: Option<String>,
     pub notes: Option<Option<String>>,
 }
@@ -97,6 +112,8 @@ pub struct RecordContributionInput {
     pub transfer_transaction_id: Option<String>,
     pub occurred_on: Option<String>,
     pub note: Option<String>,
+    /// Optional fee/loss (damaged/lost piggy bank cash or bank withdrawal fee) deducted on withdrawal.
+    pub loss_amount: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -122,6 +139,10 @@ struct RawGoal {
     linked_account_id: Option<String>,
     linked_account_name: Option<String>,
     strategy: String,
+    saving_method: String,
+    bank_fee_percent: Option<String>,
+    funding_mode: String,
+    lost_amount_minor: i64,
     status: String,
     notes: Option<String>,
     is_archived: bool,
@@ -130,16 +151,74 @@ struct RawGoal {
     updated_at: String,
 }
 
+fn validate_saving_method(method: &str) -> AppResult<()> {
+    match method {
+        "piggy_bank" | "earmark" | "bank_savings" => Ok(()),
+        _ => Err(AppError::validation_field(
+            "saving_method",
+            "saving_method must be 'piggy_bank', 'earmark', or 'bank_savings'",
+        )),
+    }
+}
+
+fn validate_funding_mode(mode: &str) -> AppResult<()> {
+    match mode {
+        "from_system" | "direct_opening" => Ok(()),
+        _ => Err(AppError::validation_field(
+            "funding_mode",
+            "funding_mode must be 'from_system' or 'direct_opening'",
+        )),
+    }
+}
+
+fn validate_bank_fee_percent(raw: Option<String>) -> AppResult<Option<String>> {
+    match raw {
+        Some(ref s) if !s.trim().is_empty() => {
+            let dec = Decimal::from_str(s.trim()).map_err(|_| {
+                AppError::validation_field("bank_fee_percent", "Invalid fee percentage")
+            })?;
+            if dec < Decimal::ZERO || dec > Decimal::from(100) {
+                return Err(AppError::validation_field(
+                    "bank_fee_percent",
+                    "Fee percentage must be between 0 and 100",
+                ));
+            }
+            Ok(Some(dec.round_dp(2).normalize().to_string()))
+        }
+        _ => Ok(None),
+    }
+}
+
 fn load_raw_goal(conn: &Connection, goal_id: &str) -> AppResult<RawGoal> {
     conn.query_row(
         "SELECT g.id, g.name, g.target_amount_minor, g.currency_code, g.target_date,
                 g.linked_account_id, a.name, g.strategy, g.status, g.notes,
-                g.is_archived, g.achieved_at, g.created_at, g.updated_at
+                g.is_archived, g.achieved_at, g.created_at, g.updated_at,
+                g.saving_method, g.bank_fee_percent, g.funding_mode, g.lost_amount_minor
          FROM savings_goal g
          LEFT JOIN account a ON a.id = g.linked_account_id
          WHERE g.id = ?1;",
         params![goal_id],
         |r| {
+            let strategy: String = r.get(7)?;
+            let saving_method = r
+                .get::<_, Option<String>>(14)?
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or_else(|| {
+                    if strategy == "linked_account" {
+                        "bank_savings".to_string()
+                    } else {
+                        "earmark".to_string()
+                    }
+                });
+            let bank_fee_percent = r
+                .get::<_, Option<String>>(15)?
+                .filter(|s| !s.trim().is_empty());
+            let funding_mode = r
+                .get::<_, Option<String>>(16)?
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or_else(|| "from_system".to_string());
+            let lost_amount_minor = r.get::<_, Option<i64>>(17)?.unwrap_or(0).max(0);
             Ok(RawGoal {
                 id: r.get(0)?,
                 name: r.get(1)?,
@@ -148,7 +227,11 @@ fn load_raw_goal(conn: &Connection, goal_id: &str) -> AppResult<RawGoal> {
                 target_date: r.get(4)?,
                 linked_account_id: r.get(5)?,
                 linked_account_name: r.get(6)?,
-                strategy: r.get(7)?,
+                strategy,
+                saving_method,
+                bank_fee_percent,
+                funding_mode,
+                lost_amount_minor,
                 status: r.get(8)?,
                 notes: r.get(9)?,
                 is_archived: r.get::<_, i64>(10)? != 0,
@@ -315,6 +398,11 @@ fn assemble_goal(conn: &Connection, raw: RawGoal) -> AppResult<SavingsGoalRecord
         linked_account_id: raw.linked_account_id,
         linked_account_name: raw.linked_account_name,
         strategy: raw.strategy,
+        saving_method: raw.saving_method,
+        bank_fee_percent: raw.bank_fee_percent,
+        funding_mode: raw.funding_mode,
+        lost_amount_minor: raw.lost_amount_minor,
+        lost_amount: format_money(raw.lost_amount_minor, minor_unit),
         status: effective_status,
         notes: raw.notes,
         is_archived: raw.is_archived,
@@ -338,14 +426,16 @@ pub fn list_savings_goals(
     let sql = if include_archived {
         "SELECT g.id, g.name, g.target_amount_minor, g.currency_code, g.target_date,
                 g.linked_account_id, a.name, g.strategy, g.status, g.notes,
-                g.is_archived, g.achieved_at, g.created_at, g.updated_at
+                g.is_archived, g.achieved_at, g.created_at, g.updated_at,
+                g.saving_method, g.bank_fee_percent, g.funding_mode, g.lost_amount_minor
          FROM savings_goal g
          LEFT JOIN account a ON a.id = g.linked_account_id
          ORDER BY g.is_archived ASC, COALESCE(g.target_date, '9999-12-31') ASC, g.name ASC;"
     } else {
         "SELECT g.id, g.name, g.target_amount_minor, g.currency_code, g.target_date,
                 g.linked_account_id, a.name, g.strategy, g.status, g.notes,
-                g.is_archived, g.achieved_at, g.created_at, g.updated_at
+                g.is_archived, g.achieved_at, g.created_at, g.updated_at,
+                g.saving_method, g.bank_fee_percent, g.funding_mode, g.lost_amount_minor
          FROM savings_goal g
          LEFT JOIN account a ON a.id = g.linked_account_id
          WHERE g.is_archived = 0
@@ -354,6 +444,25 @@ pub fn list_savings_goals(
     let mut stmt = conn.prepare(sql)?;
     let raws = stmt
         .query_map([], |r| {
+            let strategy: String = r.get(7)?;
+            let saving_method = r
+                .get::<_, Option<String>>(14)?
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or_else(|| {
+                    if strategy == "linked_account" {
+                        "bank_savings".to_string()
+                    } else {
+                        "earmark".to_string()
+                    }
+                });
+            let bank_fee_percent = r
+                .get::<_, Option<String>>(15)?
+                .filter(|s| !s.trim().is_empty());
+            let funding_mode = r
+                .get::<_, Option<String>>(16)?
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or_else(|| "from_system".to_string());
+            let lost_amount_minor = r.get::<_, Option<i64>>(17)?.unwrap_or(0).max(0);
             Ok(RawGoal {
                 id: r.get(0)?,
                 name: r.get(1)?,
@@ -362,7 +471,11 @@ pub fn list_savings_goals(
                 target_date: r.get(4)?,
                 linked_account_id: r.get(5)?,
                 linked_account_name: r.get(6)?,
-                strategy: r.get(7)?,
+                strategy,
+                saving_method,
+                bank_fee_percent,
+                funding_mode,
+                lost_amount_minor,
                 status: r.get(8)?,
                 notes: r.get(9)?,
                 is_archived: r.get::<_, i64>(10)? != 0,
@@ -462,14 +575,39 @@ pub fn create_savings_goal(
         _ => None,
     };
 
+    let saving_method = input
+        .saving_method
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(|s| s.to_string())
+        .unwrap_or_else(|| {
+            if strategy == "linked_account" {
+                "bank_savings".to_string()
+            } else {
+                "earmark".to_string()
+            }
+        });
+    validate_saving_method(&saving_method)?;
+    let bank_fee_percent = validate_bank_fee_percent(input.bank_fee_percent)?;
+    let funding_mode = input
+        .funding_mode
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or("from_system")
+        .to_string();
+    validate_funding_mode(&funding_mode)?;
+
     let id = uuid::Uuid::new_v4().to_string();
     let now = Utc::now().to_rfc3339();
     conn.execute(
         "INSERT INTO savings_goal (
             id, name, target_amount_minor, currency_code, target_date,
-            linked_account_id, strategy, status, notes, is_archived,
+            linked_account_id, strategy, saving_method, bank_fee_percent,
+            funding_mode, lost_amount_minor, status, notes, is_archived,
             achieved_at, created_at, updated_at
-         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'active', ?8, 0, NULL, ?9, ?9);",
+         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 0, 'active', ?11, 0, NULL, ?12, ?12);",
         params![
             id,
             name,
@@ -478,6 +616,9 @@ pub fn create_savings_goal(
             target_date,
             input.linked_account_id,
             strategy,
+            saving_method,
+            bank_fee_percent,
+            funding_mode,
             input.notes,
             now
         ],
@@ -575,20 +716,59 @@ pub fn update_savings_goal(
         None => existing.status.clone(),
     };
 
+    let saving_method = match input.saving_method {
+        Some(ref m) => {
+            let t = m.trim();
+            validate_saving_method(t)?;
+            t.to_string()
+        }
+        None => existing.saving_method.clone(),
+    };
+    let bank_fee_percent = match input.bank_fee_percent {
+        Some(opt) => validate_bank_fee_percent(opt)?,
+        None => existing.bank_fee_percent.clone(),
+    };
+    let funding_mode = match input.funding_mode {
+        Some(ref m) => {
+            let t = m.trim();
+            validate_funding_mode(t)?;
+            t.to_string()
+        }
+        None => existing.funding_mode.clone(),
+    };
+    let lost_amount_minor = match input.lost_amount {
+        Some(ref s) if !s.trim().is_empty() => {
+            let m = parse_money(s, &existing.currency, minor_unit)?;
+            if m.amount_minor < 0 {
+                return Err(AppError::validation_field(
+                    "lost_amount",
+                    "Lost amount cannot be negative",
+                ));
+            }
+            m.amount_minor
+        }
+        _ => existing.lost_amount_minor,
+    };
+
     let notes = input.notes.unwrap_or(existing.notes.clone());
     let now = Utc::now().to_rfc3339();
     conn.execute(
         "UPDATE savings_goal
          SET name = ?1, target_amount_minor = ?2, target_date = ?3,
-             linked_account_id = ?4, strategy = ?5, status = ?6,
-             notes = ?7, updated_at = ?8
-         WHERE id = ?9;",
+             linked_account_id = ?4, strategy = ?5, saving_method = ?6,
+             bank_fee_percent = ?7, funding_mode = ?8, lost_amount_minor = ?9,
+             status = ?10, notes = ?11, updated_at = ?12
+         WHERE id = ?13;",
         params![
             name,
             target_amount_minor,
             target_date,
             linked_account_id,
             strategy,
+            saving_method,
+            bank_fee_percent,
+            funding_mode,
+            lost_amount_minor,
             status,
             notes,
             now,
@@ -811,6 +991,74 @@ pub fn record_savings_contribution(
         )));
     }
 
+    // Optional fee/loss handling on withdrawal (bank fee % auto-calc or manual piggy bank loss).
+    let loss_minor: i64 = if kind == "withdrawal" {
+        let abs_wd = signed_minor.abs();
+        let explicit_loss = match input.loss_amount {
+            Some(ref s) if !s.trim().is_empty() => {
+                let m = parse_money(s, &raw.currency, minor_unit)?;
+                if m.amount_minor < 0 {
+                    return Err(AppError::validation_field(
+                        "loss_amount",
+                        "Loss / fee amount cannot be negative",
+                    ));
+                }
+                if m.amount_minor > abs_wd {
+                    return Err(AppError::validation_field(
+                        "loss_amount",
+                        "Loss / fee cannot exceed the withdrawal amount",
+                    ));
+                }
+                Some(m.amount_minor)
+            }
+            _ => None,
+        };
+        if let Some(lm) = explicit_loss {
+            lm
+        } else if raw.saving_method == "bank_savings" {
+            if let Some(ref pct_str) = raw.bank_fee_percent {
+                if let Ok(pct) = Decimal::from_str(pct_str.trim()) {
+                    if pct > Decimal::ZERO {
+                        (Decimal::from(abs_wd) * pct / Decimal::from(100))
+                            .round_dp_with_strategy(0, RoundingStrategy::MidpointAwayFromZero)
+                            .to_i64()
+                            .unwrap_or(0)
+                            .clamp(0, abs_wd)
+                    } else {
+                        0
+                    }
+                } else {
+                    0
+                }
+            } else {
+                0
+            }
+        } else {
+            0
+        }
+    } else {
+        0
+    };
+
+    let effective_note = if loss_minor > 0 {
+        let tag = format!(
+            "[Fee/Loss: {} {}]",
+            format_money(loss_minor, minor_unit),
+            raw.currency
+        );
+        match input
+            .note
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
+            Some(n) => Some(format!("{n} {tag}")),
+            None => Some(tag),
+        }
+    } else {
+        input.note.clone()
+    };
+
     let new_alloc = current_alloc.saturating_add(signed_minor).max(0);
     let id = uuid::Uuid::new_v4().to_string();
     let now = Utc::now().to_rfc3339();
@@ -831,7 +1079,7 @@ pub fn record_savings_contribution(
             signed_minor,
             raw.currency,
             occurred_str,
-            input.note,
+            effective_note,
             now
         ],
     )?;
@@ -852,6 +1100,109 @@ pub fn record_savings_contribution(
             now
         ],
     )?;
+
+    if loss_minor > 0 {
+        tx.execute(
+            "UPDATE savings_goal
+             SET lost_amount_minor = lost_amount_minor + ?1, updated_at = ?2
+             WHERE id = ?3;",
+            params![loss_minor, now, goal_id],
+        )?;
+
+        // When money is actually deducted by a bank fee or lost cash, post a balanced
+        // zero-sum expense transaction so account balance & reports stay reconciled.
+        let cat_name = if raw.saving_method == "bank_savings" {
+            "Bank Fees"
+        } else {
+            "Savings Loss"
+        };
+        let cat_id: String = match tx
+            .query_row(
+                "SELECT id FROM category WHERE kind = 'expense' AND lower(name) = lower(?1) LIMIT 1;",
+                params![cat_name],
+                |r| r.get(0),
+            )
+            .optional()?
+        {
+            Some(cid) => cid,
+            None => {
+                let cid = uuid::Uuid::new_v4().to_string();
+                tx.execute(
+                    "INSERT INTO category (id, name, kind, parent_id, icon, color, is_system, sort_order, is_archived, archived_at, created_at, updated_at)
+                     VALUES (?1, ?2, 'expense', NULL, 'percent', '#e11d48', 1, 87, 0, NULL, ?3, ?3);",
+                    params![cid, cat_name, now],
+                )?;
+                cid
+            }
+        };
+        let acct_ledger = get_or_create_account_ledger_account(
+            &tx,
+            &input.account_id,
+            &acct_nature,
+            &acct_name,
+            &raw.currency,
+        )?;
+        let exp_ledger = get_or_create_category_ledger_account(
+            &tx,
+            &cat_id,
+            "expense",
+            cat_name,
+            &raw.currency,
+        )?;
+        let fee_tx_id = uuid::Uuid::new_v4().to_string();
+        let fee_title = format!("{cat_name}: {}", raw.name);
+        tx.execute(
+            "INSERT INTO txn_transaction (
+                id, account_id, currency_code, transaction_type, status, amount_minor,
+                occurred_on, title, description, notes, merchant, category_id, necessity,
+                is_split, version, current_journal_entry_id, counterparty_transaction_id,
+                is_archived, archived_at, created_at, updated_at
+             ) VALUES (?1, ?2, ?3, 'expense', 'completed', ?4, ?5, ?6, ?7, ?8, NULL, ?9, 'essential', 0, 1, NULL, NULL, 0, NULL, ?10, ?10);",
+            params![
+                fee_tx_id,
+                input.account_id,
+                raw.currency,
+                loss_minor,
+                occurred_str,
+                fee_title,
+                effective_note,
+                effective_note,
+                cat_id,
+                now
+            ],
+        )?;
+        let je = post_entry(
+            &tx,
+            EntrySpec {
+                entry_type: "expense".to_string(),
+                status: "posted".to_string(),
+                effective_date: occurred_on,
+                source_type: "transaction".to_string(),
+                source_id: Some(fee_tx_id.clone()),
+                description: Some(fee_title),
+                fx_snapshot: serde_json::json!({}),
+                reverses_entry_id: None,
+                postings: vec![
+                    PostingSpec {
+                        ledger_account_id: acct_ledger,
+                        currency_code: raw.currency.clone(),
+                        amount_minor: -loss_minor,
+                        memo: Some(format!("{cat_name} deducted from {}", raw.name)),
+                    },
+                    PostingSpec {
+                        ledger_account_id: exp_ledger,
+                        currency_code: raw.currency.clone(),
+                        amount_minor: loss_minor,
+                        memo: Some(format!("{cat_name} on savings withdrawal")),
+                    },
+                ],
+            },
+        )?;
+        tx.execute(
+            "UPDATE txn_transaction SET current_journal_entry_id = ?1 WHERE id = ?2;",
+            params![je.id, fee_tx_id],
+        )?;
+    }
 
     tx.commit()?;
 
@@ -878,7 +1229,7 @@ pub fn record_savings_contribution(
         amount_minor: signed_minor,
         currency: raw.currency,
         occurred_on: occurred_str,
-        note: input.note,
+        note: effective_note,
         created_at: now,
     })
 }

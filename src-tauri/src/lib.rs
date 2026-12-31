@@ -41,10 +41,23 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_process::init())
         .setup(|app| {
-            let local_data_dir = app
+            let base_data_dir = app
                 .path()
                 .app_local_data_dir()
                 .map_err(|e| format!("Failed to resolve app_local_data_dir: {e}"))?;
+            let local_data_dir = if cfg!(debug_assertions) {
+                // Keep dev testing (`tauri dev` / VS Code) isolated from the installed production DB.
+                let dev_name = base_data_dir
+                    .file_name()
+                    .map(|n| format!("{}.dev", n.to_string_lossy()))
+                    .unwrap_or_else(|| "com.xakuprojects.xakufinance.dev".to_string());
+                base_data_dir
+                    .parent()
+                    .map(|p| p.join(&dev_name))
+                    .unwrap_or_else(|| base_data_dir.join("dev"))
+            } else {
+                base_data_dir
+            };
             let paths = AppPaths::from_root(local_data_dir)?;
             let keystore = KeyStore::os_default();
             let db_manager = DatabaseManager::open(paths, &keystore)?;

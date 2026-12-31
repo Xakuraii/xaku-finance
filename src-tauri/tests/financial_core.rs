@@ -46,7 +46,7 @@ fn migrations_are_idempotent_and_immutability_triggers_block_tampering() {
 
     db.with_writer(|conn| {
         let ver = migrations::run_migrations(conn)?;
-        assert_eq!(ver, 4);
+        assert_eq!(ver, 5);
 
         let acc = create_account(
             conn,
@@ -54,6 +54,7 @@ fn migrations_are_idempotent_and_immutability_triggers_block_tampering() {
                 name: "ABA Checking".to_string(),
                 account_type: "checking".to_string(),
                 storage_group: None,
+                custom_group_label: None,
                 currency: "USD".to_string(),
                 nature: None,
                 description: None,
@@ -125,6 +126,7 @@ fn liability_opening_balance_credits_liability_and_rejects_duplicate() {
                 name: "Visa Platinum".to_string(),
                 account_type: "credit_card".to_string(),
                 storage_group: None,
+                custom_group_label: None,
                 currency: "USD".to_string(),
                 nature: None, // defaults to liability
                 description: None,
@@ -169,6 +171,7 @@ fn transaction_status_splits_optimistic_lock_and_audit_work_end_to_end() {
                 name: "Primary Cash".to_string(),
                 account_type: "cash".to_string(),
                 storage_group: None,
+                custom_group_label: None,
                 currency: "USD".to_string(),
                 nature: None,
                 description: None,
@@ -367,6 +370,7 @@ fn category_archival_reassignment_reconciles_ledger_postings() {
                 name: "Checking".to_string(),
                 account_type: "checking".to_string(),
                 storage_group: None,
+                custom_group_label: None,
                 currency: "USD".to_string(),
                 nature: None,
                 description: None,
@@ -461,6 +465,7 @@ fn cross_currency_transfer_and_archive_reconcile_and_enforce_funds() {
                 name: "ABA USD".to_string(),
                 account_type: "checking".to_string(),
                 storage_group: None,
+                custom_group_label: None,
                 currency: "USD".to_string(),
                 nature: None,
                 description: None,
@@ -478,6 +483,7 @@ fn cross_currency_transfer_and_archive_reconcile_and_enforce_funds() {
                 name: "ABA KHR".to_string(),
                 account_type: "checking".to_string(),
                 storage_group: None,
+                custom_group_label: None,
                 currency: "KHR".to_string(),
                 nature: None,
                 description: None,
@@ -600,6 +606,7 @@ fn multi_currency_tag_analytics_and_custom_currency_work_without_raw_mixing() {
                 name: "USD Wallet".to_string(),
                 account_type: "cash".to_string(),
                 storage_group: None,
+                custom_group_label: None,
                 currency: "USD".to_string(),
                 nature: None,
                 description: None,
@@ -617,6 +624,7 @@ fn multi_currency_tag_analytics_and_custom_currency_work_without_raw_mixing() {
                 name: "JPY Travel Cash".to_string(),
                 account_type: "cash".to_string(),
                 storage_group: None,
+                custom_group_label: None,
                 currency: "JPY".to_string(),
                 nature: None,
                 description: None,

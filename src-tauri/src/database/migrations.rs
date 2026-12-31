@@ -30,6 +30,11 @@ const MIGRATIONS: &[Migration] = &[
         name: "0004_liability_direction",
         sql: include_str!("../../migrations/0004_liability_direction.sql"),
     },
+    Migration {
+        version: 5,
+        name: "0005_user_ux_upgrades",
+        sql: include_str!("../../migrations/0005_user_ux_upgrades.sql"),
+    },
 ];
 
 /// Ensure the migration tracking table exists and apply any pending migrations atomically.
