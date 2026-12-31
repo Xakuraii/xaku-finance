@@ -52,12 +52,18 @@ export const HeroThreeCanvas: React.FC = () => {
       refs.trendMat.opacity = isDark ? 0.92 : 0.78;
     }
     if (refs.coinMat) {
-      refs.coinMat.color.setHex(isDark ? 0xf0b90b : 0xca8a04);
-      refs.coinMat.emissive.setHex(isDark ? 0x713f12 : 0x422006);
+      refs.coinMat.color.setHex(isDark ? 0xf0b90b : 0xeab308);
+      refs.coinMat.emissive.setHex(isDark ? 0x713f12 : 0x78350f);
+      refs.coinMat.emissiveIntensity = isDark ? 0.4 : 0.3;
+      refs.coinMat.metalness = isDark ? 0.78 : 0.48;
+      refs.coinMat.roughness = isDark ? 0.22 : 0.28;
     }
     if (refs.rimMat) {
-      refs.rimMat.color.setHex(isDark ? 0xfef08a : 0x854d0e);
-      refs.rimMat.emissive.setHex(isDark ? 0xa16207 : 0x422006);
+      refs.rimMat.color.setHex(isDark ? 0xfef08a : 0xfde047);
+      refs.rimMat.emissive.setHex(isDark ? 0xa16207 : 0x854d0e);
+      refs.rimMat.emissiveIntensity = isDark ? 0.45 : 0.35;
+      refs.rimMat.metalness = isDark ? 0.85 : 0.52;
+      refs.rimMat.roughness = isDark ? 0.2 : 0.24;
     }
     if (refs.coreRingMat) {
       refs.coreRingMat.color.setHex(isDark ? 0xf0b90b : 0x8a6508);
@@ -113,21 +119,21 @@ export const HeroThreeCanvas: React.FC = () => {
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
-    camera.position.set(0.3, 1.35, 8.2);
-    camera.lookAt(1.65, 0.15, 0);
+    const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 100);
+    camera.position.set(0.2, 1.55, 7.6);
+    camera.lookAt(0, 1.05, 0);
 
-    const ambientLight = new THREE.AmbientLight(0xffffff, 1.15);
-    const keyLight = new THREE.DirectionalLight(0xfff4d4, 2.1);
+    const ambientLight = new THREE.AmbientLight(0xffffff, 1.2);
+    const keyLight = new THREE.DirectionalLight(0xfff4d4, 2.2);
     keyLight.position.set(4.5, 6.5, 5.2);
-    const rimLight = new THREE.DirectionalLight(0x34d399, 1.1);
+    const rimLight = new THREE.DirectionalLight(0x34d399, 1.15);
     rimLight.position.set(-4.0, 2.5, -3.5);
     scene.add(ambientLight, keyLight, rimLight);
 
     const isDarkInit = themeRef.current === "dark";
     const rig = new THREE.Group();
-    rig.position.set(2.05, -0.75, 0);
-    rig.rotation.y = -0.34;
+    rig.position.set(0, -0.45, 0);
+    rig.rotation.y = -0.32;
     scene.add(rig);
 
     const geometries: THREE.BufferGeometry[] = [];
@@ -234,11 +240,11 @@ export const HeroThreeCanvas: React.FC = () => {
     const coinDiscGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.08, 40);
     coinDiscGeo.rotateX(Math.PI / 2);
     const coinMat = new THREE.MeshStandardMaterial({
-      color: isDarkInit ? 0xf0b90b : 0xca8a04,
-      emissive: isDarkInit ? 0x713f12 : 0x422006,
-      emissiveIntensity: 0.4,
-      metalness: 0.78,
-      roughness: 0.22,
+      color: isDarkInit ? 0xf0b90b : 0xeab308,
+      emissive: isDarkInit ? 0x713f12 : 0x78350f,
+      emissiveIntensity: isDarkInit ? 0.4 : 0.3,
+      metalness: isDarkInit ? 0.78 : 0.48,
+      roughness: isDarkInit ? 0.22 : 0.28,
     });
     coinGroup.add(new THREE.Mesh(coinDiscGeo, coinMat));
     geometries.push(coinDiscGeo);
@@ -246,11 +252,11 @@ export const HeroThreeCanvas: React.FC = () => {
 
     const coinRimGeo = new THREE.TorusGeometry(0.41, 0.035, 16, 48);
     const rimMat = new THREE.MeshStandardMaterial({
-      color: isDarkInit ? 0xfef08a : 0x854d0e,
-      emissive: isDarkInit ? 0xa16207 : 0x422006,
-      emissiveIntensity: 0.45,
-      metalness: 0.85,
-      roughness: 0.2,
+      color: isDarkInit ? 0xfef08a : 0xfde047,
+      emissive: isDarkInit ? 0xa16207 : 0x854d0e,
+      emissiveIntensity: isDarkInit ? 0.45 : 0.35,
+      metalness: isDarkInit ? 0.85 : 0.52,
+      roughness: isDarkInit ? 0.2 : 0.24,
     });
     coinGroup.add(new THREE.Mesh(coinRimGeo, rimMat));
     geometries.push(coinRimGeo);
@@ -320,15 +326,9 @@ export const HeroThreeCanvas: React.FC = () => {
       camera.aspect = safeW / safeH;
       camera.updateProjectionMatrix();
       renderer.setSize(safeW, safeH, false);
-      if (safeW < 768) {
-        camera.lookAt(0, 0.85, 0);
-        rig.position.set(0.15, -0.45, 0);
-        rig.scale.setScalar(0.68);
-      } else {
-        camera.lookAt(0.45, 0.95, 0);
-        rig.position.set(2.15, -0.35, 0);
-        rig.scale.setScalar(1);
-      }
+      camera.lookAt(0, 1.1, 0);
+      rig.position.set(0, -0.45, 0);
+      rig.scale.setScalar(safeW < 380 ? 0.78 : safeW < 520 ? 0.9 : 1.0);
     };
     updateLayout(width, height);
 
@@ -400,13 +400,13 @@ export const HeroThreeCanvas: React.FC = () => {
     <div
       ref={hostRef}
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 overflow-hidden"
+      className="pointer-events-none relative h-full w-full overflow-hidden"
     >
       <div
-        className="absolute -right-24 -top-24 h-[480px] w-[480px] rounded-full opacity-25 blur-3xl dark:opacity-20"
+        className="absolute inset-0 m-auto h-[340px] w-[340px] rounded-full opacity-30 blur-3xl dark:opacity-25"
         style={{
           background:
-            "radial-gradient(circle, rgba(240,185,11,0.34) 0%, rgba(16,185,129,0.08) 52%, transparent 74%)",
+            "radial-gradient(circle, rgba(240,185,11,0.32) 0%, rgba(16,185,129,0.12) 48%, transparent 74%)",
         }}
       />
     </div>

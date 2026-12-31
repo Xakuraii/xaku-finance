@@ -68,7 +68,7 @@ export const WaterfallChart: React.FC<WaterfallChartProps> = ({
     };
   }, [steps]);
 
-  const PAD_L = 58;
+  const PAD_L = currencyMode === "KHR" || currency === "KHR" ? 76 : 58;
   const PAD_R = 16;
   const PAD_T = 18;
   const PAD_B = 34;
@@ -101,7 +101,7 @@ export const WaterfallChart: React.FC<WaterfallChartProps> = ({
         className={cn(
           "mb-2.5 min-h-[34px] flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border px-3 py-1.5 text-xs transition-colors",
           active
-            ? "border-[var(--chart-tooltip-border)] bg-[var(--chart-tooltip-bg)] text-[var(--chart-tooltip-text)]"
+            ? "border-[var(--accent-border)] bg-[var(--surface-raised)] text-[var(--text)]"
             : "border-[var(--border)] bg-[var(--surface-sunken)] text-[var(--text-muted)]"
         )}
       >
@@ -236,7 +236,7 @@ export const WaterfallChart: React.FC<WaterfallChartProps> = ({
                 fontSize="10"
                 fontFamily="var(--font-mono)"
               >
-                {formatCompactAxis(bar.value, currency)}
+                {formatCompactAxis(bar.value, currency, currencyMode, usdToKhrRate)}
               </text>
 
               <text

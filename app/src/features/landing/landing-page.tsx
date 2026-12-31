@@ -3,6 +3,8 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import {
+  ArrowLeftRight,
+  BookOpen,
   Check,
   CheckCircle2,
   Copy,
@@ -10,10 +12,12 @@ import {
   ExternalLink,
   Github,
   Lock,
+  PieChart,
+  PiggyBank,
+  ReceiptText,
   ShieldCheck,
-  Sparkles,
   Terminal,
-  TrendingUp,
+  Wallet,
 } from "lucide-react";
 import {
   CAPABILITY_PANELS,
@@ -128,9 +132,48 @@ const HERO_SPARK_KPIS = [
   {
     label: "Safe-to-Spend",
     usd: 852,
-    delta: "+$28.40 / d",
+    dailyUsd: 28.4,
     tone: "info" as const,
     values: [640, 710, 680, 790, 815, 852],
+  },
+];
+
+const REAL_WORKFLOWS = [
+  {
+    icon: Wallet,
+    title: "Money by real location",
+    detail:
+      "Track phone bank apps (ABA, Wing), physical cards, manual cash, and custom storage labels separately in USD and KHR.",
+  },
+  {
+    icon: ReceiptText,
+    title: "Clean splits & revision history",
+    detail:
+      "Expand split receipts inline with item notes, inspect before-and-after edits, and get strict warnings before deleting completed entries.",
+  },
+  {
+    icon: PieChart,
+    title: "Daily to yearly budgets",
+    detail:
+      "Set daily, weekly, monthly, yearly, or custom trip limits with optional automatic repeat and positive-only rollover.",
+  },
+  {
+    icon: PiggyBank,
+    title: "Piggy Bank, Promise & Bank Savings",
+    detail:
+      "Track cash piggy banks, shared-account promises, and bank savings with automatic fee percentages and lost-cash recording.",
+  },
+  {
+    icon: ArrowLeftRight,
+    title: "Two-way Borrow & Lend",
+    detail:
+      "Track money you borrowed and money friends owe you with a 0% friendly default, plus real cash-in return tracking.",
+  },
+  {
+    icon: BookOpen,
+    title: "Built-in English & Khmer guide",
+    detail:
+      "Searchable tab-by-tab documentation inside the app, rendered natively with Kantumruy Pro for Khmer reading.",
   },
 ];
 
@@ -192,30 +235,13 @@ export const LandingPage: React.FC = () => {
       }
       const mm = gsap.matchMedia();
       mm.add("(prefers-reduced-motion: no-preference)", () => {
-        // Choreographed Hero Entrance
-        gsap.from(".hero-stagger", {
-          y: 22,
+        gsap.from(".hero-entrance", {
+          y: 16,
           opacity: 0,
-          duration: 0.72,
-          stagger: 0.08,
+          duration: 0.65,
+          stagger: 0.07,
           ease: "power3.out",
           clearProps: "transform,opacity",
-        });
-
-        // Scroll-triggered section reveals
-        gsap.utils.toArray<HTMLElement>(".scroll-reveal").forEach((el) => {
-          gsap.from(el, {
-            y: 24,
-            opacity: 0,
-            duration: 0.65,
-            ease: "power3.out",
-            clearProps: "transform,opacity",
-            scrollTrigger: {
-              trigger: el,
-              start: "top 86%",
-              once: true,
-            },
-          });
         });
       });
 
@@ -238,106 +264,116 @@ export const LandingPage: React.FC = () => {
       <LandingHeader />
 
       <main>
-        {/* Hero Section with Interactive Three.js Architectural Vault Backdrop */}
-        <section className="relative overflow-hidden border-b border-[var(--border-subtle)] pt-14 pb-16 lg:pt-20 lg:pb-24">
-          <HeroThreeCanvas />
-
-          <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-10">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
-              <div className="lg:col-span-8 space-y-5">
-                <div className="hero-stagger inline-flex items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2.5 py-1 text-xs font-medium text-[var(--accent-text)]">
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>{t("Local-First Double-Entry Accounting · Windows Desktop")}</span>
+        {/* Hero — Open Editorial Split with Dedicated 3D Stage */}
+        <section className="relative border-b border-[var(--border-subtle)] pt-12 pb-12 lg:pt-16 lg:pb-16">
+          <div className="mx-auto max-w-6xl px-5 sm:px-8 space-y-12">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-6 items-center">
+              <div className="lg:col-span-7 space-y-6">
+                <div className="hero-entrance inline-flex items-center gap-2 text-xs font-medium text-[var(--text-muted)]">
+                  <span className="inline-block h-2 w-2 rounded-full bg-[var(--positive)]" />
+                  <span>{t("Offline desktop vault for Windows, USD and KHR")}</span>
                 </div>
 
-                <h1 className="hero-stagger font-display text-4xl sm:text-5xl lg:text-[54px] font-extrabold tracking-tight text-[var(--text)] leading-[1.06]">
+                <h1 className="hero-entrance font-display text-[2.5rem] sm:text-[3.25rem] lg:text-[3.75rem] font-extrabold tracking-[-0.03em] text-[var(--text)] leading-[1.03] max-w-[16ch]">
                   {t("Master your money. Own your financial future.")}
                 </h1>
 
-                <p className="hero-stagger max-w-2xl text-base sm:text-lg text-[var(--text-secondary)] leading-relaxed">
+                <p className="hero-entrance max-w-[54ch] text-base sm:text-[17px] text-[var(--text-secondary)] leading-relaxed">
                   {t(
-                    "A self-contained personal finance desktop vault powered by Rust and SQLCipher. Track multi-currency USD & KHR accounts in exact integer minor units, plan budgets with Safe-to-Spend pacing, and keep 100% of your financial ledger on your own hardware."
+                    "Track bank apps, physical cards, cash in hand, friendly loans, and savings goals inside one encrypted local ledger powered by Rust and SQLCipher."
                   )}
                 </p>
 
-                <div className="hero-stagger flex flex-wrap items-center gap-3 pt-1">
+                <div className="hero-entrance flex flex-wrap items-center gap-3 pt-1">
                   <a
                     href={activeInstaller.downloadUrl}
-                    className="inline-flex h-11 items-center gap-2 rounded-[var(--radius-md)] bg-[#F0B90B] px-5 text-sm font-semibold text-[#0B0E11] hover:bg-[#F5C52B] transition-colors shadow-xs"
+                    className="inline-flex h-11 items-center gap-2 rounded-full bg-[#F0B90B] px-6 text-sm font-semibold text-[#0B0E11] transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-[#F5C52B] active:scale-[0.97]"
                   >
                     <Download className="w-4 h-4 shrink-0" />
                     <span>{t("Download for Windows (v1.0.0)")}</span>
                   </a>
 
                   <a
-                    href={GITHUB_REPO_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex h-11 items-center gap-2 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--text)] hover:bg-[var(--surface-raised)] transition-colors"
+                    href="#analytics"
+                    className="inline-flex h-11 items-center gap-2 rounded-full border border-[var(--border)] bg-transparent px-5 text-sm font-medium text-[var(--text)] transition-[background-color,border-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-[var(--surface)] hover:border-[var(--border-strong)] active:scale-[0.97]"
                   >
-                    <Github className="w-4 h-4 shrink-0" />
-                    <span>{t("Explore Source")}</span>
+                    <span>{t("Try live preview")}</span>
                   </a>
 
                   <a
-                    href="#analytics"
-                    className="inline-flex h-11 items-center gap-1.5 px-3 text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text)] transition-colors"
+                    href={GITHUB_REPO_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-11 items-center gap-1.5 px-3 text-sm font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--text)]"
                   >
-                    <span>{t("See Analytics Showcase")}</span>
+                    <Github className="w-4 h-4 shrink-0" />
+                    <span>{t("Source")}</span>
                   </a>
                 </div>
               </div>
 
-              <div className="hero-stagger lg:col-span-4 rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)]/95 p-4 sm:p-5 space-y-3 shadow-[var(--shadow-sm)]">
-                <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                  {t("Architecture at a Glance")}
+              {/* Dedicated 3D Sculpture Stage — never overlaps headline text */}
+              <div className="hero-entrance lg:col-span-5 relative h-[300px] sm:h-[360px] lg:h-[420px] rounded-[28px] border border-[var(--border-subtle)] bg-[var(--surface-sunken)] overflow-hidden">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0"
+                  style={{
+                    background:
+                      "radial-gradient(circle at 50% 42%, rgba(240,185,11,0.10) 0%, transparent 62%)",
+                  }}
+                />
+                <HeroThreeCanvas />
+                <div className="pointer-events-none absolute bottom-4 left-5 right-5 flex items-center justify-between text-[11px] text-[var(--text-muted)]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <ShieldCheck className="w-3.5 h-3.5 text-[var(--positive)]" />
+                    {t("AES-256 SQLCipher")}
+                  </span>
+                  <span className="font-tabular">{t("Zero cloud servers")}</span>
                 </div>
-                <ul className="space-y-2.5 text-xs text-[var(--text-secondary)]">
-                  <li className="flex items-start gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-[var(--positive)] shrink-0 mt-0.5" />
-                    <span>{t("Integer minor-unit Rust ledger — zero floating-point drift")}</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-[var(--positive)] shrink-0 mt-0.5" />
-                    <span>{t("SQLCipher encrypted local storage + OS credential custody")}</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-[var(--positive)] shrink-0 mt-0.5" />
-                    <span>{t("Native USD & KHR workspaces with explicit FX rates")}</span>
-                  </li>
-                </ul>
               </div>
             </div>
 
-            {/* Animated Sparkline KPI Telemetry Strip */}
-            <div className="hero-stagger grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {HERO_SPARK_KPIS.map((kpi) => (
+            {/* Clean Open Hairline Telemetry Strip (no boxed card clutter) */}
+            <div className="hero-entrance grid grid-cols-2 lg:grid-cols-4 gap-y-8 border-t border-[var(--border-subtle)] pt-8 lg:divide-x lg:divide-[var(--border-subtle)]">
+              {HERO_SPARK_KPIS.map((kpi, idx) => (
                 <div
                   key={kpi.label}
-                  className="rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)]/92 p-4 space-y-2 shadow-[var(--shadow-sm)] transition-colors hover:border-[var(--border-strong)]"
+                  className={cn(
+                    "space-y-2",
+                    idx === 0 ? "lg:pr-7" : idx === 3 ? "lg:pl-7" : "lg:px-7"
+                  )}
                 >
-                  <div className="flex items-center justify-between gap-2 text-[11px]">
-                    <span className="font-medium text-[var(--text-muted)]">{t(kpi.label)}</span>
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="text-[var(--text-muted)]">{t(kpi.label)}</span>
                     <span
                       className={cn(
-                        "font-mono font-semibold px-1.5 py-0.5 rounded-[var(--radius-sm)]",
+                        "font-tabular text-[11px] font-semibold",
                         kpi.tone === "negative"
-                          ? "bg-[var(--negative-bg)] text-[var(--negative)]"
+                          ? "text-[var(--negative)]"
                           : kpi.tone === "accent"
-                          ? "bg-[var(--accent-subtle)] text-[var(--accent-text)]"
-                          : "bg-[var(--positive-bg)] text-[var(--positive)]"
+                          ? "text-[var(--accent-text)]"
+                          : "text-[var(--positive)]"
                       )}
                     >
-                      {kpi.delta}
+                      {"dailyUsd" in kpi && typeof kpi.dailyUsd === "number"
+                        ? `+${formatChartValue(kpi.dailyUsd, "USD", sampleCurrencyMode, SAMPLE_FX_RATE)}/d`
+                        : kpi.delta}
                     </span>
                   </div>
-                  <div className="font-tabular text-lg font-bold text-[var(--text)]">
-                    {formatChartValue(kpi.usd, "USD", sampleCurrencyMode, SAMPLE_FX_RATE)}
+                  <div>
+                    <div className="font-tabular text-2xl font-bold tracking-tight text-[var(--text)]">
+                      {formatChartValue(kpi.usd, "USD", sampleCurrencyMode, SAMPLE_FX_RATE)}
+                    </div>
+                    {sampleCurrencyMode === "BOTH" && (
+                      <div className="font-tabular text-xs text-[var(--text-muted)] mt-0.5">
+                        {formatChartValue(kpi.usd, "USD", "KHR", SAMPLE_FX_RATE)}
+                      </div>
+                    )}
                   </div>
                   <KpiSparkline
                     values={kpi.values}
                     tone={kpi.tone}
-                    height={32}
+                    height={30}
                     ariaLabel={t("{label} sample sparkline", { label: t(kpi.label) })}
                   />
                 </div>
@@ -346,113 +382,60 @@ export const LandingPage: React.FC = () => {
           </div>
         </section>
 
-        {/* Architecture & Editorial Story Contrast */}
-        <section id="architecture" className="py-16 lg:py-20 border-b border-[var(--border-subtle)]">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-10">
-            <div className="scroll-reveal max-w-2xl space-y-2">
-              <div className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-text)]">
-                {t("Why Local-First Double-Entry")}
-              </div>
-              <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)]">
-                {t("Engineered to eliminate subscription clutter and spreadsheet drift")}
-              </h2>
-              <p className="text-sm text-[var(--text-muted)] leading-relaxed">
-                {t(
-                  "Instead of sync brittle bank scrapers or fragile spreadsheets, XakuFinance anchors your finances in an auditable offline database."
-                )}
-              </p>
-            </div>
-
-            <div className="scroll-reveal rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] divide-y divide-[var(--border-subtle)] overflow-hidden">
-              {STORY_CONTRASTS.map((item) => (
-                <div
-                  key={item.problemTitle}
-                  className="grid grid-cols-1 md:grid-cols-12 gap-4 p-5 sm:p-6 items-start"
-                >
-                  <div className="md:col-span-5 space-y-1">
-                    <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--negative)]">
-                      {t("Common Friction")}
-                    </div>
-                    <h3 className="text-sm font-semibold text-[var(--text)]">
-                      {t(item.problemTitle)}
-                    </h3>
-                    <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                      {t(item.problemCopy)}
-                    </p>
-                  </div>
-
-                  <div
-                    aria-hidden="true"
-                    className="hidden md:flex md:col-span-1 justify-center pt-4 text-[var(--border-strong)] font-mono"
-                  >
-                    →
-                  </div>
-
-                  <div className="md:col-span-6 space-y-1 md:border-l md:border-[var(--border-subtle)] md:pl-6">
-                    <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--positive)]">
-                      {t("XakuFinance Approach")}
-                    </div>
-                    <h3 className="text-sm font-semibold text-[var(--text)]">
-                      {t(item.solutionTitle)}
-                    </h3>
-                    <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                      {t(item.solutionCopy)}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Live Animated Analytics Showcase */}
+        {/* Live Interactive Analytics Showcase — Flagship Open Workspace */}
         <section
           id="analytics"
-          className="py-16 lg:py-20 border-b border-[var(--border-subtle)] bg-[var(--surface-sunken)]"
+          className="py-20 lg:py-24 border-b border-[var(--border-subtle)] bg-[var(--surface-sunken)]"
         >
-          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-8">
-            <div className="scroll-reveal flex flex-wrap items-end justify-between gap-4">
-              <div className="max-w-2xl space-y-2">
-                <div className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-text)]">
-                  {t("Interactive Financial Visualization")}
-                </div>
-                <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)]">
-                  {t("Clarity built directly from double-entry journal postings")}
+          <div className="mx-auto max-w-6xl px-5 sm:px-8 space-y-10">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+              <div className="max-w-xl space-y-3">
+                <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[var(--text)] leading-[1.1]">
+                  {t("See your cash flow clearly in dollars and riel")}
                 </h2>
-                <p className="text-sm text-[var(--text-muted)] leading-relaxed">
+                <p className="text-sm sm:text-[15px] text-[var(--text-muted)] leading-relaxed">
                   {t(
-                    "Switch display currencies or cash-flow series below to inspect how XakuFinance visualizes balances, forecasts, and expense share without losing precision."
+                    "Switch currencies or click cash flow totals below. Every chart runs directly off balanced journal postings inside the desktop app."
                   )}
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
-                <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--info-border)] bg-[var(--info-bg)] px-2.5 py-1 text-[11px] font-semibold text-[var(--info)]">
-                  {t("Sample demonstration data")}
+                <span className="text-xs font-medium text-[var(--text-muted)]">
+                  {t("Sample data")}
                 </span>
                 <SegmentedControl
                   ariaLabel={t("Showcase currency display mode")}
                   options={localizedCurrencyOptions}
                   value={sampleCurrencyMode}
                   onChange={setSampleCurrencyMode}
-                  size="xs"
+                  size="sm"
                 />
               </div>
             </div>
 
-            <div className="scroll-reveal grid grid-cols-1 lg:grid-cols-12 gap-5">
-              {/* Primary Hero Area + Backdrop Bar Trend */}
-              <div className="lg:col-span-6 rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
-                <div className="flex items-center justify-between gap-2">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              {/* Full-width primary Net Worth canvas */}
+              <div className="lg:col-span-12 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-7 space-y-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <div>
-                    <h3 className="text-sm font-semibold text-[var(--text)]">
+                    <h3 className="text-[15px] font-semibold text-[var(--text)]">
                       {t("Net Worth History & Estimate")}
                     </h3>
-                    <p className="text-xs text-[var(--text-muted)]">
-                      {t("Solid ledger snapshots over backdrop volume bars + dashed continuation")}
+                    <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                      {t("Monthly snapshots over volume bars with dashed continuation")}
                     </p>
                   </div>
-                  <TrendingUp className="w-4 h-4 text-[var(--accent-text)] shrink-0" />
+                  <div className="text-right">
+                    <div className="font-tabular text-xl font-bold text-[var(--text)]">
+                      {formatChartValue(12850, "USD", sampleCurrencyMode, SAMPLE_FX_RATE)}
+                    </div>
+                    {sampleCurrencyMode === "BOTH" && (
+                      <div className="font-tabular text-xs text-[var(--text-muted)]">
+                        {formatChartValue(12850, "USD", "KHR", SAMPLE_FX_RATE)}
+                      </div>
+                    )}
+                  </div>
                 </div>
                 <FinancialLineAreaChart
                   labels={localizedNetWorthLabels}
@@ -476,20 +459,20 @@ export const LandingPage: React.FC = () => {
                   currency="USD"
                   currencyMode={sampleCurrencyMode}
                   usdToKhrRate={SAMPLE_FX_RATE}
-                  height={232}
+                  height={240}
                   ariaLabel={t("Sample net worth history and estimated continuation chart")}
                   formatLabel={(raw) => raw}
                 />
               </div>
 
-              {/* Interactive Cash Flow Forecast Columns (Ref 2 pattern) */}
-              <div className="lg:col-span-6 rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
+              {/* Asymmetric Cash Flow (7) + Expense Donut (5) */}
+              <div className="lg:col-span-7 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4">
                 <div>
-                  <h3 className="text-sm font-semibold text-[var(--text)]">
+                  <h3 className="text-[15px] font-semibold text-[var(--text)]">
                     {t("Cash Flow Period Breakdown")}
                   </h3>
-                  <p className="text-xs text-[var(--text-muted)]">
-                    {t("Select Total income, Total expenses, or Net cash flow to re-animate columns")}
+                  <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                    {t("Switch between income, expenses, and net cash flow")}
                   </p>
                 </div>
                 <CashFlowForecastChart
@@ -500,86 +483,110 @@ export const LandingPage: React.FC = () => {
                   currency="USD"
                   currencyMode={sampleCurrencyMode}
                   usdToKhrRate={SAMPLE_FX_RATE}
-                  height={208}
+                  height={224}
                   ariaLabel={t("Sample interactive cash flow period chart")}
                 />
               </div>
 
-              {/* Expense Composition Donut + Safe-to-Spend Waterfall */}
-              <div className="lg:col-span-6 rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
+              <div className="lg:col-span-5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 flex flex-col justify-between gap-5">
                 <div>
-                  <h3 className="text-sm font-semibold text-[var(--text)]">
+                  <h3 className="text-[15px] font-semibold text-[var(--text)]">
                     {t("Spending Breakdown Composition")}
                   </h3>
-                  <p className="text-xs text-[var(--text-muted)]">
-                    {t("Hover or focus any arc or category pill to isolate category spend")}
+                  <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                    {t("Hover a slice or row to highlight that category")}
                   </p>
                 </div>
-                <div className="flex flex-col sm:flex-row items-center gap-6">
+                <div className="flex justify-center">
                   <FinancialDonutChart
                     items={localizedExpenseSlices}
                     centerTitle={t("Monthly Total")}
                     centerValue={formatChartValue(2340, "USD", sampleCurrencyMode, SAMPLE_FX_RATE)}
-                    centerSubtext={t("4 categories")}
+                    centerSubtext={
+                      sampleCurrencyMode === "BOTH"
+                        ? formatChartValue(2340, "USD", "KHR", SAMPLE_FX_RATE)
+                        : t("4 categories")
+                    }
                     highlightedKey={highlightedCategory}
                     onHighlightKey={setHighlightedCategory}
-                    size={172}
+                    size={168}
                     ariaLabel={t("Sample spending composition donut chart")}
                   />
-                  <div className="grid grid-cols-1 gap-2 flex-1 w-full">
-                    {localizedExpenseSlices.map((slice) => {
-                      const active = highlightedCategory === slice.key;
-                      return (
-                        <button
-                          key={slice.key}
-                          type="button"
-                          onMouseEnter={() => setHighlightedCategory(slice.key)}
-                          onMouseLeave={() => setHighlightedCategory(null)}
-                          className={cn(
-                            "flex items-center justify-between gap-3 rounded-[var(--radius-md)] border px-3 py-2 text-xs transition-colors cursor-pointer text-left",
-                            active
-                              ? "border-[var(--accent-border)] bg-[var(--surface-raised)]"
-                              : "border-[var(--border-subtle)] bg-[var(--surface-sunken)] hover:border-[var(--border)]"
+                </div>
+                <div className="divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]">
+                  {localizedExpenseSlices.map((slice) => {
+                    const active = highlightedCategory === slice.key;
+                    return (
+                      <button
+                        key={slice.key}
+                        type="button"
+                        onMouseEnter={() => setHighlightedCategory(slice.key)}
+                        onMouseLeave={() => setHighlightedCategory(null)}
+                        className={cn(
+                          "flex w-full items-center justify-between gap-3 py-2.5 px-1 text-xs transition-colors cursor-pointer text-left",
+                          active ? "text-[var(--text)]" : "text-[var(--text-secondary)]"
+                        )}
+                      >
+                        <span className="flex items-center gap-2 min-w-0">
+                          <span
+                            aria-hidden="true"
+                            className={cn(
+                              "h-2 w-2 rounded-full shrink-0 transition-transform duration-150",
+                              active && "scale-125"
+                            )}
+                            style={{ backgroundColor: slice.color }}
+                          />
+                          <span className={cn("truncate", active && "font-semibold")}>
+                            {slice.label}
+                          </span>
+                        </span>
+                        <span className="text-right shrink-0">
+                          <span className="font-tabular font-semibold text-[var(--text)]">
+                            {slice.displayValue}
+                            <span className="ml-1.5 text-[11px] font-normal text-[var(--text-muted)]">
+                              {slice.percentage.toFixed(0)}%
+                            </span>
+                          </span>
+                          {sampleCurrencyMode === "BOTH" && (
+                            <span className="block font-tabular text-[10px] text-[var(--text-muted)]">
+                              {formatChartValue(slice.value, "USD", "KHR", SAMPLE_FX_RATE)}
+                            </span>
                           )}
-                        >
-                          <span className="flex items-center gap-2 min-w-0">
-                            <span
-                              aria-hidden="true"
-                              className="h-2.5 w-2.5 rounded-full shrink-0"
-                              style={{ backgroundColor: slice.color }}
-                            />
-                            <span className="font-medium text-[var(--text)] truncate">
-                              {slice.label}
-                            </span>
-                          </span>
-                          <span className="font-tabular font-semibold text-[var(--text)] shrink-0">
-                            {slice.displayValue}{" "}
-                            <span className="text-[11px] font-normal text-[var(--text-muted)]">
-                              ({slice.percentage.toFixed(0)}%)
-                            </span>
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
-              <div className="lg:col-span-6 rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
-                <div>
-                  <h3 className="text-sm font-semibold text-[var(--text)]">
-                    {t("Safe-to-Spend Waterfall Bridge")}
-                  </h3>
-                  <p className="text-xs text-[var(--text-muted)]">
-                    {t("Deducts fixed commitments & goal earmarks before computing daily headroom")}
-                  </p>
+              {/* Clean full-width Safe-to-Spend Waterfall */}
+              <div className="lg:col-span-12 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <div>
+                    <h3 className="text-[15px] font-semibold text-[var(--text)]">
+                      {t("Safe-to-Spend Waterfall Bridge")}
+                    </h3>
+                    <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                      {t("Subtracts upcoming bills and goal earmarks before showing what is left to spend")}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <span className="font-tabular text-sm font-semibold text-[var(--positive)]">
+                      {formatChartValue(852, "USD", sampleCurrencyMode, SAMPLE_FX_RATE)} {t("available")}
+                    </span>
+                    {sampleCurrencyMode === "BOTH" && (
+                      <span className="block font-tabular text-[11px] text-[var(--text-muted)]">
+                        {formatChartValue(852, "USD", "KHR", SAMPLE_FX_RATE)}
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <WaterfallChart
                   steps={localizedWaterfallSteps}
                   currency="USD"
                   currencyMode={sampleCurrencyMode}
                   usdToKhrRate={SAMPLE_FX_RATE}
-                  height={210}
+                  height={200}
                   ariaLabel={t("Sample safe to spend waterfall calculation chart")}
                 />
               </div>
@@ -587,87 +594,153 @@ export const LandingPage: React.FC = () => {
           </div>
         </section>
 
-        {/* Capabilities Showcase */}
-        <section id="capabilities" className="py-16 lg:py-20 border-b border-[var(--border-subtle)]">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-8">
-            <div className="scroll-reveal max-w-2xl space-y-2">
-              <div className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-text)]">
-                {t("Core Capabilities")}
-              </div>
-              <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)]">
-                {t("Every workflow in one cohesive offline desk")}
+        {/* Built for Real Daily Money — Open 2-column Hairline Grid */}
+        <section className="py-20 lg:py-24 border-b border-[var(--border-subtle)]">
+          <div className="mx-auto max-w-6xl px-5 sm:px-8 space-y-12">
+            <div className="max-w-xl space-y-3">
+              <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[var(--text)] leading-[1.1]">
+                {t("Built around how you actually keep and share money")}
+              </h2>
+              <p className="text-sm sm:text-[15px] text-[var(--text-muted)] leading-relaxed">
+                {t(
+                  "No bank-linking guesswork or forced loan jargon. Every screen matches real everyday habits."
+                )}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-10 border-t border-[var(--border-subtle)] pt-10">
+              {REAL_WORKFLOWS.map((wf) => {
+                const Icon = wf.icon;
+                return (
+                  <div key={wf.title} className="space-y-3">
+                    <div className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--accent-text)]">
+                      <Icon className="w-4 h-4" />
+                    </div>
+                    <h3 className="text-[15px] font-semibold text-[var(--text)]">
+                      {t(wf.title)}
+                    </h3>
+                    <p className="text-sm text-[var(--text-muted)] leading-relaxed">
+                      {t(wf.detail)}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* Why Local-First — Clean Editorial Contrast Ledger */}
+        <section id="architecture" className="py-20 lg:py-24 border-b border-[var(--border-subtle)] bg-[var(--surface-sunken)]">
+          <div className="mx-auto max-w-6xl px-5 sm:px-8 space-y-10">
+            <div className="max-w-xl space-y-3">
+              <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[var(--text)] leading-[1.1]">
+                {t("Built to replace subscriptions and fragile spreadsheets")}
               </h2>
             </div>
 
-            <div
-              role="tablist"
-              aria-label={t("XakuFinance core capabilities")}
-              className="scroll-reveal flex flex-wrap gap-2"
-            >
-              {CAPABILITY_PANELS.map((panel) => {
-                const selected = panel.id === selectedCapability;
-                return (
-                  <button
-                    key={panel.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={selected}
-                    onClick={() => setSelectedCapability(panel.id)}
-                    className={cn(
-                      "rounded-[var(--radius-md)] border px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer",
-                      selected
-                        ? "border-[#F0B90B] bg-[#F0B90B] text-[#0B0E11]"
-                        : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:bg-[var(--surface-raised)] hover:text-[var(--text)]"
-                    )}
-                  >
-                    {t(panel.label)}
-                  </button>
-                );
-              })}
+            <div className="border-t border-[var(--border)] divide-y divide-[var(--border-subtle)]">
+              {STORY_CONTRASTS.map((item) => (
+                <div
+                  key={item.problemTitle}
+                  className="grid grid-cols-1 md:grid-cols-12 gap-6 py-8 items-start"
+                >
+                  <div className="md:col-span-5 space-y-1.5">
+                    <h3 className="text-[15px] font-semibold text-[var(--text-muted)]">
+                      {t(item.problemTitle)}
+                    </h3>
+                    <p className="text-sm text-[var(--text-muted)]/90 leading-relaxed">
+                      {t(item.problemCopy)}
+                    </p>
+                  </div>
+                  <div className="md:col-span-7 md:pl-10 space-y-1.5 md:border-l md:border-[var(--border-subtle)]">
+                    <h3 className="text-[15px] font-semibold text-[var(--text)] flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-[var(--positive)] shrink-0" />
+                      <span>{t(item.solutionTitle)}</span>
+                    </h3>
+                    <p className="text-sm text-[var(--text-secondary)] leading-relaxed pl-6">
+                      {t(item.solutionCopy)}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Core Capabilities — Interactive Proof Ledger */}
+        <section id="capabilities" className="py-20 lg:py-24 border-b border-[var(--border-subtle)]">
+          <div className="mx-auto max-w-6xl px-5 sm:px-8 space-y-10">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+              <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[var(--text)] leading-[1.1] max-w-lg">
+                {t("Every guarantee proven in code")}
+              </h2>
+
+              <div
+                role="tablist"
+                aria-label={t("XakuFinance core capabilities")}
+                className="flex flex-wrap gap-2"
+              >
+                {CAPABILITY_PANELS.map((panel) => {
+                  const selected = panel.id === selectedCapability;
+                  return (
+                    <button
+                      key={panel.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      onClick={() => setSelectedCapability(panel.id)}
+                      className={cn(
+                        "rounded-full border px-4 py-1.5 text-xs font-semibold transition-[background-color,border-color,color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] cursor-pointer",
+                        selected
+                          ? "border-[#F0B90B] bg-[#F0B90B] text-[#0B0E11]"
+                          : "border-[var(--border)] bg-transparent text-[var(--text-secondary)] hover:bg-[var(--surface)] hover:text-[var(--text)]"
+                      )}
+                    >
+                      {t(panel.label)}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <div
               role="tabpanel"
-              className="scroll-reveal grid grid-cols-1 lg:grid-cols-12 gap-6 rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] p-6"
+              className="grid grid-cols-1 lg:grid-cols-12 gap-10 border-t border-[var(--border)] pt-10 items-start"
             >
-              <div className="lg:col-span-7 space-y-4">
-                <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent-text)]">
-                  <Sparkles className="w-3 h-3" />
-                  {t(activePanel.shortTag)}
-                </span>
-                <h3 className="font-display text-xl sm:text-2xl font-bold text-[var(--text)]">
+              <div className="lg:col-span-6 space-y-5">
+                <h3 className="font-display text-2xl sm:text-[1.75rem] font-bold tracking-[-0.02em] text-[var(--text)] leading-[1.2]">
                   {t(activePanel.headline)}
                 </h3>
-                <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
+                <p className="text-sm sm:text-[15px] text-[var(--text-secondary)] leading-relaxed">
                   {t(activePanel.summary)}
                 </p>
-                <ul className="space-y-2.5 pt-1">
+                <ul className="space-y-3 pt-1">
                   {activePanel.bullets.map((bullet) => (
                     <li
                       key={bullet}
-                      className="flex items-start gap-2.5 text-xs sm:text-[13px] text-[var(--text-secondary)]"
+                      className="flex items-start gap-2.5 text-sm text-[var(--text-secondary)]"
                     >
-                      <CheckCircle2 className="w-4 h-4 text-[var(--positive)] shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-4 h-4 text-[var(--positive)] shrink-0 mt-1" />
                       <span>{t(bullet)}</span>
                     </li>
                   ))}
                 </ul>
               </div>
 
-              <div className="lg:col-span-5 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface-raised)] p-5 space-y-3">
-                <div className="text-xs font-semibold text-[var(--text)] border-b border-[var(--border-subtle)] pb-2.5">
+              <div className="lg:col-span-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
+                <div className="px-5 py-3.5 text-xs font-semibold text-[var(--text)] border-b border-[var(--border-subtle)] bg-[var(--surface-raised)]">
                   {t(activePanel.proofTitle)}
                 </div>
-                <div className="space-y-2.5">
+                <div className="divide-y divide-[var(--border-subtle)]">
                   {activePanel.proofRows.map((row) => (
                     <div
                       key={row.label}
-                      className="flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface)] px-3 py-2.5 text-xs"
+                      className="flex items-center justify-between gap-4 px-5 py-3.5 text-xs sm:text-[13px]"
                     >
                       <span className="text-[var(--text-muted)]">{t(row.label)}</span>
                       <span
                         className={cn(
-                          "font-mono font-semibold text-right",
+                          "font-tabular font-semibold text-right",
                           row.tone === "positive"
                             ? "text-[var(--positive)]"
                             : row.tone === "accent"
@@ -685,201 +758,186 @@ export const LandingPage: React.FC = () => {
           </div>
         </section>
 
-        {/* Security & Data Protection */}
+        {/* Security & Local Custody */}
         <section
           id="security"
           aria-labelledby="security-heading"
-          className="py-16 lg:py-20 border-b border-[var(--border-subtle)] bg-[var(--surface-sunken)]"
+          className="py-20 lg:py-24 border-b border-[var(--border-subtle)] bg-[var(--surface-sunken)]"
         >
-          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-8">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-              <div className="scroll-reveal lg:col-span-5 space-y-3">
-                <div className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-text)]">
-                  {t("Security & Local Custody")}
-                </div>
-                <h2
-                  id="security-heading"
-                  className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)]"
-                >
-                  {t("Defense-in-depth local privacy with strict storage boundaries")}
-                </h2>
-                <p className="text-sm text-[var(--text-muted)] leading-relaxed">
+          <div className="mx-auto max-w-6xl px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+            <div className="lg:col-span-5 space-y-5">
+              <h2
+                id="security-heading"
+                className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[var(--text)] leading-[1.1]"
+              >
+                {t("Your financial life stays on your computer")}
+              </h2>
+              <p className="text-sm sm:text-[15px] text-[var(--text-muted)] leading-relaxed">
+                {t(
+                  "Encrypted on disk with SQLCipher 4 and unlocked by Windows Credential Manager. No accounts, no telemetry, no remote servers."
+                )}
+              </p>
+              <div className="pt-2 flex items-start gap-3 text-xs text-[var(--text-secondary)] border-t border-[var(--border-subtle)]">
+                <Lock className="w-4 h-4 text-[var(--positive)] shrink-0 mt-0.5" />
+                <p className="leading-relaxed">
                   {t(
-                    "Built on an encrypted SQLCipher local vault with native Windows key custody and no background web servers, cloud sync, or third-party bank scrapers."
+                    "Zero outbound telemetry, analytics beacons, or external asset CDNs. All fonts, icons, and ledger queries execute strictly offline."
                   )}
                 </p>
+              </div>
+            </div>
 
-                <div className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-4 space-y-2 text-xs">
-                  <div className="flex items-center gap-2 font-semibold text-[var(--text)]">
-                    <Lock className="w-4 h-4 text-[var(--positive)]" />
-                    {t("Strict Content Security Policy")}
+            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-8">
+              {SECURITY_GUARANTEES.map((item) => (
+                <article
+                  key={item.title}
+                  className="space-y-2 border-t border-[var(--border)] pt-5"
+                >
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <ShieldCheck className="w-4 h-4 text-[var(--positive)] shrink-0" aria-hidden="true" />
+                    <span className="font-medium text-[var(--accent-text)]">
+                      {t(item.badge)}
+                    </span>
                   </div>
-                  <p className="text-[var(--text-muted)] leading-relaxed">
-                    {t(
-                      "Zero outbound telemetry, analytics beacons, or external asset CDNs. All fonts, icons, and ledger queries execute strictly offline on your workstation."
-                    )}
+                  <h3 className="text-[15px] font-semibold text-[var(--text)]">
+                    {t(item.title)}
+                  </h3>
+                  <p className="text-xs sm:text-[13px] text-[var(--text-muted)] leading-relaxed">
+                    {t(item.detail)}
                   </p>
-                </div>
-              </div>
-
-              <div className="scroll-reveal lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {SECURITY_GUARANTEES.map((item) => (
-                  <article
-                    key={item.title}
-                    className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 space-y-2.5 flex flex-col justify-between"
-                  >
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="inline-flex h-7 w-7 items-center justify-center rounded-[var(--radius-md)] border border-[var(--positive-border)] bg-[var(--positive-bg)] text-[var(--positive)]">
-                          <ShieldCheck className="w-4 h-4" aria-hidden="true" />
-                        </span>
-                        <span className="rounded-[var(--radius-sm)] border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-mono font-semibold text-[var(--accent-text)]">
-                          {t(item.badge)}
-                        </span>
-                      </div>
-                      <h3 className="text-sm font-semibold text-[var(--text)]">{t(item.title)}</h3>
-                    </div>
-                    <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                      {t(item.detail)}
-                    </p>
-                  </article>
-                ))}
-              </div>
+                </article>
+              ))}
             </div>
           </div>
         </section>
 
         {/* Download & Installer Verification */}
-        <section id="download" className="py-16 lg:py-20">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-8">
-            <div className="scroll-reveal grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-              <div className="lg:col-span-5 space-y-4">
-                <div className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-text)]">
-                  {t("Open-Source Release · v1.0.0")}
-                </div>
-                <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)]">
-                  {t("Download XakuFinance for Windows")}
-                </h2>
-                <p className="text-sm text-[var(--text-muted)] leading-relaxed">
-                  {t(
-                    "Verify installer integrity locally via PowerShell before launching your encrypted vault. Source code and build manifests are open for inspection on GitHub."
-                  )}
-                </p>
+        <section id="download" className="py-20 lg:py-24">
+          <div className="mx-auto max-w-6xl px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+            <div className="lg:col-span-5 space-y-5">
+              <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[var(--text)] leading-[1.1]">
+                {t("Download XakuFinance for Windows")}
+              </h2>
+              <p className="text-sm sm:text-[15px] text-[var(--text-muted)] leading-relaxed">
+                {t(
+                  "Open-source v1.0.0 release. Fresh installs start with a clean private vault separate from development data."
+                )}
+              </p>
 
-                <div className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-4 space-y-2 text-xs">
-                  <div className="flex items-center gap-2 font-semibold text-[var(--text)]">
-                    <Terminal className="w-3.5 h-3.5 text-[var(--accent-text)]" />
-                    {t("PowerShell Checksum Verification")}
-                  </div>
-                  <pre className="overflow-x-auto rounded-[var(--radius-sm)] bg-[var(--surface-sunken)] border border-[var(--border-subtle)] p-2.5 font-mono text-[11px] text-[var(--text-secondary)]">
-                    Get-FileHash .\{activeInstaller.filename} -Algorithm SHA256
-                  </pre>
+              <div className="space-y-2 pt-2">
+                <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text)]">
+                  <Terminal className="w-3.5 h-3.5 text-[var(--accent-text)]" />
+                  {t("Verify checksum with PowerShell")}
                 </div>
-
-                <div className="flex flex-wrap gap-3 text-xs">
-                  <a
-                    href={GITHUB_RELEASE_TAG_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 font-medium text-[var(--accent-text)] hover:underline"
-                  >
-                    <span>{t("Release Notes v1.0.0")}</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
-                  <a
-                    href={GITHUB_RELEASES_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 font-medium text-[var(--text-muted)] hover:text-[var(--text)] hover:underline"
-                  >
-                    <span>{t("All GitHub Releases")}</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
-                </div>
+                <pre className="whitespace-pre-wrap break-words rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)] px-4 py-3 font-mono text-[11px] leading-relaxed text-[var(--text-secondary)]">
+                  Get-FileHash .\{activeInstaller.filename} -Algorithm SHA256
+                </pre>
               </div>
 
-              <div className="lg:col-span-7 rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] p-6 space-y-5">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {WINDOWS_INSTALLERS.map((art) => {
-                    const active = art.id === selectedInstallerId;
-                    return (
-                      <button
-                        key={art.id}
-                        type="button"
-                        onClick={() => setSelectedInstallerId(art.id)}
-                        aria-pressed={active}
-                        className={cn(
-                          "rounded-[var(--radius-lg)] border p-3.5 text-left transition-colors cursor-pointer",
-                          active
-                            ? "border-[#F0B90B] bg-[var(--accent-soft)]"
-                            : "border-[var(--border)] bg-[var(--surface-raised)] hover:border-[var(--border-strong)]"
-                        )}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-semibold text-[var(--text)]">
-                            {t(art.name)}
-                          </span>
-                          <span className="text-[11px] font-mono text-[var(--text-muted)]">
-                            {art.size}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-[11px] text-[var(--text-muted)]">
-                          {t(art.subtitle)}
-                        </p>
-                      </button>
-                    );
-                  })}
-                </div>
+              <div className="flex flex-wrap gap-4 text-xs pt-1">
+                <a
+                  href={GITHUB_RELEASE_TAG_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 font-medium text-[var(--accent-text)] hover:underline"
+                >
+                  <span>{t("Release Notes v1.0.0")}</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+                <a
+                  href={GITHUB_RELEASES_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 font-medium text-[var(--text-muted)] hover:text-[var(--text)] hover:underline"
+                >
+                  <span>{t("All GitHub Releases")}</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
+            </div>
 
-                <div className="rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-raised)] p-4 space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="font-mono font-semibold text-[var(--text)]">
-                      {activeInstaller.filename}
-                    </span>
-                    <span className="text-[var(--text-muted)]">{t(activeInstaller.notes)}</span>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[11px]">
-                    <span className="font-mono text-[var(--text-muted)] truncate">
-                      SHA-256: {activeInstaller.sha256}
-                    </span>
+            <div className="lg:col-span-7 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-7 space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {WINDOWS_INSTALLERS.map((art) => {
+                  const active = art.id === selectedInstallerId;
+                  return (
                     <button
+                      key={art.id}
                       type="button"
-                      onClick={handleCopySha}
-                      aria-label={t("Copy SHA-256 checksum")}
-                      className="inline-flex items-center gap-1 shrink-0 text-[var(--accent-text)] hover:underline cursor-pointer"
-                    >
-                      {copiedSha ? (
-                        <>
-                          <Check className="w-3.5 h-3.5" />
-                          <span>{t("Copied")}</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-3.5 h-3.5" />
-                          <span>{t("Copy")}</span>
-                        </>
+                      onClick={() => setSelectedInstallerId(art.id)}
+                      aria-pressed={active}
+                      className={cn(
+                        "rounded-xl border p-4 text-left transition-[background-color,border-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.98] cursor-pointer",
+                        active
+                          ? "border-[#F0B90B] bg-[var(--accent-soft)]"
+                          : "border-[var(--border)] bg-[var(--surface-raised)] hover:border-[var(--border-strong)]"
                       )}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-[var(--text)]">
+                          {t(art.name)}
+                        </span>
+                        <span className="text-[11px] font-tabular text-[var(--text-muted)]">
+                          {art.size}
+                        </span>
+                      </div>
+                      <p className="mt-1.5 text-[11px] text-[var(--text-muted)] leading-relaxed">
+                        {t(art.subtitle)}
+                      </p>
                     </button>
-                  </div>
+                  );
+                })}
+              </div>
 
-                  <a
-                    href={activeInstaller.downloadUrl}
-                    className="flex h-11 w-full items-center justify-center gap-2 rounded-[var(--radius-md)] bg-[#F0B90B] text-sm font-semibold text-[#0B0E11] hover:bg-[#F5C52B] transition-colors"
-                  >
-                    <Download className="w-4 h-4" />
-                    <span>{t("Download {filename}", { filename: activeInstaller.filename })}</span>
-                  </a>
+              <div className="space-y-4 border-t border-[var(--border-subtle)] pt-5">
+                <div className="space-y-1 text-xs">
+                  <div className="font-mono font-semibold text-[var(--text)]">
+                    {activeInstaller.filename}
+                  </div>
+                  <p className="text-[var(--text-muted)] leading-relaxed">
+                    {t(activeInstaller.notes)}
+                  </p>
                 </div>
+
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-sunken)] px-3.5 py-2.5 text-[11px]">
+                  <span className="font-mono text-[var(--text-muted)] truncate">
+                    SHA-256: {activeInstaller.sha256}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleCopySha}
+                    aria-label={t("Copy SHA-256 checksum")}
+                    className="inline-flex items-center gap-1 shrink-0 font-medium text-[var(--accent-text)] hover:underline cursor-pointer"
+                  >
+                    {copiedSha ? (
+                      <>
+                        <Check className="w-3.5 h-3.5" />
+                        <span>{t("Copied")}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>{t("Copy")}</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                <a
+                  href={activeInstaller.downloadUrl}
+                  className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#F0B90B] text-sm font-semibold text-[#0B0E11] transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-[#F5C52B] active:scale-[0.98]"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>{t("Download {filename}", { filename: activeInstaller.filename })}</span>
+                </a>
               </div>
             </div>
           </div>
         </section>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-[var(--border)] bg-[var(--surface-sunken)] py-10">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 text-xs text-[var(--text-muted)]">
+      <footer className="border-t border-[var(--border-subtle)] bg-[var(--surface-sunken)] py-10">
+        <div className="mx-auto max-w-6xl px-5 sm:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 text-xs text-[var(--text-muted)]">
           <div className="flex items-center gap-2.5">
             <BrandLogo iconOnly iconClassName="w-6 h-6" />
             <div>
@@ -891,23 +949,26 @@ export const LandingPage: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-5">
-            <a href="#architecture" className="hover:text-[var(--text)]">
-              {t("Architecture")}
-            </a>
-            <a href="#analytics" className="hover:text-[var(--text)]">
+            <a href="#analytics" className="hover:text-[var(--text)] transition-colors">
               {t("Analytics")}
             </a>
-            <a href="#capabilities" className="hover:text-[var(--text)]">
+            <a href="#architecture" className="hover:text-[var(--text)] transition-colors">
+              {t("Architecture")}
+            </a>
+            <a href="#capabilities" className="hover:text-[var(--text)] transition-colors">
               {t("Capabilities")}
             </a>
-            <a href="#download" className="hover:text-[var(--text)]">
+            <a href="#security" className="hover:text-[var(--text)] transition-colors">
+              {t("Security")}
+            </a>
+            <a href="#download" className="hover:text-[var(--text)] transition-colors">
               {t("Download")}
             </a>
             <a
               href={GITHUB_REPO_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-[var(--text)] inline-flex items-center gap-1"
+              className="hover:text-[var(--text)] transition-colors inline-flex items-center gap-1"
             >
               <Github className="w-3.5 h-3.5" />
               GitHub

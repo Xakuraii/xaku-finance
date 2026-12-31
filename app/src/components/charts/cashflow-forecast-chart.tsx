@@ -110,7 +110,7 @@ export const CashFlowForecastChart: React.FC<CashFlowForecastChartProps> = ({
     };
   }, [seriesValues]);
 
-  const PAD_L = 58;
+  const PAD_L = currencyMode === "KHR" || currency === "KHR" ? 76 : 58;
   const PAD_R = 16;
   const PAD_T = 36;
   const PAD_B = 28;
@@ -217,7 +217,7 @@ export const CashFlowForecastChart: React.FC<CashFlowForecastChartProps> = ({
           className={cn(
             "flex-1 min-w-[200px] min-h-[34px] flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border px-3 py-1.5 text-xs transition-colors",
             activeItem
-              ? "border-[var(--chart-tooltip-border)] bg-[var(--chart-tooltip-bg)] text-[var(--chart-tooltip-text)] shadow-[var(--shadow-sm)]"
+              ? "border-[var(--accent-border)] bg-[var(--surface-raised)] text-[var(--text)] shadow-[var(--shadow-sm)]"
               : "border-[var(--border)] bg-[var(--surface-sunken)] text-[var(--text-muted)]"
           )}
         >

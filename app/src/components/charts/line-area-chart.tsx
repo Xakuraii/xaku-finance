@@ -78,7 +78,7 @@ export const FinancialLineAreaChart: React.FC<FinancialLineAreaChartProps> = ({
     };
   }, [series]);
 
-  const PAD_L = 62;
+  const PAD_L = currencyMode === "KHR" || currency === "KHR" ? 78 : 62;
   const PAD_R = 18;
   const PAD_T = 16;
   const PAD_B = 30;
@@ -134,7 +134,7 @@ export const FinancialLineAreaChart: React.FC<FinancialLineAreaChartProps> = ({
         aria-live="polite"
         className={`mb-3 min-h-[36px] flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 rounded-[var(--radius-md)] border px-3 py-1.5 text-xs transition-colors ${
           activeIndex !== null && inspectedLabel !== undefined
-            ? "border-[var(--chart-tooltip-border)] bg-[var(--chart-tooltip-bg)] text-[var(--chart-tooltip-text)] shadow-[var(--shadow-sm)]"
+            ? "border-[var(--accent-border)] bg-[var(--surface-raised)] text-[var(--text)] shadow-[var(--shadow-sm)]"
             : "border-[var(--border)] bg-[var(--surface-sunken)] text-[var(--text-muted)]"
         }`}
       >

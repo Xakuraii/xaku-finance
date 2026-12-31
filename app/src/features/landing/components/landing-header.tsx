@@ -20,8 +20,8 @@ export const LandingHeader: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg)]/90 backdrop-blur-md overflow-x-clip">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--bg)]/85 backdrop-blur-xl overflow-x-clip">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
         <a
           href="#"
           className="flex items-center gap-2 hover:opacity-90 transition-opacity shrink-0"
@@ -63,7 +63,7 @@ export const LandingHeader: React.FC = () => {
 
           <a
             href="#download"
-            className="hidden sm:inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-md)] bg-[#F0B90B] px-3 text-xs font-semibold text-[#0B0E11] hover:bg-[#F5C52B] transition-colors whitespace-nowrap"
+            className="hidden sm:inline-flex h-8.5 items-center gap-1.5 rounded-full bg-[#F0B90B] px-4 text-xs font-semibold text-[#0B0E11] transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-[#F5C52B] active:scale-[0.97] whitespace-nowrap"
           >
             <Download className="w-3.5 h-3.5 shrink-0" />
             <span>{t("Download")}</span>
