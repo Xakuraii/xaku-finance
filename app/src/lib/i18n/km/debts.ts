@@ -22,6 +22,9 @@ export const KM_DEBTS: Record<string, string> = {
   "Returned": "បានសងវិញ",
   "Amount Lent": "ចំនួនឱ្យខ្ចី",
   "Record Return": "កត់ត្រាប្រាក់សងវិញ",
+  "Delete Record": "លុបកំណត់ត្រា",
+  'Delete / remove "{name}"?': 'លុប / ដក "{name}" ចេញ?',
+  "Strict warning: removing this Borrow & Lend record hides it from your net position and active balances. You can restore it from Archived anytime.": "ព្រមាន៖ ការដកកំណត់ត្រាខ្ចី/ឱ្យខ្ចីនេះនឹងលាក់វាពីសមតុល្យសុទ្ធ និងសមតុល្យសកម្មរបស់អ្នក។ អ្នកអាចស្តារឡើងវិញពីបណ្ណសារបានគ្រប់ពេល។",
   "Record Money Returned": "កត់ត្រាប្រាក់បានសងវិញ",
   "Receiving Account": "គណនីទទួលប្រាក់",
   "Confirm Return": "បញ្ជាក់ប្រាក់សងវិញ",
@@ -45,9 +48,9 @@ export const KM_DEBTS: Record<string, string> = {
   "Save Lent Record": "រក្សាទុកការឱ្យខ្ចី",
   "Save Borrowed Record": "រក្សាទុកការខ្ចី",
   "Failed to save record.": "បរាជ័យក្នុងការរក្សាទុក។",
-  "Debts & Liabilities": "បំណុល និងបំណុលសរុប",
+  "Debts & Liabilities": "ខ្ចី និង ឱ្យខ្ចី",
   "Track loans, double-entry repayments across principal, interest, and fees, plus payoff forecasts.":
-    "តាមដានកម្ចី ការសងបំណុលតាមគណនេយ្យទ្វេីលើប្រាក់ដើម ការប្រាក់ និងថ្លៃសេវា ព្រមទាំងការព្យាករណ៍ពេលវេលាសងដាច់។",
+    "តាមដានកម្ចី ការសងបំណុលតាមគណនេយ្យទ្វេលើប្រាក់ដើម ការប្រាក់ និងថ្លៃសេវា ព្រមទាំងការព្យាករណ៍ពេលវេលាសងដាច់។",
   "Active": "សកម្ម",
   "Archived": "បានទុកក្នុងបណ្ណសារ",
   "Filter liabilities": "ត្រងបំណុលសរុប",
@@ -70,7 +73,7 @@ export const KM_DEBTS: Record<string, string> = {
   "Add First Liability": "បន្ថែមបំណុលដំបូង",
   'Archive liability "{name}"?': 'ទុកបំណុល "{name}" ក្នុងបណ្ណសារ?',
   "Archived liabilities remain in your double-entry ledger history and can be restored anytime.":
-    "បំណុលដែលបានទុកក្នុងបណ្ណសារនៅតែរក្សាទុកក្នុងប្រវត្តិសៀវភៅគណនេយ្យទ្វេីរបស់អ្នក ហើយអាចស្តារវិញបានគ្រប់ពេល។",
+    "បំណុលដែលបានទុកក្នុងបណ្ណសារនៅតែរក្សាទុកក្នុងប្រវត្តិសៀវភៅគណនេយ្យទ្វេរបស់អ្នក ហើយអាចស្តារវិញបានគ្រប់ពេល។",
   "Archive Liability": "ទុកបំណុលក្នុងបណ្ណសារ",
 
   // Create debt dialog
@@ -79,7 +82,7 @@ export const KM_DEBTS: Record<string, string> = {
   "Principal amount must be a positive number.": "ចំនួនប្រាក់ដើមត្រូវតែជាចំនួនវិជ្ជមាន។",
   "Add Liability / Loan": "បន្ថែមបំណុល / កម្ចី",
   "Track principal, interest terms, and double-entry repayments.":
-    "តាមដានប្រាក់ដើម លក្ខខណ្ឌការប្រាក់ និងការសងតាមគណនេយ្យទ្វេី។",
+    "តាមដានប្រាក់ដើម លក្ខខណ្ឌការប្រាក់ និងការសងតាមគណនេយ្យទ្វេ។",
   "Loan / Liability Name": "ឈ្មោះកម្ចី / បំណុល",
   "e.g. Student Loan, Auto Financing, Mortgage": "ឧ. កម្ចីសិក្សា កម្ចីទិញរថយន្ត កម្ចីទិញផ្ទះ",
   "Original Principal": "ប្រាក់ដើមដំបូង",
@@ -91,7 +94,7 @@ export const KM_DEBTS: Record<string, string> = {
   "Mortgage": "កម្ចីទិញផ្ទះ",
   "Family Loan": "កម្ចីគ្រួសារ",
   "Other Liability": "បំណុលផ្សេងទៀត",
-  "Lender / Creditor": "ម្ចី / ម្ចាស់បំណុល",
+  "Lender / Creditor": "អ្នកឱ្យខ្ចី / ម្ចាស់បំណុល",
   "e.g. ABA Bank, Family member": "ឧ. ABA Bank សមាជិកគ្រួសារ",
   "Interest Rate (% APR)": "អត្រាការប្រាក់ (% APR)",
   "Interest Type": "ប្រភេទការប្រាក់",
@@ -102,7 +105,7 @@ export const KM_DEBTS: Record<string, string> = {
   "Next Due Date": "កាលបរិច្ឆេទដល់កំណត់បន្ទាប់",
   "Initial Disbursement (Optional)": "ការបញ្ចេញប្រាក់ដំបូង (ស្រេចចិត្ត)",
   "If this is a newly borrowed loan deposited into an account, select the receiving account to credit assets and book double-entry liability.":
-    "ប្រសិនបើនេះជាកម្ចីថ្មីដែលដាក់ចូលក្នុងគណនី សូមជ្រើសរើសគណនីទទួលដើម្បីបូកទ្រព្យសកម្ម និងកត់ត្រាបំណុលតាមគណនេយ្យទ្វេី។",
+    "ប្រសិនបើនេះជាកម្ចីថ្មីដែលដាក់ចូលក្នុងគណនី សូមជ្រើសរើសគណនីទទួលដើម្បីបូកទ្រព្យសកម្ម និងកត់ត្រាបំណុលតាមគណនេយ្យទ្វេ។",
   "Do not disburse (Pre-existing loan)": "មិនបញ្ចេញប្រាក់ទេ (កម្ចីមានស្រាប់)",
   "Deposit to: {name} ({currency})": "ដាក់ចូលទៅ: {name} ({currency})",
   "Notes (Optional)": "កំណត់ចំណាំ (ស្រេចចិត្ត)",
@@ -215,7 +218,7 @@ export const KM_DEBTS: Record<string, string> = {
   "Principal repayment ({amount} {currency}) cannot exceed outstanding principal ({outstanding} {currency}).":
     "ការសងប្រាក់ដើម ({amount} {currency}) មិនអាចលើសពីប្រាក់ដើមនៅសល់ ({outstanding} {currency}) ឡើយ។",
   "Record Debt Repayment": "កត់ត្រាការសងបំណុល",
-  "Double-Entry Accounting Effect": "ផលប៉ះពាល់គណនេយ្យទ្វេី",
+  "Double-Entry Accounting Effect": "ផលប៉ះពាល់គណនេយ្យទ្វេ",
   "• Principal ({amount} {currency}) lowers both cash and debt — net worth unchanged.":
     "• ប្រាក់ដើម ({amount} {currency}) កាត់បន្ថយទាំងសាច់ប្រាក់ និងបំណុល — ទ្រព្យសុទ្ធមិនផ្លាស់ប្តូរ។",
   "• Interest ({interest} {currency}) & Fees ({fees} {currency}) book as expense — net worth drops by {total} {currency}.":

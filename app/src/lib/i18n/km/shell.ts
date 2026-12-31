@@ -15,6 +15,8 @@ export const KM_SHELL: Record<string, string> = {
   "Borrow & Lend": "ខ្ចី / ឱ្យខ្ចី",
   "Emergency": "ប្រាក់បម្រុង",
   "Settings": "ការកំណត់",
+  "Documentation": "មគ្គុទ្ទេសក៍",
+  "Step-by-step guide for every tab": "ការណែនាំជាជំហានៗសម្រាប់គ្រប់ផ្ទាំង",
 
   // Sidebar & shell chrome
   "Skip to content": "រំលងទៅខ្លឹមសារ",
@@ -31,7 +33,7 @@ export const KM_SHELL: Record<string, string> = {
   "Personal Workspace": "ផ្ទាំងការងារផ្ទាល់ខ្លួន",
   "Local · SQLCipher Encrypted": "មូលដ្ឋាន · អ៊ិនគ្រីប SQLCipher",
   "Local · Desktop": "មូលដ្ឋាន · កុំព្យូទ័រ",
-  "XakuFinance dashboard": "ផ្ទាំងគ្រប់គ្រង XakuFinance",
+  "XakuFinance dashboard": "ផ្ទាំងដើម XakuFinance",
   "XakuFinance home": "ទំព័រដើម XakuFinance",
 
   // Loading, error & lock screens
@@ -95,7 +97,7 @@ export const KM_SHELL: Record<string, string> = {
   "An unexpected interface error occurred.": "មានកំហុសចំណុចប្រទាក់ដែលមិនរំពឹងទុកបានកើតឡើង។",
   "View encountered an error": "ទិដ្ឋភាពបានជួបប្រទះកំហុស",
   "Reload View": "ផ្ទុកទិដ្ឋភាពឡើងវិញ",
-  "Back to Dashboard": "ថយក្រោយទៅផ្ទាំងគ្រប់គ្រង",
+  "Back to Dashboard": "ត្រឡប់ទៅផ្ទាំងដើម",
 
   // Theme toggle
   "Light": "ភ្លឺ",

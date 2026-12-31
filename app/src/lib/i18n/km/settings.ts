@@ -85,7 +85,7 @@ export const KM_SETTINGS: Record<string, string> = {
   "Failed to save exchange rate.": "បរាជ័យក្នុងការរក្សាទុកអត្រាប្តូរប្រាក់។",
   "Workspace Diagnostics": "ការវិនិច្ឆ័យផ្ទាំងការងារ",
   "Live record counts and local double-entry balance reconciliation check.":
-    "ចំនួនកំណត់ត្រាផ្ទាល់ និងការផ្ទៀងផ្ទាត់តុល្យភាពគណនេយ្យទ្វេីក្នុងម៉ាស៊ីន។",
+    "ចំនួនកំណត់ត្រាផ្ទាល់ និងការផ្ទៀងផ្ទាត់តុល្យភាពគណនេយ្យទ្វេក្នុងម៉ាស៊ីន។",
   "Verify Ledger Balance": "ផ្ទៀងផ្ទាត់សមតុល្យបញ្ជីគណនី",
   "Ledger Seq": "លេខរៀងបញ្ជី",
   Accounts: "គណនី",
@@ -220,7 +220,7 @@ export const KM_SETTINGS: Record<string, string> = {
   "Vault Path:": "ទីតាំងឃ្លាំង៖",
   "DB {dbSize} KB · WAL {walSize} KB · Schema v{version}":
     "DB {dbSize} KB · WAL {walSize} KB · Schema v{version}",
-  "Accounts & Double-Entry Ledger": "គណនី និងបញ្ជីគណនេយ្យទ្វេី",
+  "Accounts & Double-Entry Ledger": "គណនី និងបញ្ជីគណនេយ្យទ្វេ",
   "Encrypted SQLite accounts, journal entries, and postings stored locally on this device.":
     "គណនី SQLite ដែលបានអ៊ិនគ្រីប កំណត់ត្រាទិនានុប្បវត្តិ និងបញ្ជីបង្ហោះត្រូវបានរក្សាទុកក្នុងម៉ាស៊ីននេះ។",
   "Accurate local financial accounting and net worth computation.":
@@ -287,7 +287,7 @@ export const KM_SETTINGS: Record<string, string> = {
   // Restore backup dialog
   "Restore from Encrypted Backup": "ស្តារពីការបម្រុងទុកដែលបានអ៊ិនគ្រីប",
   "Verifies SHA-256 checksum, decryption key, and double-entry ledger before swapping":
-    "ផ្ទៀងផ្ទាត់ SHA-256 checksum កូនសោឌីគ្រីប និងបញ្ជីគណនេយ្យទ្វេីមុនពេលផ្លាស់ប្តូរ",
+    "ផ្ទៀងផ្ទាត់ SHA-256 checksum កូនសោឌីគ្រីប និងបញ្ជីគណនេយ្យទ្វេមុនពេលផ្លាស់ប្តូរ",
   "Backup Archive (.zip)": "បណ្ណសារបម្រុងទុក (.zip)",
   "Browse for xakufinance_backup_*.zip": "រកមើលឯកសារ xakufinance_backup_*.zip",
   "Backup Passphrase (required for portable backups)":
@@ -389,7 +389,7 @@ export const KM_SETTINGS: Record<string, string> = {
   "Verify & Migrate Vault": "ផ្ទៀងផ្ទាត់ និងផ្ទេរឃ្លាំង",
   "Migration Verified & Complete ({name})": "បានផ្ទៀងផ្ទាត់ និងបញ្ចប់ការផ្ទេរ ({name})",
   "Double-entry ledger balanced ({entries} posted/reversed entries) · Foreign keys verified ({status})":
-    "បញ្ជីគណនេយ្យទ្វេីមានតុល្យភាព ({entries} កំណត់ត្រាបានបង្ហោះ/ត្រឡប់) · បានផ្ទៀងផ្ទាត់កូនសោបរទេស ({status})",
+    "បញ្ជីគណនេយ្យទ្វេមានតុល្យភាព ({entries} កំណត់ត្រាបានបង្ហោះ/ត្រឡប់) · បានផ្ទៀងផ្ទាត់កូនសោបរទេស ({status})",
   Failed: "បរាជ័យ",
   "Account Balance Parity Checks": "ការត្រួតពិនិត្យភាពសមមូលសមតុល្យគណនី",
   "Previous vault saved to:": "ឃ្លាំងមុនត្រូវបានរក្សាទុកនៅ៖",

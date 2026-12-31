@@ -7,12 +7,16 @@
   "90D": "90 ថ្ងៃ",
   "YTD": "ដើមឆ្នាំ",
   "Year": "ឆ្នាំនេះ",
+  "Income this period": "ចំណូលក្នុងរយៈពេលនេះ",
+  "Income this period · Assets {assets}": "ចំណូលរយៈពេលនេះ · ទ្រព្យ {assets}",
+  "Spent in selected period": "ចំណាយក្នុងរយៈពេលដែលបានជ្រើស",
+  "Avg {amount}/d": "មធ្យម {amount}/ថ្ងៃ",
   "All": "ទាំងអស់",
 
   // Page header & onboarding
-  "Financial Dashboard": "ផ្ទាំងគ្រប់គ្រងហិរញ្ញវត្ថុ",
+  "Financial Dashboard": "ផ្ទាំងដើមហិរញ្ញវត្ថុ",
   "Updating…": "កំពុងធ្វើបច្ចុប្បន្នភាព…",
-  "Dashboard Period Filter": "តម្រងរយៈពេលផ្ទាំងគ្រប់គ្រង",
+  "Dashboard Period Filter": "តម្រងរយៈពេលផ្ទាំងដើម",
   "Customize Layout": "ប្តូរទម្រង់ប្លង់",
   "Start with an account": "ចាប់ផ្តើមជាមួយគណនីមួយ",
   "Add a bank account or cash wallet with its starting balance. Then you can record income and expenses.":
@@ -20,7 +24,7 @@
   "Add an account": "បន្ថែមគណនី",
 
   // Error state
-  "Could not load the dashboard": "មិនអាចផ្ទុកផ្ទាំងគ្រប់គ្រងបានទេ",
+  "Could not load the dashboard": "មិនអាចផ្ទុកផ្ទាំងដើមបានទេ",
   "The workspace summary could not be retrieved.": "មិនអាចទាញយកទិន្នន័យសង្ខេបបានទេ។",
 
   // KPI / headline widgets
@@ -120,16 +124,6 @@
   "Period Total": "សរុបរយៈពេល",
   "Top spending composition chart": "ក្រាហ្វសមាសភាពការចំណាយខ្ពស់បំផុត",
 
-  // Customize dashboard layout dialog
-  "Hide widget": "លាក់វីជេត",
-  "Show widget": "បង្ហាញវីជេត",
-  "Move {widget} up": "រំកិល {widget} ឡើងលើ",
-  "Move {widget} down": "រំកិល {widget} ចុះក្រោម",
-  "Reset to defaults": "កំណត់ទៅលំនាំដើមវិញ",
   "Cancel": "បោះបង់",
   "Saving...": "កំពុងរក្សាទុក...",
-  "Save Layout": "រក្សាទុកប្លង់",
-  "Customize Dashboard": "ប្តូរតាមបំណងផ្ទាំងគ្រប់គ្រង",
-  "Reorder dashboard widgets or toggle visibility. Preferences persist locally.":
-    "តម្រៀបវីជេតផ្ទាំងគ្រប់គ្រងឡើងវិញ ឬបិទ/បើកការបង្ហាញ។ ចំណូលចិត្តត្រូវបានរក្សាទុកក្នុងម៉ាស៊ីន។",
 };

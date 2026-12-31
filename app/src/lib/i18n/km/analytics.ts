@@ -5,6 +5,8 @@ export const KM_ANALYTICS: Record<string, string> = {
   "Review net worth history, safe-to-spend liquidity, financial statements, and deterministic insights.": "ពិនិត្យមើលប្រវត្តិទ្រព្យសុទ្ធ សាច់ប្រាក់អាចចំណាយបាន របាយការណ៍ហិរញ្ញវត្ថុ និងការយល់ដឹងដោយស្វ័យប្រវត្តិ។",
   "Net Worth": "ទ្រព្យសុទ្ធ",
   "Compare": "ប្រៀបធៀប",
+  "Compact comparisons, net worth trends, safe-to-spend, reports, and insights.": "ប្រៀបធៀបរយៈពេល និន្នាការទ្រព្យសុទ្ធ ប្រាក់អាចចាយបាន របាយការណ៍ និងការយល់ដឹង។",
+  "Inspect expenses →": "មើលចំណាយលម្អិត →",
   "Comparison range": "ចន្លោះប្រៀបធៀប",
   "This vs Last Month": "ខែនេះ ធៀប ខែមុន",
   "30D vs Prior 30D": "30 ថ្ងៃ ធៀប 30 ថ្ងៃមុន",

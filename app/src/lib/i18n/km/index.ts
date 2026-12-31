@@ -8,6 +8,7 @@ import { KM_TRANSACTIONS } from "./transactions";
 import { KM_PLANNING } from "./planning";
 import { KM_DEBTS } from "./debts";
 import { KM_SETTINGS } from "./settings";
+import { KM_DOCS } from "./docs";
 import { KM_MISC } from "./misc";
 
 /**
@@ -26,5 +27,6 @@ export const KM_DICTIONARY: Record<string, string> = {
   ...KM_PLANNING,
   ...KM_DEBTS,
   ...KM_SETTINGS,
+  ...KM_DOCS,
   ...KM_MISC,
 };

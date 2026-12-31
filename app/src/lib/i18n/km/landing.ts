@@ -61,7 +61,7 @@ export const KM_LANDING: Record<string, string> = {
     "ការជាវប្រចាំខែ ការបង្ខំឱ្យបង្កើតគណនី និងការធ្វើសមកាលកម្មជាមួយភាគីទីបី ដាក់កំណត់ត្រាចំណូល និងចំណាយរសើបនៅលើម៉ាស៊ីនមេខាងក្រៅ។",
   "Local SQLCipher vault with zero servers": "ឃ្លាំង SQLCipher ក្នុងម៉ាស៊ីនដោយគ្មានម៉ាស៊ីនមេ",
   "Opens directly to your personal dashboard with AES-256 SQLCipher encryption protected locally by Windows Credential Manager.":
-    "បើកទៅកាន់ផ្ទាំងគ្រប់គ្រងផ្ទាល់ខ្លួនរបស់អ្នកភ្លាមៗជាមួយការអ៊ិនគ្រីប SQLCipher AES-256 ដែលការពារក្នុងម៉ាស៊ីនដោយ Windows Credential Manager។",
+    "បើកទៅកាន់ផ្ទាំងដើមផ្ទាល់ខ្លួនរបស់អ្នកភ្លាមៗជាមួយការអ៊ិនគ្រីប SQLCipher AES-256 ដែលការពារក្នុងម៉ាស៊ីនដោយ Windows Credential Manager។",
   "Multi-currency USD and KHR math breaks": "ការគណនាពហុរូបិយប័ណ្ណ USD និង KHR មានកំហុស",
   "Rounding bugs, silent 1:1 currency mixing, and weak Riel formatting distort net worth when spending across two currencies.":
     "កំហុសក្នុងការបង្គត់លេខ ការលាយរូបិយប័ណ្ណ 1:1 ដោយស្ងាត់ៗ និងទម្រង់ប្រាក់រៀលខ្សោយ ធ្វើឱ្យទ្រព្យសុទ្ធខុសពីការពិតពេលចំណាយជាពីររូបិយប័ណ្ណ។",
