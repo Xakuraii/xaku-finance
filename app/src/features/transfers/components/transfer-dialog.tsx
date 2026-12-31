@@ -13,6 +13,7 @@ import {
   TextareaInput,
   TextInput,
 } from "@/components/ui";
+import { localDateString } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/i18n-context";
 
 interface TransferDialogProps {
@@ -41,9 +42,7 @@ export const TransferDialog: React.FC<TransferDialogProps> = ({
   const [customDestAmount, setCustomDestAmount] = useState<string | null>(null);
   const [referenceRate, setReferenceRate] = useState<string>("");
   const [transferFee, setTransferFee] = useState<string>("0.00");
-  const [occurredOn, setOccurredOn] = useState<string>(
-    new Date().toISOString().split("T")[0]
-  );
+  const [occurredOn, setOccurredOn] = useState<string>(() => localDateString());
   const [notes, setNotes] = useState<string>("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 

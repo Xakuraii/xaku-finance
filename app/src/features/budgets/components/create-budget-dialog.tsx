@@ -17,6 +17,7 @@ import {
   SelectInput,
   TextInput,
 } from "@/components/ui";
+import { localDateString } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/i18n-context";
 
 interface CreateBudgetDialogProps {
@@ -47,11 +48,11 @@ export const CreateBudgetDialog: React.FC<CreateBudgetDialogProps> = ({
   const [customPeriodId, setCustomPeriodId] = useState("");
   const [showNewPeriod, setShowNewPeriod] = useState(false);
   const [newPeriodName, setNewPeriodName] = useState("");
-  const [newPeriodStart, setNewPeriodStart] = useState(() => new Date().toISOString().slice(0, 10));
+  const [newPeriodStart, setNewPeriodStart] = useState(() => localDateString());
   const [newPeriodEnd, setNewPeriodEnd] = useState(() => {
     const d = new Date();
     d.setDate(d.getDate() + 30);
-    return d.toISOString().slice(0, 10);
+    return localDateString(d);
   });
 
   const [rolloverEnabled, setRolloverEnabled] = useState(false);

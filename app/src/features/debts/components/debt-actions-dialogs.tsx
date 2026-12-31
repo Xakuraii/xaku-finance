@@ -16,6 +16,7 @@ import {
   TextInput,
   TextareaInput,
 } from "@/components/ui";
+import { localDateString } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/i18n-context";
 
 const INTEREST_TYPE_LABELS: Record<string, string> = {
@@ -87,7 +88,8 @@ export const EditLiabilityDialog: React.FC<EditLiabilityDialogProps> = ({
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["debts"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-data"] });
+      queryClient.invalidateQueries({ queryKey: ["analytics"] });
       queryClient.invalidateQueries({ queryKey: ["net-worth"] });
       onOpenChange(false);
     },
@@ -262,7 +264,7 @@ export const AccruedInterestDialog: React.FC<AccruedInterestDialogProps> = ({
 }) => {
   const { t } = useI18n();
   const queryClient = useQueryClient();
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = localDateString();
   const monthStartStr = `${todayStr.slice(0, 7)}-01`;
   const [periodStart, setPeriodStart] = useState(monthStartStr);
   const [periodEnd, setPeriodEnd] = useState(todayStr);
@@ -298,7 +300,8 @@ export const AccruedInterestDialog: React.FC<AccruedInterestDialogProps> = ({
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["debt-interest", liability?.id] });
       queryClient.invalidateQueries({ queryKey: ["debts"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-data"] });
+      queryClient.invalidateQueries({ queryKey: ["analytics"] });
       queryClient.invalidateQueries({ queryKey: ["net-worth"] });
       setAmount("");
       setNote("");

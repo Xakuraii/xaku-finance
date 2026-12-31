@@ -32,6 +32,7 @@ import {
   parseNumeric,
   useCurrency,
 } from "@/lib/currency-context";
+import { localDateString } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/i18n-context";
 import {
   Card,
@@ -129,8 +130,8 @@ export const DashboardPage: React.FC = () => {
     start.setMonth(start.getMonth() - 5);
     start.setDate(1);
     return {
-      start: start.toISOString().slice(0, 10),
-      end: end.toISOString().slice(0, 10),
+      start: localDateString(start),
+      end: localDateString(end),
     };
   }, []);
 

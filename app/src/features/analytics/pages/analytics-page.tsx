@@ -10,6 +10,7 @@ import { RecurringObligationsPanel } from "../components/recurring-obligations-p
 import { SmartInsightsPanel } from "../components/smart-insights-panel";
 import { PeriodComparePanel } from "../components/period-compare-panel";
 import { useWorkspace } from "@/lib/workspace-context";
+import { localDateString } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/i18n-context";
 import { PageHeader, SegmentedControl } from "@/components/ui";
 import {
@@ -49,12 +50,12 @@ export const AnalyticsPage: React.FC = () => {
 
   const now = new Date();
   let fromDate = "";
-  const toDate = now.toISOString().slice(0, 10);
+  const toDate = localDateString(now);
 
   if (period === "30d") {
     const d = new Date();
     d.setDate(d.getDate() - 30);
-    fromDate = d.toISOString().slice(0, 10);
+    fromDate = localDateString(d);
   } else if (period === "this_month") {
     fromDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
   }

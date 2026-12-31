@@ -76,6 +76,8 @@ const TransactionInspectorBody: React.FC<{
     queryClient.invalidateQueries({ queryKey: ["transactions", "audit", txId] });
     queryClient.invalidateQueries({ queryKey: ["dashboard-data"] });
     queryClient.invalidateQueries({ queryKey: ["budgets"] });
+    queryClient.invalidateQueries({ queryKey: ["analytics"] });
+    queryClient.invalidateQueries({ queryKey: ["savings-goals"] });
   };
 
   const updateMutation = useMutation({

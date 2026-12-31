@@ -7,6 +7,7 @@ import {
   fetchRecurringObligations,
   updateRecurringObligation,
 } from "../api/analytics-api";
+import { localDateString } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/i18n-context";
 import { Button, Card, CardContent, CardHeader, CardTitle, EmptyState, ErrorState, SelectInput, StatusBadge, TextInput } from "@/components/ui";
 import { cn } from "@/lib/utils";
@@ -38,7 +39,7 @@ export const RecurringObligationsPanel: React.FC<{ currency?: string }> = ({
   const [kind, setKind] = useState<ObligationKind>("bill");
   const [amount, setAmount] = useState("");
   const [cadence, setCadence] = useState<ObligationCadence>("monthly");
-  const [nextDueDate, setNextDueDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [nextDueDate, setNextDueDate] = useState(() => localDateString());
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const { data: obligations = [], isLoading } = useQuery({

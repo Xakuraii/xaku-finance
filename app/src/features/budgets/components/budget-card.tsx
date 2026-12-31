@@ -80,7 +80,9 @@ export const BudgetCard: React.FC<BudgetCardProps> = ({ budget, onEdit }) => {
     mutationFn: () => closeBudgetPeriod(budget.id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["budgets"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["budget-overview"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-data"] });
+      queryClient.invalidateQueries({ queryKey: ["analytics"] });
       setConfirmAction(null);
     },
   });
@@ -89,7 +91,9 @@ export const BudgetCard: React.FC<BudgetCardProps> = ({ budget, onEdit }) => {
     mutationFn: () => archiveBudget(budget.id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["budgets"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["budget-overview"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-data"] });
+      queryClient.invalidateQueries({ queryKey: ["analytics"] });
       setConfirmAction(null);
     },
   });

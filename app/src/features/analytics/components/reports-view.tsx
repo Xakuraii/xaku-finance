@@ -24,6 +24,7 @@ import {
 } from "../api/analytics-api";
 import { ReportResponse } from "../types";
 import { formatDualAmount, useCurrency } from "@/lib/currency-context";
+import { localDateString } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/i18n-context";
 import { DataExportDialog } from "@/features/privacy/components/data-export-dialog";
 import { createExport } from "@/features/privacy/api/privacy-api";
@@ -91,10 +92,10 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
   const [highlightedCategory, setHighlightedCategory] = useState<string | null>(null);
 
   const now = new Date();
-  const defaultEnd = now.toISOString().slice(0, 10);
+  const defaultEnd = localDateString(now);
   const dStart = new Date();
   dStart.setDate(dStart.getDate() - 90);
-  const defaultStart = dStart.toISOString().slice(0, 10);
+  const defaultStart = localDateString(dStart);
 
   const [startDate, setStartDate] = useState(defaultStart);
   const [endDate, setEndDate] = useState(defaultEnd);

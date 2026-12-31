@@ -20,6 +20,7 @@ import {
   TextInput,
 } from "@/components/ui";
 import { cn } from "@/lib/utils";
+import { localDateString } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/i18n-context";
 
 interface EditAccountDialogProps {
@@ -167,7 +168,7 @@ const OpeningBalanceForm: React.FC<{ account: Account; onClose: () => void }> = 
   const queryClient = useQueryClient();
   const [amount, setAmount] = useState("");
   const [asOf, setAsOf] = useState(
-    () => account.opened_on || new Date().toISOString().slice(0, 10)
+    () => account.opened_on || localDateString()
   );
   const [errMsg, setErrMsg] = useState<string | null>(null);
 
