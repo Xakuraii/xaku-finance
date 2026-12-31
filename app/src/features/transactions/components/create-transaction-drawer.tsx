@@ -9,7 +9,9 @@ import { fetchCategories, fetchTags, CategoryItem } from "@/features/categories/
 import { queryKeys } from "@/lib/query-keys";
 import { IpcError } from "@/lib/ipc/client";
 import { formatMinorPlain, parseMoneyInput } from "@/lib/money";
-import { formatKhr, formatUsd, useCurrency } from "@/lib/currency-context";
+import { localDateString } from "@/lib/format";
+import { formatKhr, formatUsd, parseNumeric, useCurrency } from "@/lib/currency-context";
+import { TransferDialog } from "@/features/transfers/components/transfer-dialog";
 import {
   Button,
   CheckboxField,
@@ -55,7 +57,7 @@ export const CreateTransactionDrawer: React.FC<CreateTransactionDrawerProps> = (
   const [accountId, setAccountId] = useState("");
   const [amount, setAmount] = useState("");
   const [title, setTitle] = useState("");
-  const [occurredOn, setOccurredOn] = useState(() => new Date().toISOString().slice(0, 10));
+  const [occurredOn, setOccurredOn] = useState(() => localDateString());
   const [categoryId, setCategoryId] = useState("");
   const [necessity, setNecessity] = useState<SpendingNecessity | "">("");
   const [merchant, setMerchant] = useState("");
@@ -63,6 +65,7 @@ export const CreateTransactionDrawer: React.FC<CreateTransactionDrawerProps> = (
   const [notes, setNotes] = useState("");
   const [isSplit, setIsSplit] = useState(false);
   const [splits, setSplits] = useState<SplitItem[]>([]);
+  const [isTransferOpen, setIsTransferOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const { data: accounts = [] } = useQuery({
@@ -182,7 +185,8 @@ export const CreateTransactionDrawer: React.FC<CreateTransactionDrawerProps> = (
   const totalMinor = parsedPreview.ok ? parsedPreview.amountMinor : 0;
 
   return (
-    <DrawerShell
+    <>
+      <DrawerShell
       open={isOpen}
       onOpenChange={(open) => {
         if (!open) onClose();
@@ -249,6 +253,16 @@ export const CreateTransactionDrawer: React.FC<CreateTransactionDrawerProps> = (
             >
               {t("Income")}
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                setIsTransferOpen(true);
+              }}
+              className="flex-1 py-1.5 text-xs font-medium rounded-[calc(var(--radius-md)-2px)] transition-colors cursor-pointer text-[var(--text-muted)] hover:text-[var(--accent-text)]"
+            >
+              {t("Transfer")}
+            </button>
           </div>
 
           {/* Account, Date & Status */}
@@ -270,9 +284,13 @@ export const CreateTransactionDrawer: React.FC<CreateTransactionDrawerProps> = (
                         : acc.storage_group === "cash_manual"
                         ? t("Cash (Manual)")
                         : "";
+                    const balLabel =
+                      acc.currency.toUpperCase() === "KHR"
+                        ? formatKhr(parseNumeric(acc.balance))
+                        : formatUsd(parseNumeric(acc.balance));
                     return (
                       <option key={acc.id} value={acc.id}>
-                        {acc.name} · {acc.currency}
+                        {acc.name} · {balLabel}
                         {methodLabel ? ` · ${methodLabel}` : ""}
                       </option>
                     );
@@ -493,5 +511,7 @@ export const CreateTransactionDrawer: React.FC<CreateTransactionDrawerProps> = (
         </form>
       </div>
     </DrawerShell>
+    <TransferDialog open={isTransferOpen} onOpenChange={setIsTransferOpen} accounts={accounts} />
+    </>
   );
 };

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CreditCard, AlertCircle, Info } from "lucide-react";
 import { Account } from "@/features/accounts/types";
@@ -32,6 +32,12 @@ export const CreateDebtDialog: React.FC<CreateDebtDialogProps> = ({
   const activeAccounts = accounts.filter((a) => !a.is_archived);
 
   const [direction, setDirection] = useState<DebtDirection>(defaultDirection);
+
+  useEffect(() => {
+    if (open) {
+      setDirection(defaultDirection);
+    }
+  }, [open, defaultDirection]);
   const [name, setName] = useState("");
   const [originalPrincipal, setOriginalPrincipal] = useState("");
   const [currency, setCurrency] = useState("USD");

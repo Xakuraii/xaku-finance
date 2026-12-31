@@ -1,11 +1,13 @@
 import React, { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
 import { ArrowLeftRight, TrendingDown, TrendingUp } from "lucide-react";
 import { fetchCashFlowReport, fetchCategoryReport } from "../api/analytics-api";
 import {
   formatDualAmount,
   useCurrency,
 } from "@/lib/currency-context";
+import { localDateString, localMonthString } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/i18n-context";
 import {
   Card,
@@ -75,8 +77,8 @@ function getCompareRanges(preset: ComparePreset): { current: PeriodRange; previo
   const prevEnd = new Date(now.getFullYear(), now.getMonth(), 0);
 
   return {
-    current: { label: curStart.toISOString().slice(0, 7), start: isoDate(curStart), end: isoDate(curEnd) },
-    previous: { label: prevStart.toISOString().slice(0, 7), start: isoDate(prevStart), end: isoDate(prevEnd) },
+    current: { label: localMonthString(curStart), start: localDateString(curStart), end: localDateString(curEnd) },
+    previous: { label: localMonthString(prevStart), start: localDateString(prevStart), end: localDateString(prevEnd) },
   };
 }
 
@@ -91,6 +93,7 @@ interface PeriodComparePanelProps {
 
 export const PeriodComparePanel: React.FC<PeriodComparePanelProps> = ({ currency }) => {
   const { t } = useI18n();
+  const navigate = useNavigate();
   const { mode, usdToKhrRate } = useCurrency();
   const [preset, setPreset] = useState<ComparePreset>("month");
 
@@ -306,6 +309,15 @@ export const PeriodComparePanel: React.FC<PeriodComparePanelProps> = ({ currency
               <ChartCard
                 title={t("Category Spending Changes")}
                 subtitle={t("Right = spent more this period · Left = spent less")}
+                controls={
+                  <button
+                    type="button"
+                    onClick={() => navigate("/app/transactions?type=expense")}
+                    className="text-xs font-semibold text-[var(--accent-text)] hover:underline cursor-pointer"
+                  >
+                    {t("Inspect expenses →")}
+                  </button>
+                }
               >
                 {categoryDiffs.length === 0 ? (
                   <CardContent className="px-0 pb-0">

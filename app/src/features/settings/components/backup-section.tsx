@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { save as saveFileDialog } from "@tauri-apps/plugin-dialog";
+import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import {
   ArchiveRestore,
   Clock,
+  FolderOpen,
   HardDriveDownload,
   Lock,
   ShieldCheck,
@@ -33,6 +35,7 @@ import {
   StatusBadge,
   TextInput,
 } from "@/components/ui";
+import { localDateString } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/i18n-context";
 
 interface BackupSectionProps {
@@ -80,7 +83,7 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
       let destinationPath: string | null = null;
       if (isTauriRuntime()) {
         const chosen = await saveFileDialog({
-          defaultPath: `xakufinance_backup_${new Date().toISOString().slice(0, 10)}.zip`,
+          defaultPath: `xakufinance_backup_${localDateString()}.zip`,
           title: t("Save Encrypted Backup Archive"),
           filters: [{ name: t("Zip Backup Archive"), extensions: ["zip"] }],
         });
@@ -90,7 +93,7 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
       return createBackup({
         destinationPath,
         passphrase: passphrase.trim() || null,
-        backupType: passphrase.trim() ? "portable" : "manual",
+        backupType: "manual",
       });
     },
     onSuccess: (created) => {
@@ -329,8 +332,11 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-mono font-semibold text-[var(--text)] truncate">
-                        {b.file_path}
+                      <span
+                        className="font-mono font-semibold text-[var(--text)] truncate"
+                        title={b.file_path}
+                      >
+                        {b.file_path.split(/[\\/]/).pop() || b.file_path}
                       </span>
                       <StatusBadge tone={b.is_portable ? "accent" : "neutral"}>
                         {b.is_portable ? t("Portable") : b.backup_type}
@@ -347,15 +353,29 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
                       {b.created_at.slice(0, 10)}
                     </div>
                   </div>
-                  <IconButton
-                    variant="ghost"
-                    size="sm"
-                    aria-label={t("Delete backup {id}", { id: b.id })}
-                    onClick={() => setDeleteTarget(b)}
-                    className="text-[var(--text-muted)] hover:text-[var(--negative)]"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </IconButton>
+                  <div className="flex items-center gap-1 shrink-0">
+                    {isTauriRuntime() && (
+                      <IconButton
+                        variant="ghost"
+                        size="sm"
+                        aria-label={t("Reveal backup folder")}
+                        title={t("Reveal folder")}
+                        onClick={() => void revealItemInDir(b.file_path)}
+                        className="text-[var(--text-muted)] hover:text-[var(--text)]"
+                      >
+                        <FolderOpen className="w-4 h-4" />
+                      </IconButton>
+                    )}
+                    <IconButton
+                      variant="ghost"
+                      size="sm"
+                      aria-label={t("Delete backup {id}", { id: b.id })}
+                      onClick={() => setDeleteTarget(b)}
+                      className="text-[var(--text-muted)] hover:text-[var(--negative)]"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </IconButton>
+                  </div>
                 </div>
               ))}
             </div>

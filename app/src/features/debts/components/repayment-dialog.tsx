@@ -5,6 +5,7 @@ import { Account } from "@/features/accounts/types";
 import { Liability, RecordRepaymentPayload, recordDebtRepayment } from "../api/debts-api";
 import { Button, DialogShell, Field, SelectInput, TextInput } from "@/components/ui";
 import { StackedComparisonBar } from "@/components/charts";
+import { localDateString } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/i18n-context";
 
 interface RepaymentDialogProps {
@@ -32,7 +33,7 @@ export const RepaymentDialog: React.FC<RepaymentDialogProps> = ({
   const [principalAmount, setPrincipalAmount] = useState("");
   const [interestAmount, setInterestAmount] = useState("0.00");
   const [feeAmount, setFeeAmount] = useState("0.00");
-  const [paidOn, setPaidOn] = useState(new Date().toISOString().split("T")[0]);
+  const [paidOn, setPaidOn] = useState(() => localDateString());
   const [note, setNote] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -50,6 +51,8 @@ export const RepaymentDialog: React.FC<RepaymentDialogProps> = ({
     setErrorMessage(null);
   }, [open, liability?.id, liability, accounts]);
 
+  const isLend = liability?.direction === "lend";
+
   const mutation = useMutation({
     mutationFn: (data: { liabilityId: string; payload: RecordRepaymentPayload }) =>
       recordDebtRepayment(data.liabilityId, data.payload),
@@ -59,6 +62,8 @@ export const RepaymentDialog: React.FC<RepaymentDialogProps> = ({
       queryClient.invalidateQueries({ queryKey: ["debt-repayments", liability?.id] });
       queryClient.invalidateQueries({ queryKey: ["accounts"] });
       queryClient.invalidateQueries({ queryKey: ["transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-data"] });
+      queryClient.invalidateQueries({ queryKey: ["analytics"] });
       onOpenChange(false);
     },
     onError: (err: unknown) => {
@@ -114,7 +119,7 @@ export const RepaymentDialog: React.FC<RepaymentDialogProps> = ({
     <DialogShell
       open={open}
       onOpenChange={onOpenChange}
-      title={t("Record Debt Repayment")}
+      title={isLend ? t("Record Money Returned") : t("Record Debt Repayment")}
       description={liability.name}
       icon={<ArrowDownRight className="w-4 h-4" />}
       size="md"
@@ -133,25 +138,34 @@ export const RepaymentDialog: React.FC<RepaymentDialogProps> = ({
             {t("Double-Entry Accounting Effect")}
           </div>
           <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
-            {t(
-              "• Principal ({amount} {currency}) lowers both cash and debt — net worth unchanged.",
-              { amount: pVal.toFixed(2), currency: liability.currency }
-            )}
-            <br />
-            {t(
-              "• Interest ({interest} {currency}) & Fees ({fees} {currency}) book as expense — net worth drops by {total} {currency}.",
-              {
-                interest: iVal.toFixed(2),
-                fees: fVal.toFixed(2),
-                total: (iVal + fVal).toFixed(2),
-                currency: liability.currency,
-              }
+            {isLend
+              ? t(
+                  "• Principal returned ({amount} {currency}) adds cash to your receiving account and reduces what your friend owes.",
+                  { amount: pVal.toFixed(2), currency: liability.currency }
+                )
+              : t(
+                  "• Principal ({amount} {currency}) lowers both cash and debt — net worth unchanged.",
+                  { amount: pVal.toFixed(2), currency: liability.currency }
+                )}
+            {!isLend && (
+              <>
+                <br />
+                {t(
+                  "• Interest ({interest} {currency}) & Fees ({fees} {currency}) book as expense — net worth drops by {total} {currency}.",
+                  {
+                    interest: iVal.toFixed(2),
+                    fees: fVal.toFixed(2),
+                    total: (iVal + fVal).toFixed(2),
+                    currency: liability.currency,
+                  }
+                )}
+              </>
             )}
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <Field label={t("Paying Account")}>
+          <Field label={isLend ? t("Receiving Account") : t("Paying Account")}>
             {({ id, describedBy }) => (
               <SelectInput
                 id={id}
@@ -287,7 +301,11 @@ export const RepaymentDialog: React.FC<RepaymentDialogProps> = ({
               {t("Cancel")}
             </Button>
             <Button type="submit" variant="primary" disabled={mutation.isPending}>
-              {mutation.isPending ? t("Posting...") : t("Confirm Repayment")}
+              {mutation.isPending
+                ? t("Posting...")
+                : isLend
+                ? t("Confirm Return")
+                : t("Confirm Repayment")}
             </Button>
           </div>
         </form>

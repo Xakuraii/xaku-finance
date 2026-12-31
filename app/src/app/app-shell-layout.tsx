@@ -130,10 +130,10 @@ const NAV_GROUPS: NavGroup[] = [
       },
       {
         to: "/app/debts",
-        label: "Debts",
+        label: "Borrow & Lend",
         section: "Planning",
         icon: <CreditCard className="w-4 h-4" />,
-        keywords: "liabilities loans payoff apr",
+        keywords: "debts liabilities loans borrow lend friend payoff apr",
       },
       {
         to: "/app/emergency-fund",
@@ -275,6 +275,25 @@ export const AppShellLayout: React.FC = () => {
     enabled: isReady,
     staleTime: 30_000,
   });
+
+  useEffect(() => {
+    if (!isReady || !lockStatus?.enabled || !lockStatus.auto_lock_minutes) return;
+    const timeoutMs = lockStatus.auto_lock_minutes * 60_000;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const resetTimer = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        void lockAppNow().then(() => refetchLock());
+      }, timeoutMs);
+    };
+    const events: Array<keyof WindowEventMap> = ["pointerdown", "keydown", "wheel", "touchstart"];
+    events.forEach((ev) => window.addEventListener(ev, resetTimer, { passive: true }));
+    resetTimer();
+    return () => {
+      if (timer) clearTimeout(timer);
+      events.forEach((ev) => window.removeEventListener(ev, resetTimer));
+    };
+  }, [isReady, lockStatus?.enabled, lockStatus?.auto_lock_minutes, refetchLock]);
 
   useEffect(() => {
     if (!isReady) return;

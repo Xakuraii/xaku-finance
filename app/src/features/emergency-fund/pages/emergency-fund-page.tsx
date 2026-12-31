@@ -8,10 +8,12 @@ import { EmergencyFundCard } from "../components/emergency-fund-card";
 import { EmergencyProjectionCard } from "../components/emergency-projection-card";
 import { EmergencyConfigDialog } from "../components/emergency-config-dialog";
 import { Button, ErrorState, PageHeader, Skeleton } from "@/components/ui";
+import { formatDualAmount, useCurrency } from "@/lib/currency-context";
 import { useI18n } from "@/lib/i18n/i18n-context";
 
 export const EmergencyFundPage: React.FC = () => {
   const { t } = useI18n();
+  const { mode, usdToKhrRate } = useCurrency();
   const [configOpen, setConfigOpen] = useState(false);
 
   const {
@@ -81,8 +83,13 @@ export const EmergencyFundPage: React.FC = () => {
                 {t("Step 1 · Monthly Essentials")}
               </div>
               <div className="mt-1.5 font-tabular text-xl font-bold text-[var(--text)]">
-                {status.monthly_essential_expense} {status.currency}
+                {formatDualAmount(status.monthly_essential_expense, status.currency, mode, usdToKhrRate).primary}
               </div>
+              {formatDualAmount(status.monthly_essential_expense, status.currency, mode, usdToKhrRate).secondary && (
+                <div className="mt-0.5 font-mono text-xs text-[var(--text-muted)]">
+                  {formatDualAmount(status.monthly_essential_expense, status.currency, mode, usdToKhrRate).secondary}
+                </div>
+              )}
               <p className="mt-1 text-[11px] text-[var(--text-muted)]">
                 {t("Estimated cost to cover basic living for 1 month.")}
               </p>
@@ -92,8 +99,13 @@ export const EmergencyFundPage: React.FC = () => {
                 {t("Step 2 · Target Safety Net")}
               </div>
               <div className="mt-1.5 font-tabular text-xl font-bold text-[var(--accent-text)]">
-                {status.target_amount} {status.currency}
+                {formatDualAmount(status.target_amount, status.currency, mode, usdToKhrRate).primary}
               </div>
+              {formatDualAmount(status.target_amount, status.currency, mode, usdToKhrRate).secondary && (
+                <div className="mt-0.5 font-mono text-xs text-[var(--text-muted)]">
+                  {formatDualAmount(status.target_amount, status.currency, mode, usdToKhrRate).secondary}
+                </div>
+              )}
               <p className="mt-1 text-[11px] text-[var(--text-muted)]">
                 {t("{months} months of backup cash in case of emergency.", {
                   months: status.target_months,

@@ -15,13 +15,18 @@ import {
   SegmentedControl,
   Skeleton,
 } from "@/components/ui";
-import { useCurrency } from "@/lib/currency-context";
+import {
+  formatDualAmount,
+  useCurrency,
+} from "@/lib/currency-context";
 import { useI18n } from "@/lib/i18n/i18n-context";
 
 export const BudgetList: React.FC = () => {
   const { t } = useI18n();
-  const { mode } = useCurrency();
-  const primaryCurrency = mode === "KHR" ? "KHR" : "USD";
+  const { mode, dualPrimary, usdToKhrRate } = useCurrency();
+  const primaryCurrency = mode === "KHR" || (mode === "BOTH" && dualPrimary === "KHR") ? "KHR" : "USD";
+  const formatOverviewDual = (raw: string, curr: string) =>
+    formatDualAmount(raw, curr, mode, usdToKhrRate);
   const [showArchived, setShowArchived] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingBudget, setEditingBudget] = useState<Budget | null>(null);
@@ -106,7 +111,8 @@ export const BudgetList: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
           <MetricCard
             label={t("Total Allocated ({currency})", { currency: overview.currency })}
-            value={`${overview.total_budgeted} ${overview.currency}`}
+            value={formatOverviewDual(overview.total_budgeted, overview.currency).primary}
+            secondaryValue={formatOverviewDual(overview.total_budgeted, overview.currency).secondary}
             tone="accent"
             icon={<PieChart className="w-4 h-4" />}
             hint={
@@ -117,7 +123,8 @@ export const BudgetList: React.FC = () => {
           />
           <MetricCard
             label={t("Total Spent ({currency})", { currency: overview.currency })}
-            value={`${overview.total_spent} ${overview.currency}`}
+            value={formatOverviewDual(overview.total_spent, overview.currency).primary}
+            secondaryValue={formatOverviewDual(overview.total_spent, overview.currency).secondary}
             tone={overview.total_remaining_minor < 0 ? "negative" : "default"}
             icon={<PieChart className="w-4 h-4" />}
             hint={
@@ -133,7 +140,8 @@ export const BudgetList: React.FC = () => {
           />
           <MetricCard
             label={t("Remaining ({currency})", { currency: overview.currency })}
-            value={`${overview.total_remaining} ${overview.currency}`}
+            value={formatOverviewDual(overview.total_remaining, overview.currency).primary}
+            secondaryValue={formatOverviewDual(overview.total_remaining, overview.currency).secondary}
             tone={overview.total_remaining_minor >= 0 ? "positive" : "negative"}
             icon={<PieChart className="w-4 h-4" />}
             hint={

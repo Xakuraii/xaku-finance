@@ -19,6 +19,7 @@ import {
 } from "../api/settings-api";
 import { reconcileLedger, ReconciliationReport } from "@/features/transactions/api";
 import { useCurrency } from "@/lib/currency-context";
+import { localDateString } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/i18n-context";
 import { ThemePreviewPicker } from "./theme-preview-picker";
 import {
@@ -114,7 +115,7 @@ export const WorkspaceSection: React.FC<WorkspaceSectionProps> = ({
         base_currency: "USD",
         quote_currency: "KHR",
         rate: String(numeric),
-        effective_date: new Date().toISOString().slice(0, 10),
+        effective_date: localDateString(),
         source: "manual",
       });
     },
@@ -122,7 +123,8 @@ export const WorkspaceSection: React.FC<WorkspaceSectionProps> = ({
       const num = parseFloat(saved.rate);
       if (Number.isFinite(num) && num > 0) setUsdToKhrRate(num);
       queryClient.invalidateQueries({ queryKey: ["settings", "exchange-rates"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-data"] });
+      queryClient.invalidateQueries({ queryKey: ["analytics"] });
       onFeedback({
         type: "success",
         message: t("USD/KHR reference rate updated to {rate}.", { rate: saved.rate }),
@@ -323,7 +325,7 @@ export const WorkspaceSection: React.FC<WorkspaceSectionProps> = ({
                     id={id}
                     aria-describedby={describedBy}
                     type="number"
-                    step="1"
+                    step="any"
                     min="1"
                     value={fxRateInput}
                     onChange={(e) => setFxRateInput(e.target.value)}

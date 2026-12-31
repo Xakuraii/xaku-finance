@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { KeyRound, Lock, Shield, ShieldCheck } from "lucide-react";
 import {
@@ -42,6 +42,16 @@ export const SecuritySection: React.FC<SecuritySectionProps> = ({ onFeedback }) 
     queryKey: ["settings", "app-lock"],
     queryFn: getAppLockStatus,
   });
+
+  useEffect(() => {
+    if (!lockStatus) return;
+    if (lockStatus.mode === "pin" || lockStatus.mode === "password") {
+      setLockMode(lockStatus.mode);
+    }
+    if (typeof lockStatus.auto_lock_minutes === "number") {
+      setAutoLockMinutes(String(lockStatus.auto_lock_minutes));
+    }
+  }, [lockStatus]);
 
   const enableLockMutation = useMutation({
     mutationFn: () => {

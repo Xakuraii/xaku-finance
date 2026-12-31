@@ -40,9 +40,14 @@ export const TransactionsPage: React.FC = () => {
   const [exportError, setExportError] = useState<string | null>(null);
   const [selectedTx, setSelectedTx] = useState<Transaction | null>(null);
   const [txToDelete, setTxToDelete] = useState<Transaction | null>(null);
-  const [txType, setTxType] = useState<"" | "expense" | "income" | "transfer">("");
-  const [accountId, setAccountId] = useState("");
-  const [categoryId, setCategoryId] = useState("");
+  const initialType = searchParams.get("type");
+  const [txType, setTxType] = useState<"" | "expense" | "income" | "transfer">(
+    initialType === "expense" || initialType === "income" || initialType === "transfer"
+      ? initialType
+      : ""
+  );
+  const [accountId, setAccountId] = useState(() => searchParams.get("account") || "");
+  const [categoryId, setCategoryId] = useState(() => searchParams.get("category") || "");
   const [status, setStatus] = useState("");
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
@@ -83,6 +88,7 @@ export const TransactionsPage: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ["dashboard-data"] });
       queryClient.invalidateQueries({ queryKey: ["analytics"] });
       queryClient.invalidateQueries({ queryKey: ["budgets"] });
+      queryClient.invalidateQueries({ queryKey: ["savings-goals"] });
       setTxToDelete(null);
     },
   });

@@ -59,6 +59,7 @@ export const StatementSheet: React.FC = () => {
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const [includeArchived, setIncludeArchived] = useState(false);
+  const [groupFilter, setGroupFilter] = useState<string | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isTransferOpen, setIsTransferOpen] = useState(false);
   const [isTransferHistoryOpen, setIsTransferHistoryOpen] = useState(false);
@@ -85,6 +86,8 @@ export const StatementSheet: React.FC = () => {
     mutationFn: restoreAccount,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.accounts.all });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-data"] });
+      queryClient.invalidateQueries({ queryKey: ["analytics"] });
     },
   });
 
@@ -93,18 +96,22 @@ export const StatementSheet: React.FC = () => {
     [accounts]
   );
 
+  const displayedAccounts = useMemo(
+    () =>
+      groupFilter
+        ? accounts.filter((a) => a.storage_group === groupFilter)
+        : accounts,
+    [accounts, groupFilter]
+  );
+
   const moneyGroups = useMemo(() => {
-    const empty = () => ({ usd: 0, khr: 0, count: 0 });
+    const empty = () => ({ usd: 0, khr: 0, creditUsd: 0, count: 0 });
     const phone = empty();
     const card = empty();
     const cash = empty();
     const other = empty();
 
     for (const acc of activeAccounts) {
-      const signed =
-        acc.nature === "liability"
-          ? -Math.max(0, parseNumeric(acc.balance))
-          : parseNumeric(acc.balance);
       const target =
         acc.storage_group === "bank_phone"
           ? phone
@@ -114,15 +121,21 @@ export const StatementSheet: React.FC = () => {
           ? cash
           : other;
       target.count += 1;
+      if (acc.nature === "liability") {
+        target.creditUsd += Math.max(0, parseNumeric(acc.balance));
+        continue;
+      }
+      const amt = parseNumeric(acc.balance);
       if (acc.currency.toUpperCase() === "KHR") {
-        target.khr += signed;
+        target.khr += amt;
       } else {
-        target.usd += signed;
+        target.usd += amt;
       }
     }
 
     const totalUsd = phone.usd + card.usd + cash.usd + other.usd;
     const totalKhr = phone.khr + card.khr + cash.khr + other.khr;
+    const totalCreditUsd = phone.creditUsd + card.creditUsd + cash.creditUsd + other.creditUsd;
     const combinedSum = (u: number, k: number) => {
       const fromKhr = convertMajorToUsdAndKhr(k, "KHR", usdToKhrRate);
       const sumUsd = u + fromKhr.usd;
@@ -138,6 +151,7 @@ export const StatementSheet: React.FC = () => {
       total: combinedSum(totalUsd, totalKhr),
       totalUsd,
       totalKhr,
+      totalCreditUsd,
       buckets: [
         {
           key: "bank_phone",
@@ -147,6 +161,7 @@ export const StatementSheet: React.FC = () => {
           tone: "bg-[var(--info-bg)] text-[var(--info)] border-[var(--info-border)]",
           usd: phone.usd,
           khr: phone.khr,
+          creditUsd: phone.creditUsd,
           count: phone.count,
           combined: combinedSum(phone.usd, phone.khr),
         },
@@ -158,6 +173,7 @@ export const StatementSheet: React.FC = () => {
           tone: "bg-[var(--accent-subtle)] text-[var(--accent-text)] border-[var(--accent-border)]",
           usd: card.usd,
           khr: card.khr,
+          creditUsd: card.creditUsd,
           count: card.count,
           combined: combinedSum(card.usd, card.khr),
         },
@@ -169,6 +185,7 @@ export const StatementSheet: React.FC = () => {
           tone: "bg-[var(--positive-bg)] text-[var(--positive)] border-[var(--positive-border)]",
           usd: cash.usd,
           khr: cash.khr,
+          creditUsd: cash.creditUsd,
           count: cash.count,
           combined: combinedSum(cash.usd, cash.khr),
         },
@@ -263,60 +280,76 @@ export const StatementSheet: React.FC = () => {
           </Card>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
-            {moneyGroups.buckets.map((b) => (
-              <div
-                key={b.key}
-                className="flex flex-col gap-3 rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-[var(--shadow-sm)]"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <span
-                      className={cn(
-                        "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-md)] border",
-                        b.tone
-                      )}
-                    >
-                      {b.icon}
-                    </span>
-                    <div className="min-w-0">
-                      <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-faint)]">
-                        {b.group}
+            {moneyGroups.buckets.map((b) => {
+              const isSelected = groupFilter === b.key;
+              return (
+                <button
+                  key={b.key}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => setGroupFilter((prev) => (prev === b.key ? null : b.key))}
+                  className={cn(
+                    "text-left flex flex-col gap-3 rounded-[var(--radius-xl)] border bg-[var(--surface)] p-4 shadow-[var(--shadow-sm)] cursor-pointer transition-all hover:border-[var(--border-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]",
+                    isSelected
+                      ? "border-[var(--accent)] ring-1 ring-[var(--accent-soft)]"
+                      : "border-[var(--border)]"
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-2 w-full">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className={cn(
+                          "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-md)] border",
+                          b.tone
+                        )}
+                      >
+                        {b.icon}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-faint)]">
+                          {b.group}
+                        </div>
+                        <div className="text-xs sm:text-[13px] font-semibold text-[var(--text)] truncate">
+                          {b.title}
+                        </div>
                       </div>
-                      <div className="text-xs sm:text-[13px] font-semibold text-[var(--text)] truncate">
-                        {b.title}
+                    </div>
+                    <StatusBadge tone={isSelected ? "accent" : "neutral"}>
+                      {t("{count} accts", { count: b.count })}
+                    </StatusBadge>
+                  </div>
+
+                  <div>
+                    <div className="font-tabular text-lg font-bold text-[var(--text)]">
+                      {b.combined.primary}
+                    </div>
+                    <div className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
+                      {b.combined.secondary}
+                    </div>
+                    {b.creditUsd > 0 && (
+                      <div className="mt-1 text-[10px] font-mono text-[var(--negative)]">
+                        {t("Credit owed: {amount}", { amount: formatUsd(b.creditUsd) })}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 mt-auto pt-2 border-t border-[var(--border-subtle)] w-full">
+                    <div className="rounded-[var(--radius-md)] bg-[var(--surface-raised)] px-2.5 py-1.5">
+                      <div className="text-[10px] text-[var(--text-faint)]">USD ($)</div>
+                      <div className="font-mono text-xs font-semibold text-[var(--text)] truncate">
+                        {formatUsd(b.usd)}
+                      </div>
+                    </div>
+                    <div className="rounded-[var(--radius-md)] bg-[var(--surface-raised)] px-2.5 py-1.5">
+                      <div className="text-[10px] text-[var(--text-faint)]">KHR (៛)</div>
+                      <div className="font-mono text-xs font-semibold text-[var(--text)] truncate">
+                        {formatKhr(b.khr)}
                       </div>
                     </div>
                   </div>
-                  <StatusBadge tone="neutral">
-                    {t("{count} accts", { count: b.count })}
-                  </StatusBadge>
-                </div>
-
-                <div>
-                  <div className="font-tabular text-lg font-bold text-[var(--text)]">
-                    {b.combined.primary}
-                  </div>
-                  <div className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
-                    {b.combined.secondary}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2 mt-auto pt-2 border-t border-[var(--border-subtle)]">
-                  <div className="rounded-[var(--radius-md)] bg-[var(--surface-raised)] px-2.5 py-1.5">
-                    <div className="text-[10px] text-[var(--text-faint)]">USD ($)</div>
-                    <div className="font-mono text-xs font-semibold text-[var(--text)] truncate">
-                      {formatUsd(b.usd)}
-                    </div>
-                  </div>
-                  <div className="rounded-[var(--radius-md)] bg-[var(--surface-raised)] px-2.5 py-1.5">
-                    <div className="text-[10px] text-[var(--text-faint)]">KHR (៛)</div>
-                    <div className="font-mono text-xs font-semibold text-[var(--text)] truncate">
-                      {formatKhr(b.khr)}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ))}
+                </button>
+              );
+            })}
           </div>
         </div>
       )}
@@ -376,7 +409,7 @@ export const StatementSheet: React.FC = () => {
                 </td>
               </tr>
             ) : (
-              accounts.map((acc) => (
+              displayedAccounts.map((acc) => (
                 <tr
                   key={acc.id}
                   className={cn(

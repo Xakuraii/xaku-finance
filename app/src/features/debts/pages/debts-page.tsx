@@ -258,7 +258,12 @@ export const DebtsPage: React.FC = () => {
         </div>
       )}
 
-      <CreateDebtDialog open={createOpen} onOpenChange={setCreateOpen} accounts={accounts} />
+      <CreateDebtDialog
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        accounts={accounts}
+        defaultDirection={directionFilter === "lend" ? "lend" : "borrow"}
+      />
       <RepaymentDialog
         liability={repayTarget}
         open={Boolean(repayTarget)}
