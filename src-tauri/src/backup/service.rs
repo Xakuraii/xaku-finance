@@ -373,12 +373,7 @@ pub fn create_backup(
         let key_hex = derive_portable_key_hex(pass, &kdf)?;
         (true, Some(kdf), key_hex)
     } else {
-        if backup_type == "manual" {
-            return Err(AppError::validation_field(
-                "passphrase",
-                "A passphrase of at least 8 characters is required for portable manual backups",
-            ));
-        }
+        // Without a passphrase, seal the backup with the local OS keystore key (same-device recovery).
         (false, None, db.key_hex().to_string())
     };
 

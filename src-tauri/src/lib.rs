@@ -195,6 +195,25 @@ pub fn run() {
             commands::backup::update_backup_settings,
             commands::backup::run_scheduled_backup_if_due,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running XakuFinance desktop application");
+        .build(tauri::generate_context!())
+        .expect("error while building XakuFinance desktop application")
+        .run(|app_handle, event| {
+            if matches!(event, tauri::RunEvent::Exit) {
+                if let Some(db) = app_handle.try_state::<DatabaseManager>() {
+                    let should_backup = db
+                        .with_reader(|conn| {
+                            crate::backup::service::get_backup_settings(conn)
+                                .map(|s| s.backup_on_exit)
+                        })
+                        .unwrap_or(false);
+                    if should_backup {
+                        if let Err(err) =
+                            crate::backup::service::create_backup(&db, None, None, "exit")
+                        {
+                            tracing::warn!(error = %err, "Exit safety backup failed");
+                        }
+                    }
+                }
+            }
+        });
 }

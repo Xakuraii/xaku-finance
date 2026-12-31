@@ -973,7 +973,8 @@ pub fn record_debt_repayment(
         &raw.currency,
     )?;
 
-    if acct_nature == "asset" && !allows_neg {
+    let is_lend = raw.direction == "lend";
+    if acct_nature == "asset" && !allows_neg && !is_lend {
         let acct_bal = postings_balance(&tx, &paying_ledger_id, None)?;
         if acct_bal - total_minor < 0 {
             return Err(AppError::Conflict(format!(
@@ -983,6 +984,12 @@ pub fn record_debt_repayment(
             )));
         }
     }
+
+    let tx_title = if is_lend {
+        format!("Money Returned: {}", raw.name)
+    } else {
+        format!("Debt Repayment: {}", raw.name)
+    };
 
     tx.execute(
         "INSERT INTO txn_transaction (
@@ -997,7 +1004,7 @@ pub fn record_debt_repayment(
             raw.currency,
             total_minor,
             paid_on_str,
-            format!("Debt Repayment: {}", raw.name),
+            tx_title,
             input.note,
             raw.lender,
             now
@@ -1005,39 +1012,81 @@ pub fn record_debt_repayment(
     )?;
 
     let mut postings = Vec::new();
-    postings.push(PostingSpec {
-        ledger_account_id: paying_ledger_id,
-        currency_code: raw.currency.clone(),
-        amount_minor: -total_minor,
-        memo: Some(format!("Debt payment for {}", raw.name)),
-    });
-    if principal.amount_minor > 0 {
+    if is_lend {
+        let eq_id = get_system_ledger_account_id(&tx, "equity:opening_balance", &raw.currency)?;
+        let cash_delta = principal
+            .amount_minor
+            .saturating_add(interest.amount_minor)
+            .saturating_sub(fee.amount_minor);
         postings.push(PostingSpec {
-            ledger_account_id: raw.ledger_account_id.clone(),
+            ledger_account_id: paying_ledger_id,
             currency_code: raw.currency.clone(),
-            amount_minor: principal.amount_minor,
-            memo: Some("Principal reduction".to_string()),
+            amount_minor: cash_delta,
+            memo: Some(format!("Money returned from {}", raw.name)),
         });
-    }
-    if interest.amount_minor > 0 {
-        let (_, interest_ledger) =
-            get_system_expense_category_and_ledger(&tx, "Interest", &raw.currency)?;
+        if principal.amount_minor > 0 {
+            postings.push(PostingSpec {
+                ledger_account_id: raw.ledger_account_id.clone(),
+                currency_code: raw.currency.clone(),
+                amount_minor: principal.amount_minor,
+                memo: Some("Principal returned".to_string()),
+            });
+        }
+        let eq_offset =
+            (principal.amount_minor.saturating_mul(2)).saturating_add(interest.amount_minor);
+        if eq_offset > 0 {
+            postings.push(PostingSpec {
+                ledger_account_id: eq_id,
+                currency_code: raw.currency.clone(),
+                amount_minor: -eq_offset,
+                memo: Some(format!("Offset lending return for {}", raw.name)),
+            });
+        }
+        if fee.amount_minor > 0 {
+            let (_, fee_ledger) =
+                get_system_expense_category_and_ledger(&tx, "Bank Fees", &raw.currency)?;
+            postings.push(PostingSpec {
+                ledger_account_id: fee_ledger,
+                currency_code: raw.currency.clone(),
+                amount_minor: fee.amount_minor,
+                memo: Some(format!("Fee on {}", raw.name)),
+            });
+        }
+    } else {
         postings.push(PostingSpec {
-            ledger_account_id: interest_ledger,
+            ledger_account_id: paying_ledger_id,
             currency_code: raw.currency.clone(),
-            amount_minor: interest.amount_minor,
-            memo: Some(format!("Interest on {}", raw.name)),
+            amount_minor: -total_minor,
+            memo: Some(format!("Debt payment for {}", raw.name)),
         });
-    }
-    if fee.amount_minor > 0 {
-        let (_, fee_ledger) =
-            get_system_expense_category_and_ledger(&tx, "Bank Fees", &raw.currency)?;
-        postings.push(PostingSpec {
-            ledger_account_id: fee_ledger,
-            currency_code: raw.currency.clone(),
-            amount_minor: fee.amount_minor,
-            memo: Some(format!("Fee on {}", raw.name)),
-        });
+        if principal.amount_minor > 0 {
+            postings.push(PostingSpec {
+                ledger_account_id: raw.ledger_account_id.clone(),
+                currency_code: raw.currency.clone(),
+                amount_minor: principal.amount_minor,
+                memo: Some("Principal reduction".to_string()),
+            });
+        }
+        if interest.amount_minor > 0 {
+            let (_, interest_ledger) =
+                get_system_expense_category_and_ledger(&tx, "Interest", &raw.currency)?;
+            postings.push(PostingSpec {
+                ledger_account_id: interest_ledger,
+                currency_code: raw.currency.clone(),
+                amount_minor: interest.amount_minor,
+                memo: Some(format!("Interest on {}", raw.name)),
+            });
+        }
+        if fee.amount_minor > 0 {
+            let (_, fee_ledger) =
+                get_system_expense_category_and_ledger(&tx, "Bank Fees", &raw.currency)?;
+            postings.push(PostingSpec {
+                ledger_account_id: fee_ledger,
+                currency_code: raw.currency.clone(),
+                amount_minor: fee.amount_minor,
+                memo: Some(format!("Fee on {}", raw.name)),
+            });
+        }
     }
 
     let je = post_entry(
@@ -1048,7 +1097,11 @@ pub fn record_debt_repayment(
             effective_date: paid_on,
             source_type: "transaction".to_string(),
             source_id: Some(tx_id.clone()),
-            description: Some(format!("Debt repayment for {}", raw.name)),
+            description: Some(if is_lend {
+                format!("Money returned for {}", raw.name)
+            } else {
+                format!("Debt repayment for {}", raw.name)
+            }),
             fx_snapshot: serde_json::json!({}),
             reverses_entry_id: None,
             postings,
