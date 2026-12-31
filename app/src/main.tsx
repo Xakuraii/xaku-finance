@@ -13,10 +13,10 @@ import "@fontsource/plus-jakarta-sans/latin-500.css";
 import "@fontsource/plus-jakarta-sans/latin-600.css";
 import "@fontsource/plus-jakarta-sans/latin-700.css";
 import "@fontsource/plus-jakarta-sans/latin-800.css";
-import "@fontsource/noto-sans-khmer/khmer-400.css";
-import "@fontsource/noto-sans-khmer/khmer-500.css";
-import "@fontsource/noto-sans-khmer/khmer-600.css";
-import "@fontsource/noto-sans-khmer/khmer-700.css";
+import "@fontsource/kantumruy-pro/khmer-400.css";
+import "@fontsource/kantumruy-pro/khmer-500.css";
+import "@fontsource/kantumruy-pro/khmer-600.css";
+import "@fontsource/kantumruy-pro/khmer-700.css";
 
 import { AppProviders } from "./app/providers";
 import { router } from "./app/router";

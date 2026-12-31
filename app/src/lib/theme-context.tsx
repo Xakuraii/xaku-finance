@@ -171,7 +171,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const endRadiusPct = (maxRadius / (Math.hypot(vw, vh) / Math.SQRT2)) * 100;
       const startClip = `circle(0% at ${point})`;
       const endClip = `circle(${endRadiusPct}% at ${point})`;
-      const durationMs = 520;
+      const durationMs = 950;
 
       root.dataset.themeVt = "active";
       root.style.setProperty("--theme-vt-duration", `${durationMs}ms`);
