@@ -12,6 +12,7 @@ export const KM_SHELL: Record<string, string> = {
   "Budgets": "ថវិកា",
   "Savings": "សន្សំ",
   "Debts": "បំណុល",
+  "Borrow & Lend": "ខ្ចី / ឱ្យខ្ចី",
   "Emergency": "ប្រាក់បម្រុង",
   "Settings": "ការកំណត់",
 

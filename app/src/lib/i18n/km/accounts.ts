@@ -16,6 +16,7 @@ export const KM_ACCOUNTS: Record<string, string> = {
   "Physical Card": "កាតធនាគារ",
   "Cash (Manual)": "សាច់ប្រាក់",
   "Combined Total Money (USD + KHR)": "ប្រាក់សរុបរួម (USD + KHR)",
+  "Credit owed: {amount}": "ជំពាក់កាតឥណទាន៖ {amount}",
   "Payment Method": "វិធីទូទាត់",
   "Money": "ប្រាក់",
   "Track all your money across phone bank apps, physical cards, and manual cash in USD & KHR.": "តាមដានប្រាក់ទាំងអស់របស់អ្នកក្នុងកម្មវិធីធនាគារលើទូរស័ព្ទ កាតធនាគារ និងសាច់ប្រាក់កាន់ដៃ ជា USD និង KHR។",

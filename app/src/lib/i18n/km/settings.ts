@@ -196,6 +196,8 @@ export const KM_SETTINGS: Record<string, string> = {
     "មិនទាន់មានច្បាប់ថតទុកបម្រុងទុកនៅឡើយទេ។ សូមបង្កើតការបម្រុងទុកដំបូងរបស់អ្នកនៅខាងលើ។",
   Portable: "ចល័ត",
   "Delete backup {id}": "លុបការបម្រុងទុក {id}",
+  "Reveal backup folder": "បង្ហាញថតបម្រុងទុក",
+  "Reveal folder": "បង្ហាញថត",
   "Delete encrypted backup file?": "លុបឯកសារបម្រុងទុកដែលបានអ៊ិនគ្រីប?",
   "This permanently removes the local archive file from disk.":
     "សកម្មភាពនេះនឹងលុបឯកសារបណ្ណសារក្នុងម៉ាស៊ីនចេញពីឌីសជាអចិន្ត្រៃយ៍។",
