@@ -28,8 +28,9 @@ Developers building from source require:
 Run every quality gate prior to tagging a release:
 
 ```powershell
-# Frontend typecheck, unit tests, and production bundle
+# Frontend typecheck, lint, unit tests, and production bundle
 npm --prefix app run typecheck
+npm --prefix app run lint
 npm --prefix app test
 npm --prefix app run build
 
@@ -56,11 +57,19 @@ Tauri (`src-tauri/tauri.conf.json`) targets:
 
 ---
 
-## 4. Checksum Verification
+## 4. Packaging `dist/v1.0.0/` & Checksum Verification
+
+GitHub Release artifacts are assembled into `dist/v1.0.0/` (gitignored via `dist/` in `.gitignore`):
+
+- `XakuFinance_1.0.0_x64-setup.exe` (NSIS installer)
+- `XakuFinance_1.0.0_x64_en-US.msi` (MSI installer)
+- `XakuFinance_1.0.0_x64_Portable.zip` (`XakuFinance.exe` + `README.txt`)
+- `SHA256SUMS.txt` (lowercase SHA-256 digests)
+
+Development runs (`tauri dev` / `scripts\seed-demo.ps1`) use the isolated `%LOCALAPPDATA%\com.xakuprojects.xakufinance.dev` database; installed/release binaries always start clean against `%LOCALAPPDATA%\com.xakuprojects.xakufinance`.
 
 Compute SHA-256 checksums for built installers using PowerShell before distributing:
 
 ```powershell
-Get-FileHash src-tauri\target\release\bundle\nsis\*.exe -Algorithm SHA256
-Get-FileHash src-tauri\target\release\bundle\msi\*.msi -Algorithm SHA256
+Get-FileHash dist\v1.0.0\* -Algorithm SHA256
 ```
