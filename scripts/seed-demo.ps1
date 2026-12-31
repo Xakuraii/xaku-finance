@@ -1,14 +1,14 @@
-<#
+﻿<#
 .SYNOPSIS
-Populate XakuFinance's local encrypted database with 13 months of realistic multi-currency demo data.
+Populate XakuFinance's isolated DEV database with fresh 13-month demo data.
 
 .DESCRIPTION
-Stops any running xakufinance process (so the SQLCipher file is unlocked), creates an automatic
-pre_restore backup zip under %LOCALAPPDATA%\com.xakuprojects.xakufinance\backups\recovery\ if existing
-data is present, resets the local workspace, seeds 13 months of USD & KHR transactions across
-Phone App, Physical Card, and Manual Cash accounts, budgets, savings goals, 0% friendly borrow/lend
-records, loan repayments, recurring obligations, and net worth snapshots, and verifies double-entry
-ledger reconciliation.
+Targets %LOCALAPPDATA%\com.xakuprojects.xakufinance.dev ONLY — never touches your installed
+production executable database (%LOCALAPPDATA%\com.xakuprojects.xakufinance). Wipes the old
+dev demo vault cleanly and seeds fresh USD & KHR accounts, Wing + ABA phone apps, physical
+cards, cash wallets, split receipts with item notes, revision history (v2), weekly/monthly/
+custom/closed budgets, Piggy Bank / Goal Promise / Bank Savings goals, and 0% friendly
+borrow/lend records including a real returned payment.
 #>
 [CmdletBinding()]
 param(

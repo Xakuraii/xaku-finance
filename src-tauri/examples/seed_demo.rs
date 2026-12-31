@@ -10,7 +10,10 @@ use xakufinance_lib::domain::analytics::{
     create_recurring_obligation, get_net_worth, get_net_worth_history,
     update_emergency_fund_config, CreateRecurringObligationInput, UpdateEmergencyFundConfigInput,
 };
-use xakufinance_lib::domain::budgets::{create_budget, CreateBudgetInput};
+use xakufinance_lib::domain::budgets::{
+    close_budget_period, create_budget, create_financial_period, CreateBudgetInput,
+    CreateFinancialPeriodInput,
+};
 use xakufinance_lib::domain::categories::{create_category, list_categories, CreateCategoryInput};
 use xakufinance_lib::domain::currency::{upsert_exchange_rate, UpsertExchangeRateInput};
 use xakufinance_lib::domain::dashboard::{get_dashboard, DashboardParams};
@@ -28,7 +31,8 @@ use xakufinance_lib::domain::savings::{
 };
 use xakufinance_lib::domain::settings::reset_local_data;
 use xakufinance_lib::domain::transactions::{
-    create_transaction, CreateTransactionInput, SplitInput,
+    create_transaction, update_transaction, CreateTransactionInput, SplitInput,
+    UpdateTransactionInput,
 };
 use xakufinance_lib::domain::transfers::{create_transfer, CreateTransferInput};
 use xakufinance_lib::errors::{AppError, AppResult};
@@ -36,19 +40,30 @@ use xakufinance_lib::security::keystore::KeyStore;
 
 const MONTHS_BACK: i32 = 12;
 
-fn resolve_data_dir() -> AppResult<PathBuf> {
+fn resolve_data_dir() -> AppResult<(PathBuf, bool)> {
+    let mut custom_dir: Option<PathBuf> = None;
+    let mut allow_prod = false;
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         if arg == "--data-dir" {
             if let Some(val) = args.next() {
-                return Ok(PathBuf::from(val));
+                custom_dir = Some(PathBuf::from(val));
+            } else {
+                return Err(AppError::validation("--data-dir requires a path argument"));
             }
-            return Err(AppError::validation("--data-dir requires a path argument"));
+        } else if arg == "--allow-prod" {
+            allow_prod = true;
         }
+    }
+    if let Some(dir) = custom_dir {
+        return Ok((dir, allow_prod));
     }
     let local_app_data = std::env::var_os("LOCALAPPDATA")
         .ok_or_else(|| AppError::Internal("LOCALAPPDATA environment variable is not set".into()))?;
-    Ok(PathBuf::from(local_app_data).join("com.xakuprojects.xakufinance"))
+    Ok((
+        PathBuf::from(local_app_data).join("com.xakuprojects.xakufinance.dev"),
+        allow_prod,
+    ))
 }
 
 fn shift_month_back(today: NaiveDate, months_back: i32) -> (i32, u32) {
@@ -137,12 +152,30 @@ fn post_tx(conn: &mut Connection, spec: DemoTx<'_>) -> AppResult<()> {
 }
 
 fn main() -> AppResult<()> {
-    let root = resolve_data_dir()?;
+    let (root, allow_prod) = resolve_data_dir()?;
+    let is_prod_dir = root
+        .file_name()
+        .map(|n| {
+            n.to_string_lossy()
+                .eq_ignore_ascii_case("com.xakuprojects.xakufinance")
+        })
+        .unwrap_or(false);
+    if is_prod_dir && !allow_prod {
+        return Err(AppError::validation(
+            "Refusing to seed production database (com.xakuprojects.xakufinance). Demo data belongs in com.xakuprojects.xakufinance.dev only.",
+        ));
+    }
+
+    // Remove previous dev demo DB cleanly so every run starts fresh
+    if root.exists() && !is_prod_dir {
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
     let paths = AppPaths::from_root(root.clone())?;
     let keystore = KeyStore::os_default();
     let db = DatabaseManager::open(paths, &keystore)?;
 
-    if db.get_bootstrap_workspace()?.is_some() {
+    if is_prod_dir && db.get_bootstrap_workspace()?.is_some() {
         let backup = create_backup(&db, None, None, "pre_restore")?;
         println!("[Backup] Saved existing data to: {}", backup.file_path);
     }
@@ -205,6 +238,7 @@ fn main() -> AppResult<()> {
                 name: "ABA Mobile USD".into(),
                 account_type: "checking".into(),
                 storage_group: Some("bank_phone".into()),
+                custom_group_label: None,
                 currency: "USD".into(),
                 nature: Some("asset".into()),
                 description: Some("Primary phone bank app (USD)".into()),
@@ -223,6 +257,7 @@ fn main() -> AppResult<()> {
                 name: "ABA Mobile KHR".into(),
                 account_type: "checking".into(),
                 storage_group: Some("bank_phone".into()),
+                custom_group_label: None,
                 currency: "KHR".into(),
                 nature: Some("asset".into()),
                 description: Some("Primary phone bank app (KHR / KHQR)".into()),
@@ -235,12 +270,32 @@ fn main() -> AppResult<()> {
             },
         )?;
 
+        let wing_khr = create_account(
+            conn,
+            CreateAccountInput {
+                name: "Wing Bank KHR".into(),
+                account_type: "ewallet".into(),
+                storage_group: Some("bank_phone".into()),
+                custom_group_label: None,
+                currency: "KHR".into(),
+                nature: Some("asset".into()),
+                description: Some("Second phone bank provider (KHR)".into()),
+                is_spendable: Some(true),
+                allows_negative_balance: Some(false),
+                display_order: Some(3),
+                opened_on: Some(opened_on.clone()),
+                opening_balance: Some("620000.00".into()),
+                opening_balance_date: Some(opened_on.clone()),
+            },
+        )?;
+
         let card_usd = create_account(
             conn,
             CreateAccountInput {
                 name: "ACLEDA Visa Card USD".into(),
                 account_type: "checking".into(),
                 storage_group: Some("bank_card".into()),
+                custom_group_label: None,
                 currency: "USD".into(),
                 nature: Some("asset".into()),
                 description: Some("Physical debit card outside phone (USD)".into()),
@@ -259,6 +314,7 @@ fn main() -> AppResult<()> {
                 name: "ACLEDA Card KHR".into(),
                 account_type: "checking".into(),
                 storage_group: Some("bank_card".into()),
+                custom_group_label: None,
                 currency: "KHR".into(),
                 nature: Some("asset".into()),
                 description: Some("Physical debit card outside phone (KHR)".into()),
@@ -277,6 +333,7 @@ fn main() -> AppResult<()> {
                 name: "Cash Wallet USD".into(),
                 account_type: "cash".into(),
                 storage_group: Some("cash_manual".into()),
+                custom_group_label: None,
                 currency: "USD".into(),
                 nature: Some("asset".into()),
                 description: Some("Manual physical USD notes in wallet".into()),
@@ -295,6 +352,7 @@ fn main() -> AppResult<()> {
                 name: "Cash Wallet KHR".into(),
                 account_type: "cash".into(),
                 storage_group: Some("cash_manual".into()),
+                custom_group_label: None,
                 currency: "KHR".into(),
                 nature: Some("asset".into()),
                 description: Some("Manual physical Riel notes in wallet".into()),
@@ -313,6 +371,7 @@ fn main() -> AppResult<()> {
                 name: "Emergency Reserve".into(),
                 account_type: "savings".into(),
                 storage_group: Some("other".into()),
+                custom_group_label: Some("Safety Vault".into()),
                 currency: "USD".into(),
                 nature: Some("asset".into()),
                 description: Some("Dedicated 6-month safety net".into()),
@@ -331,6 +390,7 @@ fn main() -> AppResult<()> {
                 name: "Index Portfolio".into(),
                 account_type: "investment".into(),
                 storage_group: Some("other".into()),
+                custom_group_label: Some("Safety Vault".into()),
                 currency: "USD".into(),
                 nature: Some("asset".into()),
                 description: Some("Long-term ETF holdings".into()),
@@ -349,6 +409,7 @@ fn main() -> AppResult<()> {
                 name: "Visa Signature".into(),
                 account_type: "credit_card".into(),
                 storage_group: Some("bank_card".into()),
+                custom_group_label: None,
                 currency: "USD".into(),
                 nature: Some("liability".into()),
                 description: Some("Rewards credit card for online & travel".into()),
@@ -1065,8 +1126,68 @@ fn main() -> AppResult<()> {
             },
         )?;
 
+        // Edited transaction (v2 revision) to showcase Revision History dropdown
+        let edited_tx = create_transaction(
+            conn,
+            CreateTransactionInput {
+                transaction_type: "expense".into(),
+                account_id: aba_usd.id.clone(),
+                amount: "28.50".into(),
+                currency: Some("USD".into()),
+                occurred_on: recent_day(today, 2, first_date)
+                    .format("%Y-%m-%d")
+                    .to_string(),
+                title: "Food Delivery Dinner".into(),
+                category_id: Some(cat_dining.clone()),
+                splits: None,
+                tags: Some(vec!["delivery".into(), "food".into()]),
+                necessity: Some("lifestyle".into()),
+                status: Some("completed".into()),
+                description: None,
+                notes: Some("Initial receipt entry".into()),
+                merchant: Some("Nham24".into()),
+            },
+        )?;
+        update_transaction(
+            conn,
+            &edited_tx.id,
+            UpdateTransactionInput {
+                expected_version: edited_tx.version,
+                reason: "Added delivery tip from paper receipt".into(),
+                amount: Some("31.00".into()),
+                occurred_on: None,
+                title: None,
+                description: None,
+                notes: Some("Includes $2.50 rider tip".into()),
+                merchant: None,
+                category_id: None,
+                splits: None,
+                tags: None,
+                necessity: None,
+                status: None,
+            },
+        )?;
+
+        // Small KHQR income into Wing Bank KHR so second provider shows real activity
+        post_tx(
+            conn,
+            DemoTx {
+                tx_type: "income",
+                account_id: &wing_khr.id,
+                currency: "KHR",
+                amount: "180000.00",
+                occurred_on: recent_day(today, 4, first_date),
+                title: "Weekend Design Task (Wing)",
+                category_id: &cat_freelance,
+                necessity: "important",
+                tags: &["wing", "khr"],
+                status: "completed",
+                merchant: Some("Local Client"),
+            },
+        )?;
+
         // ------------------------------------------------------------------
-        // Budgets (mix of healthy, near threshold, and 1 over-budget alert)
+        // Budgets (Weekly, Monthly, Custom, and 1 closed Past budget)
         // ------------------------------------------------------------------
         let month_start = date_in_month(today, 0, 1).format("%Y-%m-%d").to_string();
         for (name, cat_id, amount, currency, rollover, flexible) in [
@@ -1113,6 +1234,8 @@ fn main() -> AppResult<()> {
                     amount: amount.into(),
                     currency: currency.into(),
                     period_type: Some("monthly".into()),
+                    display_period_kind: Some("monthly".into()),
+                    is_recurring: Some(true),
                     custom_period_id: None,
                     rollover_enabled: Some(rollover),
                     rollover_cap: if rollover { Some("60.00".into()) } else { None },
@@ -1125,8 +1248,79 @@ fn main() -> AppResult<()> {
             )?;
         }
 
+        let trip_period = create_financial_period(
+            conn,
+            CreateFinancialPeriodInput {
+                name: "Siem Reap Weekend Trip".into(),
+                kind: Some("custom".into()),
+                start_date: date_in_month(today, 0, 1).format("%Y-%m-%d").to_string(),
+                end_date: (today + Duration::days(14)).format("%Y-%m-%d").to_string(),
+            },
+        )?;
+        create_budget(
+            conn,
+            CreateBudgetInput {
+                name: "Weekly Coffee Limit".into(),
+                category_id: cat_dining.clone(),
+                amount: "40.00".into(),
+                currency: "USD".into(),
+                period_type: Some("weekly".into()),
+                display_period_kind: Some("weekly".into()),
+                is_recurring: Some(true),
+                custom_period_id: None,
+                rollover_enabled: Some(false),
+                rollover_cap: None,
+                is_flexible: Some(true),
+                warn_at_percent: Some("80".into()),
+                alert_at_percent: Some("100".into()),
+                starts_on: Some(month_start.clone()),
+                ends_on: None,
+            },
+        )?;
+        create_budget(
+            conn,
+            CreateBudgetInput {
+                name: "Siem Reap Trip Budget".into(),
+                category_id: cat_shopping.clone(),
+                amount: "180.00".into(),
+                currency: "USD".into(),
+                period_type: Some("custom".into()),
+                display_period_kind: Some("custom".into()),
+                is_recurring: Some(false),
+                custom_period_id: Some(trip_period.id),
+                rollover_enabled: Some(false),
+                rollover_cap: None,
+                is_flexible: Some(true),
+                warn_at_percent: Some("80".into()),
+                alert_at_percent: Some("100".into()),
+                starts_on: Some(month_start.clone()),
+                ends_on: None,
+            },
+        )?;
+        let past_budget = create_budget(
+            conn,
+            CreateBudgetInput {
+                name: "Past Month Dining".into(),
+                category_id: cat_dining.clone(),
+                amount: "260.00".into(),
+                currency: "USD".into(),
+                period_type: Some("monthly".into()),
+                display_period_kind: Some("monthly".into()),
+                is_recurring: Some(true),
+                custom_period_id: None,
+                rollover_enabled: Some(false),
+                rollover_cap: None,
+                is_flexible: Some(true),
+                warn_at_percent: Some("80".into()),
+                alert_at_percent: Some("100".into()),
+                starts_on: Some(date_in_month(today, 1, 1).format("%Y-%m-%d").to_string()),
+                ends_on: None,
+            },
+        )?;
+        let _ = close_budget_period(conn, &past_budget.id, None);
+
         // ------------------------------------------------------------------
-        // Savings Goals (USD + KHR targets with linked account & earmarks)
+        // Savings Goals (Bank Savings, Goal Promise, and Piggy Bank)
         // ------------------------------------------------------------------
         create_savings_goal(
             conn,
@@ -1137,7 +1331,10 @@ fn main() -> AppResult<()> {
                 target_date: Some((today + Duration::days(365)).format("%Y-%m-%d").to_string()),
                 linked_account_id: Some(emergency_vault.id.clone()),
                 strategy: Some("linked_account".into()),
-                notes: Some("Tracks dedicated Emergency Reserve savings account".into()),
+                saving_method: Some("bank_savings".into()),
+                bank_fee_percent: Some("0".into()),
+                funding_mode: Some("from_system".into()),
+                notes: Some("Tracks dedicated Emergency Reserve account".into()),
             },
         )?;
 
@@ -1150,6 +1347,9 @@ fn main() -> AppResult<()> {
                 target_date: Some((today + Duration::days(240)).format("%Y-%m-%d").to_string()),
                 linked_account_id: None,
                 strategy: Some("earmark".into()),
+                saving_method: Some("earmark".into()),
+                bank_fee_percent: None,
+                funding_mode: Some("from_system".into()),
                 notes: Some("Flights, rail pass, and Kyoto lodging".into()),
             },
         )?;
@@ -1163,6 +1363,7 @@ fn main() -> AppResult<()> {
                 transfer_transaction_id: None,
                 occurred_on: Some(date_in_month(today, 1, 18).format("%Y-%m-%d").to_string()),
                 note: Some("Reserved bonus & travel fund".into()),
+                loss_amount: None,
             },
         )?;
 
@@ -1175,6 +1376,9 @@ fn main() -> AppResult<()> {
                 target_date: Some((today + Duration::days(120)).format("%Y-%m-%d").to_string()),
                 linked_account_id: None,
                 strategy: Some("earmark".into()),
+                saving_method: Some("earmark".into()),
+                bank_fee_percent: None,
+                funding_mode: Some("from_system".into()),
                 notes: Some("HiDPI monitor & USB-C dock".into()),
             },
         )?;
@@ -1188,19 +1392,23 @@ fn main() -> AppResult<()> {
                 transfer_transaction_id: None,
                 occurred_on: Some(date_in_month(today, 0, 9).format("%Y-%m-%d").to_string()),
                 note: Some("Monthly hardware reserve".into()),
+                loss_amount: None,
             },
         )?;
 
         let khr_goal = create_savings_goal(
             conn,
             CreateSavingsGoalInput {
-                name: "Khmer New Year Family Fund".into(),
+                name: "Khmer New Year Piggy Bank".into(),
                 target_amount: "2000000.00".into(),
                 currency: "KHR".into(),
                 target_date: Some((today + Duration::days(110)).format("%Y-%m-%d").to_string()),
                 linked_account_id: None,
                 strategy: Some("earmark".into()),
-                notes: Some("Gifts, travel & family dinner reserve".into()),
+                saving_method: Some("piggy_bank".into()),
+                bank_fee_percent: None,
+                funding_mode: Some("direct_opening".into()),
+                notes: Some("Physical Riel cash box for Khmer New Year".into()),
             },
         )?;
         record_savings_contribution(
@@ -1213,6 +1421,7 @@ fn main() -> AppResult<()> {
                 transfer_transaction_id: None,
                 occurred_on: Some(date_in_month(today, 0, 7).format("%Y-%m-%d").to_string()),
                 note: Some("Set aside from workshop fee".into()),
+                loss_amount: None,
             },
         )?;
 
@@ -1233,6 +1442,7 @@ fn main() -> AppResult<()> {
                 due_day: Some(25),
                 next_due_date: Some((today + Duration::days(20)).format("%Y-%m-%d").to_string()),
                 linked_account_id: Some(aba_usd.id.clone()),
+                funding_mode: Some("direct_opening".into()),
                 initial_disbursement_account_id: None,
                 disbursement_date: None,
                 notes: Some("0% friendly family borrow — pay back anytime".into()),
@@ -1265,13 +1475,14 @@ fn main() -> AppResult<()> {
                 due_day: None,
                 next_due_date: Some((today + Duration::days(15)).format("%Y-%m-%d").to_string()),
                 linked_account_id: Some(aba_usd.id.clone()),
+                funding_mode: Some("direct_opening".into()),
                 initial_disbursement_account_id: None,
                 disbursement_date: None,
                 notes: Some("0% friendly lend — waiting for Dara to pay back".into()),
             },
         )?;
 
-        create_liability(
+        let sokha_lend = create_liability(
             conn,
             CreateLiabilityInput {
                 name: "Urgent Cash — Sokha".into(),
@@ -1285,9 +1496,26 @@ fn main() -> AppResult<()> {
                 due_day: None,
                 next_due_date: Some((today + Duration::days(10)).format("%Y-%m-%d").to_string()),
                 linked_account_id: Some(cash_khr.id.clone()),
+                funding_mode: Some("direct_opening".into()),
                 initial_disbursement_account_id: None,
                 disbursement_date: None,
-                notes: Some("0% friendly lend in Riel — waiting for return".into()),
+                notes: Some("0% friendly lend in Riel — Sokha returned 50,000 KHR".into()),
+            },
+        )?;
+        record_debt_repayment(
+            conn,
+            &sokha_lend.id,
+            RecordRepaymentInput {
+                paying_account_id: cash_khr.id.clone(),
+                principal_amount: "50000.00".into(),
+                interest_amount: Some("0.00".into()),
+                fee_amount: Some("0.00".into()),
+                paid_on: Some(
+                    recent_day(today, 2, first_date)
+                        .format("%Y-%m-%d")
+                        .to_string(),
+                ),
+                note: Some("Sokha returned 50,000 KHR cash".into()),
             },
         )?;
 
@@ -1305,6 +1533,7 @@ fn main() -> AppResult<()> {
                 due_day: Some(15),
                 next_due_date: Some((today + Duration::days(14)).format("%Y-%m-%d").to_string()),
                 linked_account_id: Some(aba_usd.id.clone()),
+                funding_mode: Some("from_system".into()),
                 initial_disbursement_account_id: Some(aba_usd.id.clone()),
                 disbursement_date: Some(date_in_month(today, 3, 2).format("%Y-%m-%d").to_string()),
                 notes: Some("24-month fixed installment loan".into()),
@@ -1453,16 +1682,17 @@ fn main() -> AppResult<()> {
         )?;
 
         println!("============================================================");
-        println!("XakuFinance Demo Seed Completed Successfully (New Design)");
+        println!("XakuFinance FRESH DEV Demo Seed Completed (Isolated DEV DB)");
         println!("============================================================");
-        println!("Data directory   : {}", root.display());
+        println!("DEV Data dir     : {} (production DB untouched!)", root.display());
         println!("Workspace        : Xaku Demo Workspace (USD + KHR)");
         println!(
-            "Money Accounts   : 9 (Phone USD/KHR, Card USD/KHR, Cash USD/KHR, Emergency, Portfolio, Visa)"
+            "Money Accounts   : 10 (ABA USD/KHR, Wing KHR, Card USD/KHR, Cash USD/KHR, Emergency, Portfolio, Visa)"
         );
-        println!("Borrow & Lend    : 4 (Mom 0% borrow, Dara 0% lend, Sokha 0% KHR lend, Honda loan)");
+        println!("Budgets          : 9 (Weekly, Monthly, Custom Trip, Closed Past Month)");
+        println!("Borrow & Lend    : 4 (Mom 0% borrow, Dara 0% lend, Sokha 0% KHR w/ 50k returned, Honda loan)");
         println!(
-            "Savings Goals    : 4 (Emergency, Japan Trip, Display Upgrade, Khmer New Year KHR)"
+            "Savings Goals    : 4 (Bank Savings, Goal Promise x2, Piggy Bank KHR)"
         );
         println!(
             "Ledger entries   : {} balanced (0 drift)",
